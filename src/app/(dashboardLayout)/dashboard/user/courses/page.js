@@ -234,7 +234,7 @@ export default function UserCoursesPage() {
                             return (
                                 <div key={enrollment._id} className="bg-gradient-to-br from-slate-50 to-white rounded-xl border border-slate-200 overflow-hidden hover:shadow-lg transition-all group">
                                     {/* Thumbnail */}
-                                    <div className="h-36 bg-gradient-to-br from-[#41bfb8] to-[#38a89d] relative overflow-hidden">
+                                    <div className="h-28 bg-gradient-to-br from-[#41bfb8] to-[#38a89d] relative overflow-hidden">
                                         {course.image && (
                                             <img src={course.image} alt={course.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                                         )}
@@ -252,7 +252,7 @@ export default function UserCoursesPage() {
                                     </div>
 
                                     {/* Info */}
-                                    <div className="p-4">
+                                    <div className="p-3.5">
                                         <h3 className="font-bold text-slate-800 mb-1 line-clamp-2 text-sm">
                                             {course.title || 'Course'}
                                         </h3>
@@ -269,7 +269,7 @@ export default function UserCoursesPage() {
                                         </div>
 
                                         {/* Progress Bar */}
-                                        <div className="mb-3">
+                                        <div className="mb-2.5">
                                             <div className="flex justify-between text-[11px] text-slate-500 mb-1">
                                                 <span>Progress</span>
                                                 <span className={`font-bold ${isComplete ? 'text-emerald-500' : 'text-[#41bfb8]'}`}>{percent}%</span>
@@ -287,14 +287,14 @@ export default function UserCoursesPage() {
 
                                         {/* Continue / Pending Button */}
                                         {enrollment.status === 'pending' ? (
-                                            <div className="w-full flex items-center justify-center gap-2 py-2.5 font-semibold text-sm rounded-xl bg-orange-100 text-orange-600 cursor-not-allowed">
+                                            <div className="w-full flex items-center justify-center gap-2 py-2 font-semibold text-sm rounded-lg bg-orange-100 text-orange-600 cursor-not-allowed">
                                                 <FiAlertCircle size={14} />
                                                 Awaiting Payment Approval
                                             </div>
                                         ) : (
                                             <Link
                                                 href={`/learn/${course._id}`}
-                                                className={`w-full flex items-center justify-center gap-2 py-2.5 font-semibold text-sm rounded-xl hover:shadow-lg transition ${isComplete
+                                                className={`w-full flex items-center justify-center gap-2 py-2 font-semibold text-sm rounded-lg hover:shadow-md transition ${isComplete
                                                     ? 'bg-emerald-500 text-white hover:bg-emerald-600'
                                                     : 'bg-gradient-to-r from-[#41bfb8] to-[#38a89d] text-white group-hover:shadow-teal-200'
                                                     }`}
@@ -312,88 +312,7 @@ export default function UserCoursesPage() {
                 )}
             </div>
 
-            {/* ── Browse Available Courses ────────────────────────── */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                    <h2 className="text-xl font-bold text-slate-800">Browse Available Courses</h2>
 
-                    <div className="flex items-center gap-3">
-                        <div className="relative">
-                            <FiSearch className="absolute left-3 top-2.5 text-slate-400" size={18} />
-                            <input
-                                type="text"
-                                placeholder="Search courses..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10 pr-4 py-2 rounded-lg border border-slate-200 text-sm focus:border-[#41bfb8] focus:ring-2 focus:ring-[#41bfb8]/20 outline-none w-64"
-                            />
-                        </div>
-
-                        <div className="flex border border-slate-200 rounded-lg overflow-hidden">
-                            <button
-                                onClick={() => setViewMode('grid')}
-                                className={`p-2 ${viewMode === 'grid' ? 'bg-[#41bfb8] text-white' : 'bg-white text-slate-600'}`}
-                            >
-                                <FiGrid size={18} />
-                            </button>
-                            <button
-                                onClick={() => setViewMode('list')}
-                                className={`p-2 ${viewMode === 'list' ? 'bg-[#41bfb8] text-white' : 'bg-white text-slate-600'}`}
-                            >
-                                <FiList size={18} />
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Courses Grid */}
-                {filteredAvailable.length === 0 ? (
-                    <div className="text-center py-12">
-                        <FiSearch className="text-slate-300 mx-auto mb-3" size={40} />
-                        <p className="text-slate-500">No courses found</p>
-                    </div>
-                ) : (
-                    <div className={`grid gap-6 ${viewMode === 'grid' ? 'md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'}`}>
-                        {filteredAvailable.map((course) => (
-                            <div
-                                key={course._id}
-                                className={`bg-slate-50 rounded-xl border border-slate-200 overflow-hidden hover:shadow-lg hover:border-[#41bfb8]/30 transition-all group ${viewMode === 'list' ? 'flex' : ''
-                                    }`}
-                            >
-                                {/* Thumbnail */}
-                                <div className={`relative ${viewMode === 'list' ? 'w-48 flex-shrink-0' : 'h-40'} bg-gradient-to-br from-[#41bfb8] to-[#38a89d]`}>
-                                    {course.image && (
-                                        <img src={course.image} alt={course.title} className="w-full h-full object-cover" />
-                                    )}
-                                    <div className="absolute top-3 left-3 px-2 py-1 bg-[#41bfb8] text-white text-[10px] font-bold uppercase rounded-md">
-                                        {course.type}
-                                    </div>
-                                </div>
-
-                                {/* Info */}
-                                <div className="p-4 flex-1">
-                                    <h3 className="font-bold text-slate-800 mb-2 group-hover:text-[#41bfb8] transition line-clamp-2">
-                                        {course.title}
-                                    </h3>
-                                    <div className="flex items-center gap-4 text-xs text-slate-500 mb-4">
-                                        <span className="flex items-center gap-1"><FiClock size={14} />{course.durationMonth} months</span>
-                                        <span className="flex items-center gap-1"><FiPlay size={14} />{course.lectures} lessons</span>
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-lg font-bold text-[#41bfb8]">৳{course.fee}</span>
-                                        <Link
-                                            href={`/courses/${course._id || course.id}`}
-                                            className="px-4 py-2 bg-slate-200 text-slate-600 text-sm font-medium rounded-lg hover:bg-[#41bfb8] hover:text-white transition"
-                                        >
-                                            View Details
-                                        </Link>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
         </div>
     );
 }
