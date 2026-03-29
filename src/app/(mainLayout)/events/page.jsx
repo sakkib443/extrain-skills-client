@@ -623,7 +623,7 @@ const EventsPage = () => {
 
             {/* Main content grid */}
             <div className="grid lg:grid-cols-3 gap-8 items-center">
-              
+
               {/* Left — Seminar Info (2 cols) */}
               <div className="lg:col-span-2">
                 {/* Category/Type badges */}
@@ -691,7 +691,7 @@ const EventsPage = () => {
                   <span className="absolute inset-0 rounded-2xl overflow-hidden">
                     <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></span>
                   </span>
-                  
+
                   <span className="relative flex items-center gap-3">
                     <span className="relative">
                       <span className="absolute inset-0 w-5 h-5 bg-white rounded-full animate-ping opacity-30"></span>
@@ -720,7 +720,7 @@ const EventsPage = () => {
                   </div>
                   {/* Inner ring */}
                   <div className="absolute inset-12 border border-white/5 rounded-full animate-[spin_6s_linear_infinite]"></div>
-                  
+
                   {/* Center content */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                     <div className="relative mb-2">
