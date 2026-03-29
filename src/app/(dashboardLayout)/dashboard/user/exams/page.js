@@ -104,7 +104,7 @@ export default function StudentExamsPage() {
     return (
       <div className="p-4 lg:p-6 min-h-screen bg-slate-50">
         {/* Header */}
-        <div className="bg-white rounded-xl border shadow-sm p-4 mb-4 flex items-center justify-between sticky top-0 z-10">
+        <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm p-4 mb-4 flex items-center justify-between sticky top-0 z-10">
           <div>
             <h2 className="font-bold text-slate-800">{takingExam.title}</h2>
             <p className="text-xs text-slate-500">{questions.length} questions • {takingExam.totalMarks} marks</p>
@@ -197,7 +197,7 @@ export default function StudentExamsPage() {
         {results.length === 0 ? (
           <p className="text-slate-500 text-sm">No results yet.</p>
         ) : results.map(r => (
-          <div key={r._id} className="bg-white rounded-xl border p-4 flex items-center justify-between">
+          <div key={r._id} className="bg-white rounded-xl border border-slate-200/60 p-4 flex items-center justify-between shadow-sm hover:shadow-md transition">
             <div>
               <p className="font-bold text-slate-800 text-sm">{r.examId?.title}</p>
               <p className="text-xs text-slate-500">{r.examId?.courseId?.title} • {new Date(r.submittedAt).toLocaleDateString()}</p>

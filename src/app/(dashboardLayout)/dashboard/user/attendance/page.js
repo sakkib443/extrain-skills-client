@@ -65,25 +65,25 @@ export default function StudentAttendancePage() {
       {/* Summary */}
       {summary && (
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-8">
-          <div className="bg-white rounded-2xl border p-5 shadow-sm text-center">
+          <div className="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-sm text-center">
             <p className={`text-3xl font-bold ${summary.rate >= 80 ? 'text-emerald-600' : summary.rate >= 60 ? 'text-amber-600' : 'text-red-600'}`}>
               {summary.rate}%
             </p>
             <p className="text-xs text-slate-500 mt-1">Overall Rate</p>
           </div>
-          <div className="bg-white rounded-2xl border p-5 shadow-sm text-center">
+          <div className="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-sm text-center">
             <p className="text-3xl font-bold text-slate-900">{summary.total}</p>
             <p className="text-xs text-slate-500 mt-1">Total Classes</p>
           </div>
-          <div className="bg-white rounded-2xl border p-5 shadow-sm text-center">
+          <div className="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-sm text-center">
             <p className="text-3xl font-bold text-emerald-600">{summary.present}</p>
             <p className="text-xs text-slate-500 mt-1">Present</p>
           </div>
-          <div className="bg-white rounded-2xl border p-5 shadow-sm text-center">
+          <div className="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-sm text-center">
             <p className="text-3xl font-bold text-amber-600">{summary.late}</p>
             <p className="text-xs text-slate-500 mt-1">Late</p>
           </div>
-          <div className="bg-white rounded-2xl border p-5 shadow-sm text-center">
+          <div className="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-sm text-center">
             <p className="text-3xl font-bold text-red-500">{summary.absent}</p>
             <p className="text-xs text-slate-500 mt-1">Absent</p>
           </div>
@@ -92,7 +92,7 @@ export default function StudentAttendancePage() {
 
       {/* Progress Bar */}
       {summary && summary.total > 0 && (
-        <div className="bg-white rounded-2xl border p-5 shadow-sm mb-8">
+        <div className="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-sm mb-8">
           <div className="flex items-center justify-between mb-2">
             <span className="text-sm font-bold text-slate-700">Attendance Rate</span>
             <span className="text-sm font-bold text-[#41bfb8]">{summary.rate}%</span>
@@ -112,7 +112,7 @@ export default function StudentAttendancePage() {
       {/* Records */}
       <div className="space-y-2">
         {records.length === 0 ? (
-          <div className="bg-white rounded-2xl border p-16 text-center">
+          <div className="bg-white rounded-2xl border border-slate-200/60 p-16 text-center shadow-sm">
             <FiCalendar className="mx-auto text-4xl text-slate-300 mb-4" />
             <h3 className="text-lg font-bold text-slate-700">No attendance records</h3>
           </div>

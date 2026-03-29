@@ -81,15 +81,15 @@ export default function StudentAssignmentsPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4 mb-8">
-        <div className="bg-white rounded-2xl border p-5 shadow-sm text-center">
+        <div className="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-sm text-center">
           <p className="text-3xl font-bold text-[#41bfb8]">{assignments.length}</p>
           <p className="text-xs text-slate-500">Total</p>
         </div>
-        <div className="bg-white rounded-2xl border p-5 shadow-sm text-center">
+        <div className="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-sm text-center">
           <p className="text-3xl font-bold text-emerald-600">{submissions.length}</p>
           <p className="text-xs text-slate-500">Submitted</p>
         </div>
-        <div className="bg-white rounded-2xl border p-5 shadow-sm text-center">
+        <div className="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-sm text-center">
           <p className="text-3xl font-bold text-amber-600">{pending.length}</p>
           <p className="text-xs text-slate-500">Pending</p>
         </div>
@@ -103,7 +103,7 @@ export default function StudentAssignmentsPage() {
             {pending.map(a => {
               const tr = getTimeRemaining(a.deadline);
               return (
-                <div key={a._id} className={`bg-white rounded-xl border p-4 ${tr.overdue ? 'border-red-200 bg-red-50/30' : 'border-slate-200'}`}>
+                <div key={a._id} className={`bg-white rounded-xl border p-4 ${tr.overdue ? 'border-red-200 bg-red-50/30' : 'border-slate-200/60'}`}>
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="font-bold text-slate-800 text-sm">{a.title}</h3>
@@ -134,7 +134,7 @@ export default function StudentAssignmentsPage() {
         {submissions.length === 0 ? (
           <p className="text-slate-500 text-sm">No submissions yet.</p>
         ) : submissions.map(s => (
-          <div key={s._id} className="bg-white rounded-xl border p-4 flex items-center justify-between">
+          <div key={s._id} className="bg-white rounded-xl border border-slate-200/60 p-4 flex items-center justify-between shadow-sm hover:shadow-md transition">
             <div>
               <p className="font-bold text-slate-800 text-sm">{s.assignmentId?.title}</p>
               <p className="text-xs text-slate-500">{s.assignmentId?.courseId?.title} • {new Date(s.submittedAt).toLocaleDateString()}</p>
@@ -169,16 +169,16 @@ export default function StudentAssignmentsPage() {
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Your Answer</label>
                 <textarea value={submitForm.text} onChange={e => setSubmitForm({...submitForm, text: e.target.value})}
-                  rows={5} placeholder="Write your answer here..." className="w-full px-3 py-2 border rounded-lg text-sm resize-none" />
+                  rows={5} placeholder="Write your answer here..." className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm resize-none focus:border-[#41bfb8] outline-none" />
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">File URL (optional)</label>
                 <input value={submitForm.fileUrl} onChange={e => setSubmitForm({...submitForm, fileUrl: e.target.value})}
-                  placeholder="Google Drive / Cloudinary link" className="w-full px-3 py-2 border rounded-lg text-sm" />
+                  placeholder="Google Drive / Cloudinary link" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-[#41bfb8] outline-none" />
               </div>
             </div>
             <div className="flex gap-3 mt-4">
-              <button onClick={() => setSubmitModal(null)} className="flex-1 py-2 border rounded-xl text-sm font-bold text-slate-600">Cancel</button>
+              <button onClick={() => setSubmitModal(null)} className="flex-1 py-2 border border-slate-200 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-50 transition">Cancel</button>
               <button onClick={handleSubmit} disabled={submitting} className="flex-1 py-2 bg-[#41bfb8] text-white rounded-xl text-sm font-bold disabled:opacity-50">
                 {submitting ? 'Submitting...' : 'Submit'}
               </button>
