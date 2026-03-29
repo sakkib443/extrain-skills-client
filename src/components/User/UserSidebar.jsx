@@ -7,7 +7,7 @@ import {
     FiHome, FiBook, FiAward, FiUser, FiMenu, FiX, FiLogOut,
     FiArrowLeft, FiHelpCircle, FiCalendar, FiCreditCard,
     FiFileText, FiClipboard, FiBarChart2, FiBell,
-    FiCheckSquare, FiChevronLeft,
+    FiCheckSquare, FiChevronLeft, FiFolder,
 } from 'react-icons/fi';
 
 const UserSidebar = () => {
@@ -46,6 +46,7 @@ const UserSidebar = () => {
             items: [
                 { title: 'Overview', href: '/dashboard/user', icon: FiHome, exact: true },
                 { title: 'My Courses', href: '/dashboard/user/courses', icon: FiBook },
+                { title: 'Course Materials', href: '/dashboard/user/materials', icon: FiFolder },
                 { title: 'Schedule', href: '/dashboard/user/schedule', icon: FiCalendar },
             ],
         },
