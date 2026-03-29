@@ -56,10 +56,10 @@ export default function StudentAttendancePage() {
   }
 
   return (
-    <div className="p-6 lg:p-8 min-h-screen bg-slate-50">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 outfit">My Attendance</h1>
-        <p className="text-slate-500 mt-1">Track your class attendance record</p>
+    <div className="space-y-6">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">My Attendance</h1>
+        <p className="text-slate-500 text-sm mt-1">Track your class attendance record</p>
       </div>
 
       {/* Summary */}

@@ -109,10 +109,10 @@ export default function StudentSchedulePage() {
   }
 
   return (
-    <div className="p-6 lg:p-8 min-h-screen bg-slate-50">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 outfit">My Schedule</h1>
-        <p className="text-slate-500 mt-1">View your class schedule and join live sessions</p>
+    <div className="space-y-6">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">My Schedule</h1>
+        <p className="text-slate-500 text-sm mt-1">View your class schedule and join live sessions</p>
       </div>
 
       {/* Top Stats */}

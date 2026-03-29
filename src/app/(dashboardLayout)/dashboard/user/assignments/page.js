@@ -76,8 +76,8 @@ export default function StudentAssignmentsPage() {
   if (loading) return <div className="p-6 min-h-screen bg-slate-50 flex items-center justify-center"><FiLoader className="animate-spin text-[#41bfb8]" size={30} /></div>;
 
   return (
-    <div className="p-6 lg:p-8 min-h-screen bg-slate-50">
-      <div className="mb-8"><h1 className="text-3xl font-bold text-slate-900 outfit">My Assignments</h1></div>
+    <div className="space-y-6">
+      <div className="mb-2"><h1 className="text-2xl font-bold text-slate-900">My Assignments</h1></div>
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4 mb-8">

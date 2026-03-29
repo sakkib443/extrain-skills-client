@@ -111,11 +111,11 @@ export default function UserCoursesPage() {
     }
 
     return (
-        <div className="p-6 lg:p-8 min-h-screen bg-slate-50">
+        <div className="space-y-6">
             {/* Header */}
-            <div className="mb-8">
-                <h1 className="text-3xl font-bold text-slate-900 outfit">My Courses</h1>
-                <p className="text-slate-500 mt-1">Manage and continue your learning journey</p>
+            <div className="mb-6">
+                <h1 className="text-2xl font-bold text-slate-900">My Courses</h1>
+                <p className="text-slate-500 text-sm mt-1">Manage and continue your learning journey</p>
             </div>
 
             {/* Stats */}

@@ -78,10 +78,10 @@ export default function NotificationsPage() {
   if (loading) return <div className="p-6 min-h-screen bg-slate-50 flex items-center justify-center"><FiLoader className="animate-spin text-[#41bfb8]" size={30} /></div>;
 
   return (
-    <div className="p-6 lg:p-8 min-h-screen bg-slate-50">
+    <div className="space-y-5">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 outfit">Notifications</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Notifications</h1>
           <p className="text-slate-500 text-sm mt-1">{unread} unread of {total} total</p>
         </div>
         <div className="flex gap-2">

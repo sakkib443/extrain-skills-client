@@ -16,11 +16,11 @@ export default function UserCertificatesPage() {
     ];
 
     return (
-        <div className="p-6 lg:p-8 min-h-screen bg-slate-50">
+        <div className="space-y-6">
             {/* Header */}
-            <div className="mb-8">
-                <h1 className="text-3xl font-bold text-slate-900 outfit">My Certificates</h1>
-                <p className="text-slate-500 mt-1">View and download your earned certificates</p>
+            <div className="mb-6">
+                <h1 className="text-2xl font-bold text-slate-900">My Certificates</h1>
+                <p className="text-slate-500 text-sm mt-1">View and download your earned certificates</p>
             </div>
 
             {/* Stats Cards */}

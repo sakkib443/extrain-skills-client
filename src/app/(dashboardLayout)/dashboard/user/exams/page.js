@@ -158,8 +158,8 @@ export default function StudentExamsPage() {
 
   // ── MAIN VIEW ──
   return (
-    <div className="p-6 lg:p-8 min-h-screen bg-slate-50">
-      <div className="mb-8"><h1 className="text-3xl font-bold text-slate-900 outfit">Exams & Results</h1></div>
+    <div className="space-y-6">
+      <div className="mb-2"><h1 className="text-2xl font-bold text-slate-900">Exams & Results</h1></div>
 
       {/* Available Exams */}
       <h2 className="font-bold text-slate-800 mb-3">📝 Available Exams</h2>
