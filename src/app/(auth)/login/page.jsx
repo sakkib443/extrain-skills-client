@@ -4,11 +4,13 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { MdOutlineRemoveRedEye, MdOutlineVisibilityOff } from "react-icons/md";
 import { FiMail, FiLock, FiCheck, FiShield, FiClock, FiHeadphones } from "react-icons/fi";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 
 const Login = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get('redirect') || '/';
   const { language } = useLanguage();
   const bengaliClass = language === "bn" ? "hind-siliguri" : "";
 
@@ -42,22 +44,8 @@ const Login = () => {
         localStorage.setItem("token", data.data.token);
         localStorage.setItem("user", JSON.stringify(data.data.user));
 
-        const userRole = data.data.user?.role || "student";
-        switch (userRole) {
-          case "superAdmin":
-          case "admin":
-          case "trainingManager":
-            router.push("/dashboard/admin");
-            break;
-          case "mentor":
-            router.push("/dashboard/mentor");
-            break;
-          case "parent":
-          case "student":
-          case "user":
-          default:
-            router.push("/dashboard/user");
-        }
+        // Redirect to previous page or home
+        router.push(redirectTo);
       }
     } catch (err) {
       setError(err.message);
@@ -72,6 +60,8 @@ const Login = () => {
       setError("Google login is not configured. Please contact support.");
       return;
     }
+    // Save redirect URL for after Google callback
+    localStorage.setItem('authRedirect', redirectTo);
     const redirectUri = `${window.location.origin}/auth/google/callback`;
     const scope = "openid email profile";
     const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${encodeURIComponent(scope)}`;

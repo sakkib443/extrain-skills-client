@@ -4,11 +4,13 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { MdOutlineRemoveRedEye, MdOutlineVisibilityOff } from "react-icons/md";
 import { FiUser, FiMail, FiPhone, FiLock, FiCheck, FiAward, FiUsers, FiBookOpen } from "react-icons/fi";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 
 const Register = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get('redirect') || '/';
   const { language } = useLanguage();
   const bengaliClass = language === "bn" ? "hind-siliguri" : "";
 
@@ -72,7 +74,14 @@ const Register = () => {
         throw new Error(data.message || "Registration failed");
       }
 
-      router.push("/login");
+      // Auto-login after registration
+      if (data.token) {
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("user", JSON.stringify(data.data));
+      }
+
+      // Redirect to previous page or home
+      router.push(redirectTo);
     } catch (err) {
       setError(err.message);
     } finally {

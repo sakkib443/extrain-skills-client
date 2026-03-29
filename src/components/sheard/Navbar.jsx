@@ -172,11 +172,11 @@ const Navbar = () => {
               </div>
             ) : (
               <div className="flex flex-col gap-3">
-                <Link href="/login" onClick={closeMobileMenu} className={`flex items-center justify-center gap-2 py-4 rounded-xl border border-gray-100 bg-white text-[15px] font-bold text-gray-700 hover:bg-gray-50 transition-colors ${bengaliClass}`}>
+                <Link href={`/login?redirect=${encodeURIComponent(pathname)}`} onClick={closeMobileMenu} className={`flex items-center justify-center gap-2 py-4 rounded-xl border border-gray-100 bg-white text-[15px] font-bold text-gray-700 hover:bg-gray-50 transition-colors ${bengaliClass}`}>
                   <HiOutlineUserCircle className="text-xl" />
                   {t("navbar.signIn")}
                 </Link>
-                <Link href="/register" onClick={closeMobileMenu} className={`block text-center py-4 rounded-xl bg-[#41bfb8] text-white text-[15px] font-bold shadow-lg shadow-teal-100 ${bengaliClass}`}>
+                <Link href={`/register?redirect=${encodeURIComponent(pathname)}`} onClick={closeMobileMenu} className={`block text-center py-4 rounded-xl bg-[#41bfb8] text-white text-[15px] font-bold shadow-lg shadow-teal-100 ${bengaliClass}`}>
                   {t("navbar.getStarted")}
                 </Link>
               </div>
@@ -324,7 +324,7 @@ const Navbar = () => {
                   </div>
                 </div>
               ) : (
-                <Link href="/login" className="hidden lg:block">
+                <Link href={`/login?redirect=${encodeURIComponent(pathname)}`} className="hidden lg:block">
                   <div className="relative group overflow-hidden rounded-md">
                     <div className="absolute inset-0 bg-gradient-to-r from-[#41bfb8] via-[#2dd4bf] to-[#41bfb8] bg-[length:200%_100%] group-hover:animate-[shimmer_2s_linear_infinite] transition-all"></div>
                     <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">

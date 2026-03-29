@@ -48,19 +48,10 @@ export default function GoogleCallback() {
           localStorage.setItem("token", data.token);
           localStorage.setItem("user", JSON.stringify(data.data));
 
-          const userRole = data.data?.role || "student";
-          switch (userRole) {
-            case "superAdmin":
-            case "admin":
-            case "trainingManager":
-              router.push("/dashboard/admin");
-              break;
-            case "mentor":
-              router.push("/dashboard/mentor");
-              break;
-            default:
-              router.push("/dashboard/user");
-          }
+          // Redirect to stored page or homepage
+          const redirectTo = localStorage.getItem('authRedirect') || '/';
+          localStorage.removeItem('authRedirect');
+          router.push(redirectTo);
         } else {
           setError(data.message || "Login failed");
         }
