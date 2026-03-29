@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   FiLoader, FiShoppingCart, FiCheck, FiX, FiSearch,
-  FiDollarSign, FiClock, FiEye, FiAlertCircle,
-  FiChevronDown, FiCalendar, FiCreditCard, FiHash,
+  FiDollarSign, FiClock, FiAlertCircle,
+  FiChevronDown, FiCalendar,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
@@ -17,7 +18,6 @@ export default function OrdersPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [processing, setProcessing] = useState(null);
-  const [detailModal, setDetailModal] = useState(null);
   const [expandedOrder, setExpandedOrder] = useState(null);
 
   useEffect(() => { loadOrders(); }, []);
@@ -32,7 +32,6 @@ export default function OrdersPage() {
       const allOrders = data.data || [];
       setOrders(allOrders);
 
-      // Load installments for each enrollment
       const installmentMap = {};
       await Promise.all(
         allOrders.map(async (order) => {
@@ -44,7 +43,7 @@ export default function OrdersPage() {
             if (iData.success && iData.data?.length > 0) {
               installmentMap[order._id] = iData.data;
             }
-          } catch (e) { /* no installments */ }
+          } catch (e) { }
         })
       );
       setInstallments(installmentMap);
@@ -66,28 +65,35 @@ export default function OrdersPage() {
       const data = await res.json();
       if (data.success) {
         loadOrders();
-        alert('✅ Order approved! Student enrolled successfully.');
+        alert('✅ Order approved!');
       } else {
-        alert(data.message || 'Error approving');
+        alert(data.message || 'Error');
       }
     } catch (err) {
-      alert('Error approving order');
+      alert('Error approving');
     } finally {
       setProcessing(null);
     }
   };
 
-  const handleReject = async (enrollmentId) => {
-    if (!confirm('Cancel this order?')) return;
+  const handleStatusChange = async (enrollmentId, newStatus) => {
     setProcessing(enrollmentId);
     try {
-      await fetch(`${API}/enrollments/cancel/${enrollmentId}`, {
+      const endpoint = newStatus === 'active'
+        ? `${API}/enrollments/approve/${enrollmentId}`
+        : `${API}/enrollments/cancel/${enrollmentId}`;
+      const res = await fetch(endpoint, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${getToken()}` },
       });
-      loadOrders();
+      const data = await res.json();
+      if (data.success) {
+        loadOrders();
+      } else {
+        alert(data.message || 'Error');
+      }
     } catch (err) {
-      alert('Error cancelling');
+      alert('Error updating status');
     } finally {
       setProcessing(null);
     }
@@ -95,44 +101,37 @@ export default function OrdersPage() {
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'active': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      case 'pending': return 'bg-amber-50 text-amber-700 border-amber-200';
-      case 'cancelled': return 'bg-red-50 text-red-600 border-red-200';
-      case 'completed': return 'bg-blue-50 text-blue-700 border-blue-200';
-      default: return 'bg-slate-50 text-slate-600 border-slate-200';
+      case 'active': return 'bg-emerald-50 text-emerald-600 border-emerald-300';
+      case 'pending': return 'bg-amber-50 text-amber-600 border-amber-300';
+      case 'cancelled': return 'bg-red-50 text-red-500 border-red-300';
+      case 'completed': return 'bg-blue-50 text-blue-600 border-blue-300';
+      default: return 'bg-slate-100 text-slate-500 border-slate-300';
     }
   };
 
   const getPaymentColor = (status) => {
     switch (status) {
-      case 'paid': return 'bg-emerald-50 text-emerald-700';
-      case 'pending': return 'bg-amber-50 text-amber-700';
-      case 'failed': return 'bg-red-50 text-red-600';
-      default: return 'bg-slate-50 text-slate-500';
+      case 'paid': return 'bg-emerald-50 text-emerald-600 border-emerald-300';
+      case 'pending': return 'bg-amber-50 text-amber-600 border-amber-300';
+      case 'failed': return 'bg-red-50 text-red-500 border-red-300';
+      default: return 'bg-slate-100 text-slate-500 border-slate-300';
     }
   };
 
-  const getInstallmentStatusColor = (status) => {
+  const getInstStatusColor = (status) => {
     switch (status) {
-      case 'paid': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      case 'due': return 'bg-amber-50 text-amber-700 border-amber-200';
-      case 'overdue': return 'bg-red-50 text-red-600 border-red-200';
-      case 'upcoming': return 'bg-blue-50 text-blue-600 border-blue-200';
+      case 'paid': return 'bg-emerald-50 text-emerald-600 border-emerald-200';
+      case 'due': return 'bg-amber-50 text-amber-600 border-amber-200';
+      case 'overdue': return 'bg-red-50 text-red-500 border-red-200';
+      case 'upcoming': return 'bg-blue-50 text-blue-500 border-blue-200';
       default: return 'bg-slate-50 text-slate-500 border-slate-200';
     }
   };
 
-  // Stats
   const pendingOrders = orders.filter(o => o.status === 'pending');
-  const activeOrders = orders.filter(o => o.status === 'active');
-  const totalRevenue = orders
-    .filter(o => o.payment?.status === 'paid')
-    .reduce((sum, o) => sum + (o.payment?.amount || 0), 0);
-  const pendingAmount = orders
-    .filter(o => o.payment?.status === 'pending')
-    .reduce((sum, o) => sum + (o.payment?.amount || 0), 0);
+  const totalRevenue = orders.filter(o => o.payment?.status === 'paid').reduce((s, o) => s + (o.payment?.amount || 0), 0);
+  const pendingAmount = orders.filter(o => o.payment?.status === 'pending').reduce((s, o) => s + (o.payment?.amount || 0), 0);
 
-  // Filter
   const filtered = orders.filter(o => {
     const matchStatus = filterStatus === 'all' ||
       (filterStatus === 'pending' && o.status === 'pending') ||
@@ -140,10 +139,10 @@ export default function OrdersPage() {
       (filterStatus === 'cancelled' && o.status === 'cancelled') ||
       (filterStatus === 'installment' && installments[o._id]);
     const term = searchTerm.toLowerCase();
-    const studentName = `${o.studentId?.firstName || ''} ${o.studentId?.lastName || ''} ${o.studentId?.name || ''}`.toLowerCase();
+    const name = `${o.studentId?.firstName || ''} ${o.studentId?.lastName || ''} ${o.studentId?.name || ''}`.toLowerCase();
     const course = (o.courseId?.title || '').toLowerCase();
     const txn = (o.payment?.transactionId || '').toLowerCase();
-    return matchStatus && (studentName.includes(term) || course.includes(term) || txn.includes(term));
+    return matchStatus && (name.includes(term) || course.includes(term) || txn.includes(term));
   });
 
   if (loading) {
@@ -156,105 +155,72 @@ export default function OrdersPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Orders</h1>
-          <p className="text-sm text-slate-500 mt-0.5">All course purchase orders & payment tracking</p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Orders</h1>
+        <p className="text-sm text-slate-500 mt-0.5">All course purchase orders & payment tracking</p>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-slate-200/60 p-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center">
-              <FiShoppingCart size={18} className="text-slate-600" />
-            </div>
-            <div>
-              <p className="text-xl font-bold text-slate-900">{orders.length}</p>
-              <p className="text-[11px] text-slate-500">Total Orders</p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200/60 p-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
-              <FiClock size={18} className="text-amber-600" />
-            </div>
-            <div>
-              <p className="text-xl font-bold text-amber-600">{pendingOrders.length}</p>
-              <p className="text-[11px] text-slate-500">Pending</p>
+        {[
+          { label: 'Total Orders', value: orders.length, icon: FiShoppingCart, color: 'text-slate-700', bg: 'bg-slate-100' },
+          { label: 'Pending', value: pendingOrders.length, icon: FiClock, color: 'text-amber-600', bg: 'bg-amber-50' },
+          { label: 'Collected', value: `৳${totalRevenue.toLocaleString()}`, icon: FiDollarSign, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+          { label: 'Due Amount', value: `৳${pendingAmount.toLocaleString()}`, icon: FiAlertCircle, color: 'text-red-500', bg: 'bg-red-50' },
+        ].map(s => (
+          <div key={s.label} className="bg-white rounded-xl border border-slate-200/60 p-4 shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-xl ${s.bg} flex items-center justify-center`}>
+                <s.icon size={18} className={s.color} />
+              </div>
+              <div>
+                <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
+                <p className="text-xs text-slate-500">{s.label}</p>
+              </div>
             </div>
           </div>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200/60 p-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center">
-              <FiDollarSign size={18} className="text-emerald-600" />
-            </div>
-            <div>
-              <p className="text-xl font-bold text-emerald-600">৳{totalRevenue.toLocaleString()}</p>
-              <p className="text-[11px] text-slate-500">Collected</p>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200/60 p-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
-              <FiAlertCircle size={18} className="text-red-500" />
-            </div>
-            <div>
-              <p className="text-xl font-bold text-red-500">৳{pendingAmount.toLocaleString()}</p>
-              <p className="text-[11px] text-slate-500">Due Amount</p>
-            </div>
-          </div>
-        </div>
+        ))}
       </div>
 
-      {/* Search + Filters */}
+      {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <FiSearch className="absolute left-3 top-2.5 text-slate-400" size={15} />
-          <input
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+          <FiSearch className="absolute left-3 top-3 text-slate-400" size={16} />
+          <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by name, course, or transaction ID..."
-            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200/60 text-sm focus:border-teal-400 outline-none bg-white shadow-sm"
-          />
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200/60 text-sm focus:border-teal-400 outline-none bg-white shadow-sm" />
         </div>
         <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
           {['all', 'pending', 'active', 'installment', 'cancelled'].map(s => (
             <button key={s} onClick={() => setFilterStatus(s)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition ${filterStatus === s ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+              className={`px-3 py-2 rounded-lg text-xs font-semibold capitalize transition ${filterStatus === s ? 'bg-white text-teal-600 shadow-sm' : 'text-slate-500'}`}>
               {s === 'installment' ? '📋 Installment' : s}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Orders Table */}
+      {/* Table */}
       <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm overflow-hidden">
         {filtered.length === 0 ? (
           <div className="p-16 text-center">
             <FiShoppingCart className="mx-auto text-slate-300 mb-3" size={36} />
             <h3 className="font-bold text-slate-700">No Orders Found</h3>
-            <p className="text-sm text-slate-400 mt-1">No orders match your filters.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full">
               <thead>
                 <tr className="bg-slate-50/80 border-b border-slate-100">
-                  <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Student</th>
-                  <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Course</th>
-                  <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Amount</th>
-                  <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">TXN ID / Method</th>
-                  <th className="text-center px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Payment</th>
-                  <th className="text-center px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Status</th>
-                  <th className="text-center px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Installment</th>
-                  <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Date</th>
-                  <th className="text-right px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Actions</th>
+                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500">Student</th>
+                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500">Course</th>
+                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500">Amount</th>
+                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500">TXN ID / Method</th>
+                  <th className="text-center px-5 py-3.5 text-xs font-semibold text-slate-500">Payment</th>
+                  <th className="text-center px-5 py-3.5 text-xs font-semibold text-slate-500">Status</th>
+                  <th className="text-center px-5 py-3.5 text-xs font-semibold text-slate-500">Installment</th>
+                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500">Date & Time</th>
+                  <th className="text-right px-5 py-3.5 text-xs font-semibold text-slate-500">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -263,144 +229,158 @@ export default function OrdersPage() {
                   const course = order.courseId || {};
                   const payment = order.payment || {};
                   const inst = installments[order._id] || [];
-                  const paid = inst.filter(i => i.status === 'paid').length;
-                  const total = inst.length;
-                  const nextDue = inst.find(i => i.status === 'due' || i.status === 'upcoming');
+                  const paidInst = inst.filter(i => i.status === 'paid').length;
+                  const totalInst = inst.length;
                   const overdue = inst.filter(i => i.status === 'overdue').length;
+                  const nextDue = inst.find(i => i.status === 'due' || i.status === 'upcoming');
                   const isExpanded = expandedOrder === order._id;
+                  const orderDate = new Date(order.createdAt || order.enrolledAt);
+                  const studentName = `${student.firstName || student.name || 'Student'} ${student.lastName || ''}`.trim();
 
                   return (
                     <React.Fragment key={order._id}>
-                      <tr className="border-b border-slate-50 hover:bg-slate-50/50 transition">
-                        {/* Student */}
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">
-                              {(student.firstName || student.name || 'S').charAt(0).toUpperCase()}
+                      <tr className="border-b border-slate-100 hover:bg-slate-50/50 transition">
+                        {/* Student — Clickable */}
+                        <td className="px-5 py-4">
+                          <Link href={`/dashboard/admin/user/${student._id || ''}`} className="flex items-center gap-2.5 group">
+                            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                              {studentName.charAt(0).toUpperCase()}
                             </div>
                             <div className="min-w-0">
-                              <p className="font-semibold text-slate-800 text-xs truncate max-w-[120px]">
-                                {student.firstName || student.name || 'Student'} {student.lastName || ''}
+                              <p className="text-sm font-medium text-slate-800 group-hover:text-teal-600 transition truncate max-w-[130px]">
+                                {studentName}
                               </p>
-                              <p className="text-[10px] text-slate-400 truncate max-w-[120px]">{student.email}</p>
+                              <p className="text-xs text-slate-400 truncate max-w-[130px]">{student.email}</p>
                             </div>
-                          </div>
+                          </Link>
                         </td>
 
                         {/* Course */}
-                        <td className="px-5 py-3.5">
-                          <p className="text-xs font-medium text-slate-700 truncate max-w-[150px]">{course.title || 'Course'}</p>
-                          {course.type && <span className="text-[9px] font-bold uppercase text-slate-400">{course.type}</span>}
+                        <td className="px-5 py-4">
+                          <p className="text-sm text-slate-700 truncate max-w-[160px]">{course.title || 'Course'}</p>
+                          {course.type && <span className="text-[10px] font-semibold uppercase text-slate-400">{course.type}</span>}
                         </td>
 
                         {/* Amount */}
-                        <td className="px-5 py-3.5">
-                          <span className="text-sm font-bold text-slate-800">৳{(payment.amount || 0).toLocaleString()}</span>
+                        <td className="px-5 py-4">
+                          <span className="text-sm font-semibold text-slate-800">৳{(payment.amount || 0).toLocaleString()}</span>
                         </td>
 
-                        {/* TXN ID / Method */}
-                        <td className="px-5 py-3.5">
+                        {/* TXN */}
+                        <td className="px-5 py-4">
                           {payment.transactionId ? (
                             <div>
-                              <p className="font-mono text-[11px] font-bold text-slate-700">{payment.transactionId}</p>
-                              <p className="text-[10px] text-slate-400 capitalize">{payment.method}</p>
+                              <p className="font-mono text-xs text-slate-700">{payment.transactionId}</p>
+                              <p className="text-xs text-slate-400 capitalize">{payment.method}</p>
                             </div>
                           ) : (
-                            <span className="text-xs text-slate-400 capitalize">{payment.method || '—'}</span>
+                            <span className="text-sm text-slate-400 capitalize">{payment.method || '—'}</span>
                           )}
                         </td>
 
-                        {/* Payment Status */}
-                        <td className="px-5 py-3.5 text-center">
-                          <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase ${getPaymentColor(payment.status)}`}>
+                        {/* Payment Status — Editable Dropdown */}
+                        <td className="px-5 py-4 text-center">
+                          <span className={`inline-block px-2.5 py-1 rounded-lg text-xs font-semibold border ${getPaymentColor(payment.status)}`}>
                             {payment.status || '—'}
                           </span>
                         </td>
 
-                        {/* Order Status */}
-                        <td className="px-5 py-3.5 text-center">
-                          <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase border ${getStatusColor(order.status)}`}>
-                            {order.status}
-                          </span>
+                        {/* Order Status — Editable */}
+                        <td className="px-5 py-4 text-center">
+                          <div className="relative inline-block">
+                            <select
+                              value={order.status}
+                              onChange={(e) => handleStatusChange(order._id, e.target.value)}
+                              disabled={processing === order._id}
+                              className={`appearance-none px-3 py-1.5 pr-7 rounded-lg text-xs font-semibold border cursor-pointer outline-none disabled:opacity-50 ${getStatusColor(order.status)}`}
+                            >
+                              <option value="pending">Pending</option>
+                              <option value="active">Approved</option>
+                              <option value="cancelled">Cancelled</option>
+                              <option value="completed">Completed</option>
+                            </select>
+                            <FiChevronDown size={10} className="absolute right-2 top-2 pointer-events-none text-current opacity-50" />
+                          </div>
                         </td>
 
                         {/* Installment */}
-                        <td className="px-5 py-3.5 text-center">
-                          {total > 0 ? (
+                        <td className="px-5 py-4 text-center">
+                          {totalInst > 0 ? (
                             <button onClick={() => setExpandedOrder(isExpanded ? null : order._id)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-blue-50 text-blue-600 text-[10px] font-bold hover:bg-blue-100 transition">
-                              {paid}/{total} paid
-                              {overdue > 0 && <span className="text-red-500">({overdue} overdue)</span>}
-                              <FiChevronDown size={10} className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-600 text-xs font-semibold hover:bg-blue-100 transition border border-blue-200">
+                              {paidInst}/{totalInst} paid
+                              {overdue > 0 && <span className="text-red-500 ml-1">({overdue} overdue)</span>}
+                              <FiChevronDown size={11} className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                             </button>
                           ) : (
-                            <span className="text-[10px] text-slate-300">—</span>
+                            <span className="text-xs text-slate-300">—</span>
                           )}
                         </td>
 
-                        {/* Date */}
-                        <td className="px-5 py-3.5">
-                          <span className="text-[11px] text-slate-500">
-                            {new Date(order.createdAt || order.enrolledAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })}
-                          </span>
+                        {/* Date + Time */}
+                        <td className="px-5 py-4">
+                          <div>
+                            <p className="text-xs text-slate-600">{orderDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                            <p className="text-xs text-slate-400">{orderDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
+                          </div>
                         </td>
 
                         {/* Actions */}
-                        <td className="px-5 py-3.5 text-right">
-                          <div className="flex items-center gap-1 justify-end">
-                            {order.status === 'pending' && (
-                              <>
-                                <button onClick={() => handleApprove(order._id)} disabled={processing === order._id}
-                                  className="px-3 py-1.5 bg-emerald-50 text-emerald-600 border border-emerald-200/60 text-[10px] font-bold rounded-lg hover:bg-emerald-500 hover:text-white hover:border-emerald-500 disabled:opacity-50 transition-all">
-                                  {processing === order._id ? '...' : '✓ Approve'}
-                                </button>
-                                <button onClick={() => handleReject(order._id)} disabled={processing === order._id}
-                                  className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition">
-                                  <FiX size={14} />
-                                </button>
-                              </>
-                            )}
-                            {order.status === 'active' && (
-                              <span className="text-[10px] text-emerald-500 font-bold">✓ Approved</span>
-                            )}
-                          </div>
+                        <td className="px-5 py-4 text-right">
+                          {order.status === 'pending' && (
+                            <div className="flex items-center gap-1.5 justify-end">
+                              <button onClick={() => handleApprove(order._id)} disabled={processing === order._id}
+                                className="px-4 py-2 bg-emerald-500 text-white text-xs font-semibold rounded-lg hover:bg-emerald-600 disabled:opacity-50 transition">
+                                ✓ Approve
+                              </button>
+                              <button onClick={() => handleStatusChange(order._id, 'cancelled')} disabled={processing === order._id}
+                                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition">
+                                <FiX size={15} />
+                              </button>
+                            </div>
+                          )}
+                          {order.status === 'active' && (
+                            <span className="text-xs text-emerald-500 font-semibold">✓ Approved</span>
+                          )}
+                          {order.status === 'cancelled' && (
+                            <span className="text-xs text-red-400 font-semibold">Cancelled</span>
+                          )}
                         </td>
                       </tr>
 
-                      {/* Installment Details Row */}
-                      {isExpanded && total > 0 && (
+                      {/* Installment Detail */}
+                      {isExpanded && totalInst > 0 && (
                         <tr>
-                          <td colSpan={9} className="bg-slate-50/50 px-5 py-3 border-b border-slate-100">
-                            <div className="ml-10">
-                              <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Installment Plan</p>
-                              <div className="grid gap-2">
+                          <td colSpan={9} className="bg-slate-50/70 px-5 py-4 border-b border-slate-100">
+                            <div className="ml-12">
+                              <p className="text-xs font-semibold text-slate-500 mb-2.5">Installment Plan</p>
+                              <div className="space-y-2">
                                 {inst.map((item, idx) => (
-                                  <div key={item._id} className={`flex items-center gap-3 p-2.5 rounded-lg border ${getInstallmentStatusColor(item.status)}`}>
-                                    <span className="text-[10px] font-bold w-5 text-center">#{item.installmentNumber || idx + 1}</span>
-                                    <span className="text-xs font-bold flex-1">৳{item.amount?.toLocaleString()}</span>
-                                    <span className="text-[10px] flex items-center gap-1">
-                                      <FiCalendar size={9} />
-                                      Due: {new Date(item.dueDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                                  <div key={item._id} className={`flex items-center gap-4 p-3 rounded-xl border ${getInstStatusColor(item.status)}`}>
+                                    <span className="text-xs font-semibold w-6 text-center">#{item.installmentNumber || idx + 1}</span>
+                                    <span className="text-sm font-semibold flex-1">৳{item.amount?.toLocaleString()}</span>
+                                    <span className="text-xs flex items-center gap-1">
+                                      <FiCalendar size={11} />
+                                      Due: {new Date(item.dueDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                                     </span>
                                     {item.paidDate && (
-                                      <span className="text-[10px] flex items-center gap-1">
-                                        <FiCheck size={9} />
-                                        Paid: {new Date(item.paidDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                                      <span className="text-xs flex items-center gap-1">
+                                        <FiCheck size={11} />
+                                        Paid: {new Date(item.paidDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} {new Date(item.paidDate).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}
                                       </span>
                                     )}
-                                    {item.transactionId && (
-                                      <span className="font-mono text-[9px]">TXN: {item.transactionId}</span>
-                                    )}
-                                    <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${getInstallmentStatusColor(item.status)}`}>
+                                    {item.transactionId && <span className="font-mono text-[10px] text-slate-500">TXN: {item.transactionId}</span>}
+                                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase border ${getInstStatusColor(item.status)}`}>
                                       {item.status}
                                     </span>
                                   </div>
                                 ))}
                               </div>
                               {nextDue && (
-                                <div className="mt-2 p-2 bg-amber-50 rounded-lg border border-amber-200 text-[11px] text-amber-700">
-                                  <FiAlertCircle className="inline mr-1" size={11} />
-                                  Next payment: <strong>৳{nextDue.amount?.toLocaleString()}</strong> due on <strong>{new Date(nextDue.dueDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</strong>
+                                <div className="mt-3 p-3 bg-amber-50 rounded-xl border border-amber-200 text-sm text-amber-700">
+                                  <FiAlertCircle className="inline mr-1" size={13} />
+                                  Next payment: <strong>৳{nextDue.amount?.toLocaleString()}</strong> due on{' '}
+                                  <strong>{new Date(nextDue.dueDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</strong>
                                 </div>
                               )}
                             </div>
