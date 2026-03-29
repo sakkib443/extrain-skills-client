@@ -303,7 +303,7 @@ export default function CheckoutPage() {
                         : "You will be redirected to bKash secure payment page. Complete the payment there and you'll get instant course access."}
                     </p>
                     <div className="flex items-center gap-3 p-3 rounded-md bg-white border border-gray-100">
-                      <LuCheckCircle className="text-green-500" size={16} />
+                      <FiCheck className="text-green-500" size={16} />
                       <span className="text-xs text-gray-600">Instant enrollment after successful payment</span>
                     </div>
                   </div>
@@ -522,7 +522,7 @@ export default function CheckoutPage() {
                     <span>Money Back</span>
                   </div>
                   <div className="flex items-center gap-1 text-[10px] text-gray-400 font-medium">
-                    <LuCheckCircle size={12} className="text-green-500" />
+                    <FiCheck size={12} className="text-green-500" />
                     <span>Verified</span>
                   </div>
                 </div>
