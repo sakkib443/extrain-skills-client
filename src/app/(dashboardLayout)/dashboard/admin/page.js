@@ -8,6 +8,7 @@ import {
   FiArrowRight, FiCalendar, FiActivity, FiShoppingCart,
   FiLoader, FiDollarSign, FiClock, FiCheckCircle,
 } from 'react-icons/fi';
+import { SkeletonCard, SkeletonChart } from '@/components/Shared/Skeleton';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getToken = () => localStorage.getItem('token') || '';
@@ -98,14 +99,6 @@ export default function AdminDashboard() {
     { title: 'New Category', desc: 'Add category', href: '/dashboard/admin/category/create', icon: FiGrid, color: '#8B5CF6' },
     { title: 'Create Batch', desc: 'New student batch', href: '/dashboard/admin/batch/create', icon: FiCalendar, color: '#3B82F6' },
   ];
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <FiLoader className="animate-spin text-teal-500" size={28} />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">

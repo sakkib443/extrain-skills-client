@@ -7,6 +7,7 @@ import {
   FiDollarSign, FiClock, FiAlertCircle,
   FiChevronDown, FiCalendar, FiFilter, FiGlobe, FiBookOpen,
 } from 'react-icons/fi';
+import { SkeletonCard, SkeletonRow } from '@/components/Shared/Skeleton';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getToken = () => localStorage.getItem('token') || '';
@@ -142,14 +143,6 @@ export default function OrdersPage() {
     return matchStatus && matchType && matchCourse && (name.includes(term) || course.includes(term) || txn.includes(term));
   });
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <FiLoader className="animate-spin text-teal-500" size={28} />
-      </div>
-    );
-  }
-
   return (
     <div className="poppins space-y-6">
       <div>
@@ -159,7 +152,9 @@ export default function OrdersPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
+        {loading ? (
+          <>{[1,2,3,4].map(i => <SkeletonCard key={i} />)}</>
+        ) : [
           { label: 'Total Orders', value: orders.length, icon: FiShoppingCart, color: 'text-slate-700', bg: 'bg-slate-100' },
           { label: 'Pending', value: pendingOrders.length, icon: FiClock, color: 'text-amber-600', bg: 'bg-amber-50' },
           { label: 'Collected', value: `৳${totalRevenue.toLocaleString()}`, icon: FiDollarSign, color: 'text-emerald-600', bg: 'bg-emerald-50' },
@@ -246,7 +241,20 @@ export default function OrdersPage() {
 
       {/* Table */}
       <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm overflow-hidden">
-        {filtered.length === 0 ? (
+        {loading ? (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="bg-slate-50/80 border-b border-slate-100">
+                  {['Student','Course','Amount','TXN ID','Payment','Status','Installment','Date','Actions'].map(h => (
+                    <th key={h} className="text-left px-5 py-3 text-sm font-medium text-slate-500">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>{[1,2,3,4,5].map(i => <SkeletonRow key={i} />)}</tbody>
+            </table>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="p-16 text-center">
             <FiShoppingCart className="mx-auto text-slate-300 mb-3" size={36} />
             <h3 className="font-medium text-slate-600 text-base">No Orders Found</h3>

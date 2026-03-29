@@ -6,6 +6,7 @@ import {
   FiLoader, FiTrendingUp, FiBarChart2, FiPieChart,
   FiActivity, FiTarget, FiClock,
 } from 'react-icons/fi';
+import { SkeletonCard, SkeletonChart } from '@/components/Shared/Skeleton';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getToken = () => localStorage.getItem('token') || '';
@@ -48,12 +49,6 @@ export default function AdminAnalyticsPage() {
   const maxRev = Math.max(...revenue.map(r => r.revenue), 1);
   const maxGrowth = Math.max(...growth.map(g => g.count), 1);
 
-  if (loading) return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <FiLoader className="animate-spin text-teal-500" size={28} />
-    </div>
-  );
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -69,7 +64,11 @@ export default function AdminAnalyticsPage() {
       </div>
 
       {/* Top Stats */}
-      {stats && (
+      {loading ? (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {[1,2,3,4,5,6,7,8].map(i => <SkeletonCard key={i} />)}
+        </div>
+      ) : stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
             { label: 'Students', value: stats.totalStudents, icon: FiUsers, color: 'text-teal-600', bg: 'bg-teal-50', border: 'border-teal-100' },

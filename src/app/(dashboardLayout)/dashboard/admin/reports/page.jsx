@@ -6,6 +6,7 @@ import {
   FiDollarSign, FiCalendar, FiLoader, FiFilter,
   FiTrendingUp, FiPieChart, FiBarChart2, FiGlobe, FiChevronDown,
 } from 'react-icons/fi';
+import { SkeletonCard, SkeletonChart } from '@/components/Shared/Skeleton';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getToken = () => localStorage.getItem('token') || '';
@@ -146,14 +147,6 @@ export default function ReportsPage() {
     cancelled: 'bg-red-500', completed: 'bg-blue-500',
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <FiLoader className="animate-spin text-teal-500" size={28} />
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -201,7 +194,9 @@ export default function ReportsPage() {
 
       {/* Analytics Overview */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
+        {loading ? (
+          <>{[1,2,3,4].map(i => <SkeletonCard key={i} />)}</>
+        ) : [
           { label: 'Total Revenue', value: `৳${totalRevenue.toLocaleString()}`, icon: FiDollarSign, color: 'text-emerald-600', bg: 'bg-emerald-50' },
           { label: 'Pending Revenue', value: `৳${pendingRevenue.toLocaleString()}`, icon: FiTrendingUp, color: 'text-amber-600', bg: 'bg-amber-50' },
           { label: 'Active Students', value: activeEnrollments.length, icon: FiUsers, color: 'text-teal-600', bg: 'bg-teal-50' },

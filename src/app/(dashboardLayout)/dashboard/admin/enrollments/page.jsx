@@ -7,6 +7,7 @@ import {
   FiCalendar, FiHash, FiChevronDown, FiFilter,
   FiGlobe, FiBookOpen, FiUserCheck,
 } from 'react-icons/fi';
+import { SkeletonCard, SkeletonRow } from '@/components/Shared/Skeleton';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getToken = () => localStorage.getItem('token') || '';
@@ -118,13 +119,6 @@ export default function EnrollmentsPage() {
     return matchSearch && matchBatch && matchType && matchCourse && matchStudentStatus;
   });
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <FiLoader className="animate-spin text-teal-500" size={28} />
-      </div>
-    );
-  }
 
   return (
     <div className="poppins space-y-6">
@@ -135,7 +129,9 @@ export default function EnrollmentsPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
+        {loading ? (
+          <>{[1,2,3,4].map(i => <SkeletonCard key={i} />)}</>
+        ) : [
           { label: 'Total Enrolled', value: totalEnrolled, icon: FiUsers, color: 'text-teal-600', bg: 'bg-teal-50' },
           { label: 'Batch Assigned', value: withBatch, icon: FiCheck, color: 'text-emerald-600', bg: 'bg-emerald-50' },
           { label: 'No Batch', value: withoutBatch, icon: FiHash, color: 'text-amber-600', bg: 'bg-amber-50' },
@@ -237,7 +233,22 @@ export default function EnrollmentsPage() {
       </div>
 
       {/* Table */}
-      {filtered.length === 0 ? (
+      {loading ? (
+        <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="bg-slate-50/80 border-b border-slate-100">
+                  {['Student','Course','Enrolled','Progress','Status','Batch'].map(h => (
+                    <th key={h} className="text-left px-5 py-3 text-sm font-medium text-slate-500">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>{[1,2,3,4,5].map(i => <SkeletonRow key={i} />)}</tbody>
+            </table>
+          </div>
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200/60 p-16 text-center shadow-sm">
           <FiUsers className="mx-auto text-slate-300 mb-3" size={36} />
           <h3 className="font-medium text-slate-600 text-base">No Enrollments Found</h3>
