@@ -274,21 +274,71 @@ const Navbar = () => {
                 <LanguageSwitcher />
               </div>
 
-              {/* Get Course Button - Desktop */}
-              <Link href="/courses" className="hidden lg:block">
-                <div className="relative group overflow-hidden rounded-md">
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#41bfb8] via-[#2dd4bf] to-[#41bfb8] bg-[length:200%_100%] group-hover:animate-[shimmer_2s_linear_infinite] transition-all"></div>
-                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                    <div className="absolute inset-0 bg-[#41bfb8] blur-xl opacity-40"></div>
-                  </div>
-                  <div className="relative flex gap-2 items-center px-5 py-2.5">
-                    <LuBookOpenCheck className="text-xl text-white group-hover:rotate-12 transition-transform duration-300" />
-                    <span className={`text-white font-semibold text-[14px] tracking-wide ${bengaliClass}`}>
-                      {t("navbar.getCourse")}
-                    </span>
+              {/* Login / User Profile - Desktop */}
+              {user ? (
+                <div className="hidden lg:block relative group">
+                  <button className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-gray-100 hover:border-gray-200 bg-white hover:bg-gray-50 transition-all duration-300 cursor-pointer">
+                    <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-[#41bfb8] shadow-sm">
+                      {user.image ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img src={user.image} alt={user.firstName || user.name || "User"} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#F79952] flex items-center justify-center text-white font-bold text-sm">
+                          {(user.firstName || user.name || user.email || "U").charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="text-left hidden xl:block">
+                      <p className="text-sm font-semibold text-gray-800 leading-tight max-w-[120px] truncate">
+                        {user.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : (user.name || user.email?.split('@')[0])}
+                      </p>
+                      <p className={`text-[11px] text-gray-400 capitalize ${bengaliClass}`}>{user.role || 'student'}</p>
+                    </div>
+                    <LuChevronDown className="text-gray-400 group-hover:rotate-180 transition-transform duration-300 hidden xl:block" />
+                  </button>
+
+                  {/* User Dropdown */}
+                  <div className="absolute top-full mt-2 right-0 w-56 bg-white rounded-xl shadow-xl shadow-gray-200/50 border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 translate-y-2 transition-all duration-300 z-50 overflow-hidden">
+                    <div className="p-3 border-b border-gray-100">
+                      <p className="text-sm font-bold text-gray-800">
+                        {user.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : (user.name || 'User')}
+                      </p>
+                      <p className="text-xs text-gray-400 truncate">{user.email}</p>
+                    </div>
+                    <div className="p-2">
+                      <Link
+                        href={user.role === 'admin' || user.role === 'superAdmin' || user.role === 'trainingManager' ? "/dashboard/admin" : user.role === 'mentor' ? "/dashboard/mentor" : "/dashboard/user"}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50 transition-colors"
+                      >
+                        <LuLayoutDashboard className="text-[#41bfb8]" />
+                        <span className={`text-sm font-medium text-gray-700 ${bengaliClass}`}>{t("navbar.dashboard")}</span>
+                      </Link>
+                      <button
+                        onClick={handleLogout}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-red-50 transition-colors"
+                      >
+                        <LuLogOut className="text-red-500" />
+                        <span className={`text-sm font-medium text-red-600 ${bengaliClass}`}>{t("navbar.logout")}</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </Link>
+              ) : (
+                <Link href="/login" className="hidden lg:block">
+                  <div className="relative group overflow-hidden rounded-md">
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#41bfb8] via-[#2dd4bf] to-[#41bfb8] bg-[length:200%_100%] group-hover:animate-[shimmer_2s_linear_infinite] transition-all"></div>
+                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                      <div className="absolute inset-0 bg-[#41bfb8] blur-xl opacity-40"></div>
+                    </div>
+                    <div className="relative flex gap-2 items-center px-5 py-2.5">
+                      <HiOutlineUserCircle className="text-xl text-white group-hover:scale-110 transition-transform duration-300" />
+                      <span className={`text-white font-semibold text-[14px] tracking-wide ${bengaliClass}`}>
+                        {t("navbar.signIn")}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              )}
 
 
               {/* Mobile Menu Toggle */}
