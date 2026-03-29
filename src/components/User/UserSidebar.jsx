@@ -98,8 +98,8 @@ const UserSidebar = () => {
                                     <span className="text-white font-black text-xs">BD</span>
                                 </div>
                                 <div className="leading-tight">
-                                    <p className="text-sm font-bold text-slate-800">BdCalling</p>
-                                    <p className="text-[10px] text-slate-400 -mt-0.5">Academy</p>
+                                    <p className="text-base font-bold text-slate-800">BdCalling</p>
+                                    <p className="text-[11px] text-slate-400 -mt-0.5">Academy</p>
                                 </div>
                             </Link>
                         )}
@@ -121,7 +121,7 @@ const UserSidebar = () => {
                         {menuGroups.map((group) => (
                             <div key={group.label}>
                                 {!collapsed && (
-                                    <p className="px-3 mb-2 text-[10px] font-semibold text-slate-400 uppercase tracking-[0.12em]">
+                                    <p className="px-3 mb-2 text-[11px] font-semibold text-slate-400 uppercase tracking-[0.12em]">
                                         {group.label}
                                     </p>
                                 )}
@@ -155,7 +155,7 @@ const UserSidebar = () => {
                                                     strokeWidth={active ? 2.5 : 2}
                                                 />
                                                 {!collapsed && (
-                                                    <span className={`text-[13px] ${active ? 'font-semibold' : 'font-medium'}`}>
+                                                    <span className={`text-[14px] ${active ? 'font-semibold' : 'font-medium'}`}>
                                                         {item.title}
                                                     </span>
                                                 )}
@@ -176,7 +176,7 @@ const UserSidebar = () => {
                             title="Back to Website"
                         >
                             <FiArrowLeft size={15} />
-                            {!collapsed && <span className="text-[13px] font-medium">Back to Website</span>}
+                            {!collapsed && <span className="text-[14px] font-medium">Back to Website</span>}
                         </Link>
 
                         {/* User info */}
@@ -186,8 +186,8 @@ const UserSidebar = () => {
                                     {userName.charAt(0).toUpperCase()}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-xs font-semibold text-slate-700 truncate">{userName}</p>
-                                    <p className="text-[10px] text-slate-400 truncate">{userEmail}</p>
+                                    <p className="text-sm font-semibold text-slate-700 truncate">{userName}</p>
+                                    <p className="text-[11px] text-slate-400 truncate">{userEmail}</p>
                                 </div>
                                 <button
                                     onClick={handleLogout}

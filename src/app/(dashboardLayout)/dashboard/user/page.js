@@ -86,11 +86,11 @@ export default function UserDashboard() {
             {/* ═══════ Welcome Section ═══════ */}
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
                 <div>
-                    <p className="text-slate-400 text-sm">{today}</p>
-                    <h1 className="text-2xl font-bold text-slate-900 mt-1">
+                    <p className="text-slate-400 text-sm font-medium">{today}</p>
+                    <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 mt-1">
                         {greeting()}, <span className="text-teal-600">{user?.firstName || 'Student'}</span> 👋
                     </h1>
-                    <p className="text-slate-500 text-sm mt-1">Here's what's happening with your learning journey.</p>
+                    <p className="text-slate-500 text-base mt-1">Here's what's happening with your learning journey.</p>
                 </div>
                 <Link
                     href="/courses"
@@ -152,8 +152,8 @@ export default function UserDashboard() {
                                 </div>
                             </div>
                             <div className="mt-3">
-                                <p className="text-2xl font-bold text-slate-900 tabular-nums">{card.value}</p>
-                                <p className="text-xs text-slate-400 font-medium mt-0.5">{card.label}</p>
+                                <p className="text-3xl font-bold text-slate-900 tabular-nums">{card.value}</p>
+                                <p className="text-sm text-slate-400 font-medium mt-0.5">{card.label}</p>
                             </div>
                             {card.trend && (
                                 <p className={`text-[11px] font-medium mt-2 ${card.trendColor || 'text-slate-400'}`}>
@@ -173,11 +173,11 @@ export default function UserDashboard() {
                         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
                             <div className="flex items-center gap-2">
                                 <div className="w-1 h-4 bg-teal-500 rounded-full" />
-                                <h2 className="font-semibold text-slate-800 text-[15px]">Recent Courses</h2>
+                                <h2 className="font-bold text-slate-800 text-base">Recent Courses</h2>
                             </div>
                             <Link
                                 href="/dashboard/user/courses"
-                                className="text-xs font-medium text-teal-600 hover:text-teal-700 flex items-center gap-1 transition"
+                                className="text-sm font-medium text-teal-600 hover:text-teal-700 flex items-center gap-1 transition"
                             >
                                 View all <FiChevronRight size={12} />
                             </Link>
@@ -188,7 +188,7 @@ export default function UserDashboard() {
                                 <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
                                     <FiBook size={22} className="text-slate-300" />
                                 </div>
-                                <h3 className="font-semibold text-slate-700 mb-1">No courses enrolled</h3>
+                                <h3 className="font-semibold text-slate-700 text-base mb-1">No courses enrolled</h3>
                                 <p className="text-sm text-slate-400 mb-5">Start your learning journey by enrolling in a course.</p>
                                 <Link
                                     href="/courses"
@@ -223,7 +223,7 @@ export default function UserDashboard() {
 
                                             {/* Info */}
                                             <div className="flex-1 min-w-0">
-                                                <h4 className="text-sm font-semibold text-slate-800 truncate">{course.title || 'Course'}</h4>
+                                                <h4 className="text-[15px] font-semibold text-slate-800 truncate">{course.title || 'Course'}</h4>
                                                 <div className="flex items-center gap-2 mt-1.5">
                                                     {isPending ? (
                                                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-100">
@@ -274,7 +274,7 @@ export default function UserDashboard() {
                                 {user?.firstName?.charAt(0) || 'S'}
                             </div>
                             <div className="min-w-0">
-                                <p className="text-sm font-semibold text-slate-800 truncate">
+                                <p className="text-[15px] font-semibold text-slate-800 truncate">
                                     {user?.firstName} {user?.lastName}
                                 </p>
                                 <p className="text-xs text-slate-400 truncate">{user?.email}</p>
@@ -306,7 +306,7 @@ export default function UserDashboard() {
 
                     {/* Quick Actions */}
                     <div className="bg-white rounded-xl border border-slate-200/60 p-4">
-                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 px-1">Quick Actions</p>
+                        <p className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3 px-1">Quick Actions</p>
                         <div className="space-y-1">
                             {[
                                 { title: 'My Courses', href: '/dashboard/user/courses', icon: FiBook, color: 'text-blue-600 bg-blue-50' },
@@ -325,7 +325,7 @@ export default function UserDashboard() {
                                         <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${link.color} flex-shrink-0`}>
                                             <Icon size={14} />
                                         </div>
-                                        <span className="text-sm font-medium text-slate-600 flex-1">{link.title}</span>
+                                        <span className="text-[15px] font-medium text-slate-600 flex-1">{link.title}</span>
                                         <FiChevronRight size={14} className="text-slate-300 group-hover:text-slate-400 transition" />
                                     </Link>
                                 );
