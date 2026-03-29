@@ -146,6 +146,16 @@ const Login = () => {
                   </p>
                 </div>
 
+                {/* Session Expired Alert */}
+                {searchParams.get('reason') === 'session_expired' && (
+                  <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-2">
+                    <FiClock className="text-amber-500 flex-shrink-0" size={16} />
+                    <p className={`text-sm text-amber-700 ${bengaliClass}`}>
+                      {language === "bn" ? "আপনার সেশন শেষ হয়ে গেছে। আবার লগইন করুন।" : "Your session has expired. Please log in again."}
+                    </p>
+                  </div>
+                )}
+
                 <form className="space-y-5" onSubmit={handleLogin}>
                   {/* Email */}
                   <div>
