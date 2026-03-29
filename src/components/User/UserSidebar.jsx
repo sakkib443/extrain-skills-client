@@ -15,6 +15,10 @@ import {
     FiHelpCircle,
     FiCalendar,
     FiCreditCard,
+    FiFileText,
+    FiClipboard,
+    FiBarChart2,
+    FiBell,
 } from 'react-icons/fi';
 
 const UserSidebar = () => {
@@ -46,6 +50,11 @@ const UserSidebar = () => {
         { title: 'My Courses', href: '/dashboard/user/courses', icon: FiBook },
         { title: 'Certificates', href: '/dashboard/user/certificates', icon: FiAward },
         { title: 'Schedule', href: '/dashboard/user/schedule', icon: FiCalendar },
+        { title: 'Attendance', href: '/dashboard/user/attendance', icon: FiUser },
+        { title: 'Exams', href: '/dashboard/user/exams', icon: FiFileText },
+        { title: 'Assignments', href: '/dashboard/user/assignments', icon: FiClipboard },
+        { title: 'Marks Sheet', href: '/dashboard/user/marks', icon: FiBarChart2 },
+        { title: 'Notifications', href: '/dashboard/user/notifications', icon: FiBell },
         { title: 'Payments', href: '/dashboard/user/payments', icon: FiCreditCard },
         { title: 'Profile', href: '/dashboard/user/profile', icon: FiUser },
         { title: 'Support', href: '/dashboard/user/support', icon: FiHelpCircle },

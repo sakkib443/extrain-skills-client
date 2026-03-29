@@ -1,172 +1,303 @@
 'use client';
 
-import React, { useState } from 'react';
-import { FiCalendar, FiClock, FiUsers, FiVideo, FiMapPin, FiPlus, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import React, { useState, useEffect } from 'react';
+import {
+  FiCalendar, FiClock, FiVideo, FiUpload, FiUsers,
+  FiLoader, FiCheckCircle, FiLink, FiFile, FiPlus,
+  FiDownload, FiCheck, FiX, FiAlertCircle,
+} from 'react-icons/fi';
 
-export default function MentorSchedulePage() {
-    const [currentWeek, setCurrentWeek] = useState(0);
+const API = 'http://localhost:5000/api';
+const getToken = () => localStorage.getItem('token') || '';
 
-    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const today = new Date();
+export default function MentorClassesPage() {
+  const [classes, setClasses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('upcoming');
+  const [activeClassId, setActiveClassId] = useState(null);
+  const [showAttendance, setShowAttendance] = useState(false);
+  const [attendance, setAttendance] = useState([]);
+  const [showRecordingModal, setShowRecordingModal] = useState(false);
+  const [recordingUrl, setRecordingUrl] = useState('');
+  const [showMaterialModal, setShowMaterialModal] = useState(false);
+  const [material, setMaterial] = useState({ title: '', fileUrl: '', fileType: 'pdf' });
 
-    const getWeekDates = () => {
-        const dates = [];
-        const startOfWeek = new Date(today);
-        startOfWeek.setDate(today.getDate() - today.getDay() + (currentWeek * 7));
+  useEffect(() => { loadClasses(); }, []);
 
-        for (let i = 0; i < 7; i++) {
-            const date = new Date(startOfWeek);
-            date.setDate(startOfWeek.getDate() + i);
-            dates.push(date);
-        }
-        return dates;
-    };
+  const loadClasses = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/classes/mentor/my-classes`, {
+        headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      const data = await res.json();
+      setClasses(data.success ? data.data || [] : []);
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  };
 
-    const weekDates = getWeekDates();
+  const handleUploadRecording = async () => {
+    if (!recordingUrl || !activeClassId) return;
+    try {
+      const res = await fetch(`${API}/classes/${activeClassId}/recording`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ recordingUrl }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setShowRecordingModal(false);
+        setRecordingUrl('');
+        loadClasses();
+        alert('✅ Recording uploaded!');
+      }
+    } catch { alert('Error'); }
+  };
 
-    const schedule = [
-        { id: 1, day: 0, time: '10:00 AM', course: 'MERN Stack Development', topic: 'React Hooks Deep Dive', students: 45, type: 'online', duration: '2 hours' },
-        { id: 2, day: 1, time: '2:00 PM', course: 'React Advanced', topic: 'State Management', students: 28, type: 'online', duration: '1.5 hours' },
-        { id: 3, day: 2, time: '11:00 AM', course: 'Node.js Backend', topic: 'REST API Design', students: 35, type: 'offline', duration: '2 hours' },
-        { id: 4, day: 3, time: '10:00 AM', course: 'MERN Stack Development', topic: 'MongoDB Aggregation', students: 45, type: 'online', duration: '2 hours' },
-        { id: 5, day: 4, time: '3:00 PM', course: 'React Advanced', topic: 'Performance Optimization', students: 28, type: 'online', duration: '1.5 hours' },
-        { id: 6, day: 5, time: '10:00 AM', course: 'Node.js Backend', topic: 'Authentication & Security', students: 35, type: 'offline', duration: '2 hours' },
-    ];
+  const handleAddMaterial = async () => {
+    if (!material.title || !material.fileUrl || !activeClassId) return;
+    try {
+      const res = await fetch(`${API}/classes/${activeClassId}/material`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify(material),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setShowMaterialModal(false);
+        setMaterial({ title: '', fileUrl: '', fileType: 'pdf' });
+        loadClasses();
+        alert('✅ Material added!');
+      }
+    } catch { alert('Error'); }
+  };
 
-    const upcomingClasses = [
-        { id: 1, course: 'MERN Stack Development', time: '10:00 AM', date: 'Today', students: 45, topic: 'React Hooks' },
-        { id: 2, course: 'React Advanced', time: '2:00 PM', date: 'Today', students: 28, topic: 'State Management' },
-        { id: 3, course: 'Node.js Backend', time: '11:00 AM', date: 'Tomorrow', students: 35, topic: 'REST API' },
-    ];
+  const loadAttendance = async (classId) => {
+    setActiveClassId(classId);
+    try {
+      const res = await fetch(`${API}/attendance/class/${classId}`, {
+        headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      const data = await res.json();
+      setAttendance(data.success ? data.data || [] : []);
+      setShowAttendance(true);
+    } catch (e) { console.error(e); }
+  };
 
+  const handleMarkAttendance = async (studentId, status, classId, batchId) => {
+    try {
+      await fetch(`${API}/attendance/mark`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ classId, batchId, studentId, status }),
+      });
+      loadAttendance(classId);
+    } catch { alert('Error'); }
+  };
+
+  const now = new Date();
+  const upcoming = classes.filter(c => new Date(c.date) >= now || c.status === 'scheduled');
+  const past = classes.filter(c => new Date(c.date) < now || c.status === 'completed');
+  const displayed = activeTab === 'upcoming' ? upcoming : past;
+
+  if (loading) {
     return (
-        <div className="p-6 lg:p-8 space-y-6">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-800 outfit">Schedule</h1>
-                    <p className="text-slate-500 text-sm work">Manage your class schedule and sessions</p>
-                </div>
-                <button className="flex items-center gap-2 px-4 py-2 bg-[#41bfb8] text-white rounded-lg text-sm font-medium hover:bg-[#38a89d] transition-colors shadow-md shadow-teal-100">
-                    <FiPlus />
-                    Add Session
-                </button>
-            </div>
-
-            {/* Week Navigation */}
-            <div className="bg-white rounded-xl border border-slate-200 p-5">
-                <div className="flex items-center justify-between mb-6">
-                    <button
-                        onClick={() => setCurrentWeek(currentWeek - 1)}
-                        className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
-                    >
-                        <FiChevronLeft className="text-slate-600" />
-                    </button>
-                    <h2 className="text-lg font-bold text-slate-800 outfit">
-                        {weekDates[0].toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} - {weekDates[6].toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-                    </h2>
-                    <button
-                        onClick={() => setCurrentWeek(currentWeek + 1)}
-                        className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
-                    >
-                        <FiChevronRight className="text-slate-600" />
-                    </button>
-                </div>
-
-                {/* Week Grid */}
-                <div className="grid grid-cols-7 gap-2">
-                    {weekDates.map((date, idx) => {
-                        const isToday = date.toDateString() === today.toDateString();
-                        const daySchedule = schedule.filter(s => s.day === idx);
-
-                        return (
-                            <div key={idx} className={`rounded-xl p-3 min-h-[200px] ${isToday ? 'bg-[#41bfb8]/10 border-2 border-[#41bfb8]' : 'bg-slate-50 border border-slate-200'}`}>
-                                <div className="text-center mb-3">
-                                    <p className={`text-xs font-medium ${isToday ? 'text-[#41bfb8]' : 'text-slate-500'}`}>
-                                        {days[idx].slice(0, 3)}
-                                    </p>
-                                    <p className={`text-lg font-bold ${isToday ? 'text-[#41bfb8]' : 'text-slate-800'}`}>
-                                        {date.getDate()}
-                                    </p>
-                                </div>
-                                <div className="space-y-2">
-                                    {daySchedule.map((session) => (
-                                        <div key={session.id} className="bg-white rounded-lg p-2 shadow-sm border border-slate-100 hover:shadow-md transition-shadow cursor-pointer">
-                                            <p className="text-xs font-semibold text-slate-800 truncate">{session.course.split(' ')[0]}</p>
-                                            <p className="text-[10px] text-[#41bfb8] font-medium">{session.time}</p>
-                                            <div className="flex items-center gap-1 mt-1">
-                                                {session.type === 'online' ? (
-                                                    <FiVideo className="text-green-500" size={10} />
-                                                ) : (
-                                                    <FiMapPin className="text-orange-500" size={10} />
-                                                )}
-                                                <span className="text-[10px] text-slate-400">{session.type}</span>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
-
-            {/* Upcoming Classes */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white rounded-xl border border-slate-200">
-                    <div className="p-5 border-b border-slate-100">
-                        <h2 className="text-lg font-bold text-slate-800 outfit">Today's Classes</h2>
-                    </div>
-                    <div className="divide-y divide-slate-100">
-                        {upcomingClasses.filter(c => c.date === 'Today').map((cls) => (
-                            <div key={cls.id} className="flex items-center justify-between p-5 hover:bg-slate-50 transition-colors">
-                                <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#41bfb8] to-[#38a89d] flex items-center justify-center text-white">
-                                        <FiCalendar size={20} />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-sm font-semibold text-slate-800">{cls.course}</h3>
-                                        <p className="text-xs text-slate-500">{cls.topic}</p>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <p className="text-sm font-bold text-slate-800">{cls.time}</p>
-                                    <p className="text-xs text-slate-500">{cls.students} students</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                <div className="bg-white rounded-xl border border-slate-200">
-                    <div className="p-5 border-b border-slate-100">
-                        <h2 className="text-lg font-bold text-slate-800 outfit">Weekly Stats</h2>
-                    </div>
-                    <div className="p-5 space-y-4">
-                        <div className="flex items-center justify-between p-4 rounded-xl bg-teal-50 border border-teal-200">
-                            <div className="flex items-center gap-3">
-                                <FiCalendar className="text-[#41bfb8] text-xl" />
-                                <span className="text-sm font-medium text-slate-700">Total Sessions</span>
-                            </div>
-                            <span className="text-2xl font-bold text-[#41bfb8]">{schedule.length}</span>
-                        </div>
-                        <div className="flex items-center justify-between p-4 rounded-xl bg-orange-50 border border-orange-200">
-                            <div className="flex items-center gap-3">
-                                <FiClock className="text-[#F79952] text-xl" />
-                                <span className="text-sm font-medium text-slate-700">Total Hours</span>
-                            </div>
-                            <span className="text-2xl font-bold text-[#F79952]">12</span>
-                        </div>
-                        <div className="flex items-center justify-between p-4 rounded-xl bg-purple-50 border border-purple-200">
-                            <div className="flex items-center gap-3">
-                                <FiUsers className="text-purple-500 text-xl" />
-                                <span className="text-sm font-medium text-slate-700">Students to Teach</span>
-                            </div>
-                            <span className="text-2xl font-bold text-purple-500">108</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+      <div className="p-6 min-h-screen bg-slate-50 flex items-center justify-center">
+        <FiLoader className="animate-spin text-[#41bfb8]" size={30} />
+      </div>
     );
+  }
+
+  return (
+    <div className="p-6 lg:p-8 min-h-screen bg-slate-50">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-slate-900 outfit">My Classes</h1>
+        <p className="text-slate-500 mt-1">Manage your classes, recordings, and materials</p>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm text-center">
+          <p className="text-3xl font-bold text-[#41bfb8]">{classes.length}</p>
+          <p className="text-xs text-slate-500">Total Classes</p>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm text-center">
+          <p className="text-3xl font-bold text-blue-600">{upcoming.length}</p>
+          <p className="text-xs text-slate-500">Upcoming</p>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm text-center">
+          <p className="text-3xl font-bold text-slate-600">{past.filter(c => c.recordingUrl).length}/{past.length}</p>
+          <p className="text-xs text-slate-500">Recordings Uploaded</p>
+        </div>
+      </div>
+
+      {/* Tab */}
+      <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit mb-6">
+        {['upcoming', 'past'].map(tab => (
+          <button key={tab} onClick={() => setActiveTab(tab)}
+            className={`px-4 py-2 rounded-md text-sm font-bold ${activeTab === tab ? 'bg-white shadow text-[#41bfb8]' : 'text-slate-500'}`}>
+            {tab === 'upcoming' ? '📅 Upcoming' : '📁 Past'}
+          </button>
+        ))}
+      </div>
+
+      {/* Classes */}
+      <div className="space-y-3">
+        {displayed.length === 0 ? (
+          <div className="bg-white rounded-2xl border p-16 text-center">
+            <FiCalendar className="mx-auto text-4xl text-slate-300 mb-4" />
+            <h3 className="text-lg font-bold text-slate-700">No classes</h3>
+          </div>
+        ) : (
+          displayed.map(cls => (
+            <div key={cls._id} className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                  <h3 className="font-bold text-slate-800">{cls.title}</h3>
+                  <p className="text-sm text-slate-500">{cls.topic}</p>
+                  <div className="flex items-center flex-wrap gap-3 mt-2 text-xs text-slate-500">
+                    <span className="flex items-center gap-1"><FiCalendar size={12} />
+                      {new Date(cls.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </span>
+                    <span className="flex items-center gap-1"><FiClock size={12} /> {cls.startTime} - {cls.endTime}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${cls.type === 'live' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}`}>{cls.type}</span>
+                    {cls.batchId && <span className="flex items-center gap-1"><FiUsers size={12} /> {cls.batchId.id || cls.batchId.courseName}</span>}
+                    {cls.recordingUrl && <span className="text-emerald-600 font-bold">✓ Recording</span>}
+                    {cls.materials?.length > 0 && <span className="text-blue-600 font-bold">{cls.materials.length} Materials</span>}
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex flex-col gap-1.5">
+                  {!cls.recordingUrl && (
+                    <button
+                      onClick={() => { setActiveClassId(cls._id); setShowRecordingModal(true); }}
+                      className="flex items-center gap-1 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-bold hover:bg-emerald-100"
+                    >
+                      <FiUpload size={12} /> Upload Recording
+                    </button>
+                  )}
+                  <button
+                    onClick={() => { setActiveClassId(cls._id); setShowMaterialModal(true); }}
+                    className="flex items-center gap-1 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg text-xs font-bold hover:bg-blue-100"
+                  >
+                    <FiFile size={12} /> Add Material
+                  </button>
+                  <button
+                    onClick={() => loadAttendance(cls._id)}
+                    className="flex items-center gap-1 px-3 py-1.5 bg-amber-50 text-amber-700 rounded-lg text-xs font-bold hover:bg-amber-100"
+                  >
+                    <FiUsers size={12} /> Attendance
+                  </button>
+                </div>
+              </div>
+
+              {/* Materials */}
+              {cls.materials?.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {cls.materials.map((m, i) => (
+                    <a key={i} href={m.fileUrl} download className="flex items-center gap-1 px-3 py-1 bg-slate-50 border rounded-lg text-xs text-slate-600 hover:border-[#41bfb8]">
+                      <FiDownload size={10} /> {m.title} ({m.fileType})
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Recording Upload Modal */}
+      {showRecordingModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6">
+            <h2 className="text-lg font-bold text-slate-800 mb-4">Upload Recording</h2>
+            <input
+              value={recordingUrl}
+              onChange={e => setRecordingUrl(e.target.value)}
+              placeholder="Paste recording URL (YouTube, Drive, Cloudinary)"
+              className="w-full px-3 py-2.5 border rounded-lg text-sm outline-none focus:border-[#41bfb8] mb-4"
+            />
+            <div className="flex gap-3">
+              <button onClick={() => setShowRecordingModal(false)} className="flex-1 py-2 border rounded-xl text-sm font-bold text-slate-600">Cancel</button>
+              <button onClick={handleUploadRecording} className="flex-1 py-2 bg-[#41bfb8] text-white rounded-xl text-sm font-bold">Upload</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Material Modal */}
+      {showMaterialModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6">
+            <h2 className="text-lg font-bold text-slate-800 mb-4">Add Material</h2>
+            <div className="space-y-3">
+              <input value={material.title} onChange={e => setMaterial({...material, title: e.target.value})}
+                placeholder="Material title" className="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:border-[#41bfb8]" />
+              <input value={material.fileUrl} onChange={e => setMaterial({...material, fileUrl: e.target.value})}
+                placeholder="File URL" className="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:border-[#41bfb8]" />
+              <select value={material.fileType} onChange={e => setMaterial({...material, fileType: e.target.value})}
+                className="w-full px-3 py-2 border rounded-lg text-sm outline-none">
+                <option value="pdf">PDF</option>
+                <option value="ppt">PPT</option>
+                <option value="doc">DOC</option>
+                <option value="zip">ZIP</option>
+                <option value="video">Video</option>
+              </select>
+            </div>
+            <div className="flex gap-3 mt-4">
+              <button onClick={() => setShowMaterialModal(false)} className="flex-1 py-2 border rounded-xl text-sm font-bold text-slate-600">Cancel</button>
+              <button onClick={handleAddMaterial} className="flex-1 py-2 bg-[#41bfb8] text-white rounded-xl text-sm font-bold">Add</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Attendance Modal */}
+      {showAttendance && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[80vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-6 py-4 border-b sticky top-0 bg-white">
+              <h2 className="text-lg font-bold text-slate-800">Attendance</h2>
+              <button onClick={() => setShowAttendance(false)} className="text-slate-400 hover:text-slate-600"><FiX size={20} /></button>
+            </div>
+            <div className="p-6">
+              {attendance.length === 0 ? (
+                <p className="text-center text-slate-500 py-8">No attendance records yet. Mark attendance below.</p>
+              ) : (
+                <div className="space-y-2">
+                  {attendance.map(a => (
+                    <div key={a._id} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div>
+                        <p className="text-sm font-bold text-slate-800">{a.studentId?.firstName} {a.studentId?.lastName}</p>
+                        <p className="text-xs text-slate-400">{a.studentId?.email}</p>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {['present', 'late', 'absent'].map(s => (
+                          <button key={s}
+                            onClick={() => {
+                              const cls = classes.find(c => c._id === activeClassId);
+                              handleMarkAttendance(a.studentId?._id, s, activeClassId, cls?.batchId?._id || cls?.batchId);
+                            }}
+                            className={`px-2 py-1 text-[10px] font-bold rounded-md border ${a.status === s
+                              ? s === 'present' ? 'bg-emerald-100 text-emerald-700 border-emerald-300'
+                                : s === 'late' ? 'bg-amber-100 text-amber-700 border-amber-300'
+                                  : 'bg-red-100 text-red-700 border-red-300'
+                              : 'bg-white text-slate-400 border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            {s === 'present' ? '✓' : s === 'late' ? '⏰' : '✗'} {s}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

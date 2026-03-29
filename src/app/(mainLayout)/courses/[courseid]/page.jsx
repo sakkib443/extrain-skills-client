@@ -2,8 +2,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-
+import { useParams, useRouter } from "next/navigation";
 import { useSelector, useDispatch } from "react-redux";
 import { fetchCoursesData } from "@/redux/CourseSlice";
 import { fetchMentorsData } from "@/redux/mentorSlice";
@@ -18,19 +17,26 @@ import {
 } from "react-icons/md";
 import {
   LuBookOpen, LuTrophy, LuUsers, LuClock, LuVideo,
-  LuLayoutGrid, LuTarget, LuFileText, LuMonitor
+  LuLayoutGrid, LuTarget, LuFileText, LuMonitor, LuLock, LuUnlock
 } from "react-icons/lu";
 import { RiLiveLine, RiComputerLine, RiTranslate2 } from "react-icons/ri";
+import {
+  FiChevronDown, FiChevronUp, FiVideo, FiFileText, FiPlay, FiLock,
+  FiCheck, FiShoppingCart, FiLoader
+} from "react-icons/fi";
 
 import CourseCard from "@/components/sheard/CourseCard";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { useSettings } from "@/context/SettingsContext";
 
+const API = 'http://localhost:5000/api';
+
 const SingleCourse = () => {
   const params = useParams();
   const courseId = params.courseid;
   const dispatch = useDispatch();
+  const router = useRouter();
   const { t, language } = useLanguage();
   const bengaliClass = language === "bn" ? "hind-siliguri" : "";
 
@@ -41,7 +47,20 @@ const SingleCourse = () => {
   const [instructor, setInstructor] = useState(null);
   const [popularCourses, setPopularCourses] = useState([]);
   const { settings } = useSettings();
-  // Clean WhatsApp number - remove all non-numeric characters (+, spaces, dashes)
+
+  // ── Curriculum State (new) ────────────────────────────────
+  const [modules, setModules] = useState([]);
+  const [moduleLessons, setModuleLessons] = useState({});
+  const [expandedModules, setExpandedModules] = useState({});
+  const [loadingCurriculum, setLoadingCurriculum] = useState(false);
+
+  // ── Enrollment State ──────────────────────────────────────
+  const [isEnrolled, setIsEnrolled] = useState(false);
+  const [enrolling, setEnrolling] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('bkash');
+  const [paymentLoading, setPaymentLoading] = useState(false);
+
   const rawWhatsappNumber = '8801335202802';
   const whatsappNumber = rawWhatsappNumber.replace(/[^0-9]/g, '');
 
@@ -75,6 +94,183 @@ const SingleCourse = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [courseId]);
+
+  // ── Fetch Curriculum (Modules + Lessons) ───────────────────
+  useEffect(() => {
+    if (!course?._id) return;
+
+    const fetchCurriculum = async () => {
+      setLoadingCurriculum(true);
+      try {
+        const modRes = await fetch(`${API}/modules/course/${course._id}`);
+        const modData = await modRes.json();
+        const mods = modData.data || [];
+        setModules(mods);
+
+        // Fetch lessons for all modules in parallel
+        const lessonPromises = mods.map(async (mod) => {
+          const lesRes = await fetch(`${API}/lessons/module/${mod._id}`);
+          const lesData = await lesRes.json();
+          return { moduleId: mod._id, lessons: lesData.data || [] };
+        });
+        const lessonResults = await Promise.all(lessonPromises);
+        const lessonsMap = {};
+        lessonResults.forEach(r => { lessonsMap[r.moduleId] = r.lessons; });
+        setModuleLessons(lessonsMap);
+      } catch (err) {
+        console.error('Failed to fetch curriculum:', err);
+      } finally {
+        setLoadingCurriculum(false);
+      }
+    };
+    fetchCurriculum();
+  }, [course?._id]);
+
+  // ── Check Enrollment ───────────────────────────────────────
+  useEffect(() => {
+    if (!course?._id) return;
+    const checkEnrollment = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+        const res = await fetch(`${API}/enrollments/check-access/${course._id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        if (data.success && data.data?.hasAccess) {
+          setIsEnrolled(true);
+        }
+      } catch { }
+    };
+    checkEnrollment();
+  }, [course?._id]);
+
+  // ── Toggle Module Accordion ────────────────────────────────
+  const toggleModule = (moduleId) => {
+    setExpandedModules(prev => ({ ...prev, [moduleId]: !prev[moduleId] }));
+  };
+
+  // ── Lesson Type Info ──────────────────────────────────────
+  const getLessonIcon = (type) => {
+    switch (type) {
+      case 'video': return <FiVideo className="text-blue-500" size={14} />;
+      case 'text': return <FiFileText className="text-green-500" size={14} />;
+      case 'quiz': return <MdOutlineQuiz className="text-purple-500" size={14} />;
+      case 'assignment': return <MdOutlineAssignment className="text-orange-500" size={14} />;
+      default: return <FiPlay className="text-slate-400" size={14} />;
+    }
+  };
+
+  // ── Handle Enrollment ──────────────────────────────────────
+  const handleEnroll = () => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      router.push('/login');
+      return;
+    }
+    // Check if free course
+    const feeNum = parseInt(String(course.fee).replace(/[^0-9]/g, ''));
+    if (!feeNum || feeNum === 0) {
+      handleFreeEnroll();
+    } else {
+      setShowPaymentModal(true);
+    }
+  };
+
+  const handleFreeEnroll = async () => {
+    setEnrolling(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API}/payment/free/enroll`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ courseId: course._id }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setIsEnrolled(true);
+        alert('🎉 Successfully enrolled!');
+      } else {
+        alert(data.message || 'Enrollment failed');
+      }
+    } catch { alert('Network error'); }
+    finally { setEnrolling(false); }
+  };
+
+  const handlePayment = async () => {
+    setPaymentLoading(true);
+    const token = localStorage.getItem('token');
+    const feeNum = parseInt(String(course.fee).replace(/[^0-9]/g, ''));
+
+    try {
+      if (paymentMethod === 'bkash') {
+        const res = await fetch(`${API}/payment/bkash/initiate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ courseId: course._id, amount: feeNum }),
+        });
+        const data = await res.json();
+        if (data.success && data.data) {
+          if (data.data.isDemo) {
+            // Demo mode — auto complete
+            const execRes = await fetch(`${API}/payment/bkash/demo-complete`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ paymentID: data.data.paymentID, courseId: course._id, amount: feeNum }),
+            });
+            const execData = await execRes.json();
+            if (execData.success) {
+              setIsEnrolled(true);
+              setShowPaymentModal(false);
+              alert('🎉 Payment successful! Course access activated.');
+            } else {
+              alert(execData.message || 'Payment failed');
+            }
+          } else if (data.data.bkashURL) {
+            window.location.href = data.data.bkashURL;
+          }
+        } else {
+          alert(data.message || 'Payment initiation failed');
+        }
+      } else if (paymentMethod === 'sslcommerz') {
+        const res = await fetch(`${API}/payment/sslcommerz/init`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ courseId: course._id, amount: feeNum, courseName: course.title }),
+        });
+        const data = await res.json();
+        if (data.success && data.data) {
+          if (data.data.isDemo) {
+            const execRes = await fetch(`${API}/payment/sslcommerz/demo-complete`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ tran_id: data.data.tran_id, courseId: course._id, amount: feeNum }),
+            });
+            const execData = await execRes.json();
+            if (execData.success) {
+              setIsEnrolled(true);
+              setShowPaymentModal(false);
+              alert('🎉 Payment successful! Course access activated.');
+            }
+          } else if (data.data.GatewayPageURL) {
+            window.location.href = data.data.GatewayPageURL;
+          }
+        }
+      } else if (paymentMethod === 'manual') {
+        // Redirect to manual payment page
+        setShowPaymentModal(false);
+        router.push(`/dashboard/user/payments/manual?courseId=${course._id}&amount=${feeNum}&courseName=${encodeURIComponent(course.title)}`);
+      }
+    } catch (err) {
+      alert('Payment failed. Please try again.');
+    } finally {
+      setPaymentLoading(false);
+    }
+  };
+
+  // ── Calculate curriculum stats ─────────────────────────────
+  const totalLessons = Object.values(moduleLessons).flat().length;
+  const totalDuration = Object.values(moduleLessons).flat().reduce((acc, l) => acc + (l.videoDuration || 0), 0);
 
   const renderStars = (rating) => {
     const stars = [];
@@ -240,16 +436,23 @@ const SingleCourse = () => {
               <img src={course.image} alt={course.title} className="w-full aspect-video object-cover" />
               <div className="p-5 bg-white">
                 <span className="text-2xl font-bold text-gray-900 outfit block mb-3">{course.fee}</span>
-                <a
-                  href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-                    `আমি "${course.title}" কোর্সটি করতে চাই।`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`w-full py-3.5 bg-[#43c3bc] text-white font-bold rounded-md shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95 ${bengaliClass}`}
-                >
-                  {t("courseDetails.enrollNow")}
-                </a>
+                {isEnrolled ? (
+                  <Link
+                    href={`/dashboard/user/courses/${course._id}/learn`}
+                    className={`w-full py-3.5 bg-[#43c3bc] text-white font-bold rounded-md shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95 ${bengaliClass}`}
+                  >
+                    <FiPlay /> Continue Learning
+                  </Link>
+                ) : (
+                  <button
+                    onClick={handleEnroll}
+                    disabled={enrolling}
+                    className={`w-full py-3.5 bg-[#43c3bc] text-white font-bold rounded-md shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95 ${bengaliClass}`}
+                  >
+                    {enrolling ? <FiLoader className="animate-spin" /> : <FiShoppingCart />}
+                    {t("courseDetails.enrollNow")}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -324,19 +527,121 @@ const SingleCourse = () => {
                     </motion.div>
                   )}
 
+                  {/* ═══ CURRICULUM TAB (UPDATED with Accordion) ═══ */}
                   {activeTab === "curriculum" && (
                     <motion.div
                       key="curriculum"
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -20 }}
-                      className="space-y-12"
+                      className="space-y-8"
                     >
-                      <div className="space-y-6">
+                      <div className="flex items-center justify-between">
                         <h2 className={`text-3xl font-bold outfit text-gray-900 flex items-center gap-3 ${bengaliClass}`}>
                           <span className="w-2 h-8 bg-teal-500 rounded-full"></span>
                           {t("courseDetails.learningModules")}
                         </h2>
+                        {modules.length > 0 && (
+                          <div className="flex items-center gap-4 text-sm text-gray-500">
+                            <span className="flex items-center gap-1"><MdOutlineMenuBook /> {modules.length} Modules</span>
+                            <span className="flex items-center gap-1"><FiVideo /> {totalLessons} Lessons</span>
+                            {totalDuration > 0 && (
+                              <span className="flex items-center gap-1"><LuClock /> {Math.round(totalDuration / 3600)}h {Math.round((totalDuration % 3600) / 60)}m</span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Dynamic Curriculum Accordion */}
+                      {loadingCurriculum ? (
+                        <div className="py-12 text-center">
+                          <FiLoader className="animate-spin text-teal-500 mx-auto mb-3" size={30} />
+                          <p className="text-gray-500">Loading curriculum...</p>
+                        </div>
+                      ) : modules.length > 0 ? (
+                        <div className="space-y-3">
+                          {modules.map((mod, idx) => {
+                            const lessons = moduleLessons[mod._id] || [];
+                            const isExpanded = expandedModules[mod._id];
+                            const moduleDuration = lessons.reduce((acc, l) => acc + (l.videoDuration || 0), 0);
+
+                            return (
+                              <div key={mod._id} className="bg-white border border-gray-100 rounded-2xl overflow-hidden hover:shadow-md transition-all">
+                                {/* Module Header */}
+                                <button
+                                  onClick={() => toggleModule(mod._id)}
+                                  className="w-full flex items-center gap-4 px-6 py-5 hover:bg-gray-50/50 transition-colors text-left"
+                                >
+                                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-50 to-teal-100 flex items-center justify-center text-teal-600 font-bold outfit flex-shrink-0 border border-teal-100">
+                                    {String(idx + 1).padStart(2, '0')}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <h3 className="font-bold text-gray-800 outfit">{mod.title}</h3>
+                                    <div className="flex items-center gap-3 mt-1 text-xs text-gray-400">
+                                      <span>{lessons.length} lessons</span>
+                                      {moduleDuration > 0 && <span>{Math.round(moduleDuration / 60)} min</span>}
+                                    </div>
+                                  </div>
+                                  {isExpanded ? <FiChevronUp className="text-gray-400" /> : <FiChevronDown className="text-gray-400" />}
+                                </button>
+
+                                {/* Lessons (Expanded) */}
+                                <AnimatePresence>
+                                  {isExpanded && (
+                                    <motion.div
+                                      initial={{ height: 0, opacity: 0 }}
+                                      animate={{ height: 'auto', opacity: 1 }}
+                                      exit={{ height: 0, opacity: 0 }}
+                                      transition={{ duration: 0.2 }}
+                                      className="border-t border-gray-50 overflow-hidden"
+                                    >
+                                      <div className="divide-y divide-gray-50">
+                                        {lessons.map((lesson, lesIdx) => (
+                                          <div key={lesson._id} className="flex items-center gap-3 px-6 py-3.5 hover:bg-gray-50/50 transition-colors group">
+                                            {/* Icon */}
+                                            <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center flex-shrink-0">
+                                              {getLessonIcon(lesson.type)}
+                                            </div>
+
+                                            {/* Info */}
+                                            <div className="flex-1 min-w-0">
+                                              <p className="text-sm font-medium text-gray-700 truncate">{lesson.title}</p>
+                                              <div className="flex items-center gap-2 mt-0.5">
+                                                {lesson.videoDuration && (
+                                                  <span className="text-[11px] text-gray-400">{Math.round(lesson.videoDuration / 60)} min</span>
+                                                )}
+                                              </div>
+                                            </div>
+
+                                            {/* Status */}
+                                            <div className="flex items-center gap-2">
+                                              {lesson.isFree ? (
+                                                <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full border border-green-100">FREE</span>
+                                              ) : !isEnrolled ? (
+                                                <FiLock className="text-gray-300" size={14} />
+                                              ) : null}
+
+                                              {(lesson.isFree || isEnrolled) && lesson.type === 'video' && (
+                                                <Link
+                                                  href={isEnrolled ? `/dashboard/user/courses/${course._id}/learn?lesson=${lesson._id}` : '#'}
+                                                  className="p-1.5 text-teal-500 hover:bg-teal-50 rounded-lg transition opacity-0 group-hover:opacity-100"
+                                                >
+                                                  <FiPlay size={14} />
+                                                </Link>
+                                              )}
+                                            </div>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        /* Fallback to old curriculum array */
                         <div className="space-y-4">
                           {course.curriculum?.map((item, idx) => (
                             <div key={idx} className="flex items-center justify-between p-5 bg-[#F9FBFC] border border-gray-100 rounded-2xl hover:bg-white hover:shadow-md transition-all group">
@@ -350,7 +655,7 @@ const SingleCourse = () => {
                             </div>
                           ))}
                         </div>
-                      </div>
+                      )}
 
                       {/* Software Stack */}
                       <div className="space-y-6">
@@ -480,17 +785,25 @@ const SingleCourse = () => {
                 </div>
 
                 <div>
-                  <a
-                    href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-                      `আমি "${course.title}" কোর্সটি করতে চাই।`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`w-full py-4 bg-[#43c3bc] hover:bg-[#38a89d] text-white font-bold rounded-md shadow-lg transform transition-all active:scale-95 flex items-center justify-center gap-3 ${bengaliClass}`}
-                  >
-                    {t("courseDetails.enrollCourse")}
-                    <FaArrowRight className="text-sm" />
-                  </a>
+                  {isEnrolled ? (
+                    <Link
+                      href={`/dashboard/user/courses/${course._id}/learn`}
+                      className={`w-full py-4 bg-[#43c3bc] hover:bg-[#38a89d] text-white font-bold rounded-md shadow-lg transform transition-all active:scale-95 flex items-center justify-center gap-3 ${bengaliClass}`}
+                    >
+                      <FiPlay /> Continue Learning
+                      <FaArrowRight className="text-sm" />
+                    </Link>
+                  ) : (
+                    <button
+                      onClick={handleEnroll}
+                      disabled={enrolling}
+                      className={`w-full py-4 bg-[#43c3bc] hover:bg-[#38a89d] text-white font-bold rounded-md shadow-lg transform transition-all active:scale-95 flex items-center justify-center gap-3 ${bengaliClass}`}
+                    >
+                      {enrolling ? <FiLoader className="animate-spin" /> : <FiShoppingCart />}
+                      {t("courseDetails.enrollCourse")}
+                      <FaArrowRight className="text-sm" />
+                    </button>
+                  )}
                 </div>
 
                 <div className="space-y-6 pt-4 border-t border-gray-50">
@@ -498,7 +811,7 @@ const SingleCourse = () => {
                   <ul className="space-y-4">
                     <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
                       <LuMonitor className="text-teal-500 text-lg" />
-                      {course.lectures}+ {t("courseDetails.videoLessons")}
+                      {totalLessons || course.lectures}+ {t("courseDetails.videoLessons")}
                     </li>
                     <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
                       <LuTarget className="text-teal-500 text-lg" />
@@ -512,6 +825,12 @@ const SingleCourse = () => {
                       <LuTrophy className="text-teal-500 text-lg" />
                       {t("courseDetails.certificate")}
                     </li>
+                    {modules.length > 0 && (
+                      <li className="flex items-center gap-3 text-gray-600 work text-sm font-medium">
+                        <MdOutlineMenuBook className="text-teal-500 text-lg" />
+                        {modules.length} Modules
+                      </li>
+                    )}
                   </ul>
                 </div>
 
@@ -549,6 +868,61 @@ const SingleCourse = () => {
           </div>
         </div>
       </section>
+
+      {/* ═══ Payment Method Modal ═══ */}
+      {showPaymentModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden"
+          >
+            <div className="px-6 py-5 bg-gradient-to-r from-[#41bfb8] to-[#38a89d] text-white">
+              <h3 className="text-lg font-bold">Select Payment Method</h3>
+              <p className="text-white/80 text-sm mt-1">{course.title} — {course.fee}</p>
+            </div>
+            <div className="p-6 space-y-3">
+              {[
+                { id: 'bkash', label: 'bKash', desc: 'Mobile banking payment', color: 'bg-pink-50 border-pink-200', icon: '🅱️' },
+                { id: 'sslcommerz', label: 'Card / Net Banking', desc: 'VISA, MasterCard, Nagad via SSLCommerz', color: 'bg-blue-50 border-blue-200', icon: '💳' },
+                { id: 'manual', label: 'Bank Transfer', desc: 'Manual bank transfer, admin verification required', color: 'bg-amber-50 border-amber-200', icon: '🏦' },
+              ].map(method => (
+                <button
+                  key={method.id}
+                  onClick={() => setPaymentMethod(method.id)}
+                  className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left ${paymentMethod === method.id
+                    ? 'border-[#41bfb8] bg-teal-50/50 shadow-md'
+                    : `${method.color} hover:shadow-sm`
+                    }`}
+                >
+                  <span className="text-2xl">{method.icon}</span>
+                  <div className="flex-1">
+                    <p className="font-bold text-gray-800">{method.label}</p>
+                    <p className="text-xs text-gray-500">{method.desc}</p>
+                  </div>
+                  {paymentMethod === method.id && <FiCheck className="text-[#41bfb8]" size={20} />}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-3 px-6 pb-6">
+              <button
+                onClick={() => setShowPaymentModal(false)}
+                className="flex-1 py-3 border border-gray-200 rounded-xl text-gray-600 font-medium hover:bg-gray-50 transition"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handlePayment}
+                disabled={paymentLoading}
+                className="flex-1 py-3 bg-gradient-to-r from-[#41bfb8] to-[#38a89d] text-white font-bold rounded-xl shadow-lg hover:shadow-xl disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+              >
+                {paymentLoading ? <FiLoader className="animate-spin" /> : <FiShoppingCart />}
+                Pay Now
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 };

@@ -18,6 +18,11 @@ import {
   FiArrowLeft,
   FiSettings,
   FiCalendar,
+  FiDollarSign,
+  FiFileText,
+  FiClipboard,
+  FiBarChart2,
+  FiBell,
 } from 'react-icons/fi';
 
 const AdminSidebar = () => {
@@ -34,6 +39,7 @@ const AdminSidebar = () => {
 
   const menuItems = [
     { title: 'Dashboard', href: '/dashboard/admin', icon: FiHome },
+    { title: 'Analytics', href: '/dashboard/admin/analytics', icon: FiBarChart2 },
     {
       title: 'Courses',
       icon: FiBook,
@@ -66,6 +72,11 @@ const AdminSidebar = () => {
         { title: 'Add Mentor', href: '/dashboard/admin/mentor/create' },
       ],
     },
+    { title: 'Enrollments & Payments', href: '/dashboard/admin/enrollments', icon: FiDollarSign },
+    { title: 'Class Schedule', href: '/dashboard/admin/classes', icon: FiCalendar },
+    { title: 'Exams', href: '/dashboard/admin/exams', icon: FiFileText },
+    { title: 'Assignments', href: '/dashboard/admin/assignments', icon: FiClipboard },
+    { title: 'Notifications', href: '/dashboard/admin/notifications', icon: FiBell },
     { title: 'Certifications', href: '/dashboard/admin/certification', icon: FiAward },
     {
       title: 'Seminars & Events',
