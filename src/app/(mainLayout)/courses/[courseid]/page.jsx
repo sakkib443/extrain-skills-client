@@ -770,7 +770,7 @@ const SingleCourse = () => {
           </div>
 
           {/* Sticky Sidebar Right */}
-          <div className="lg:col-span-4 sticky top-28 space-y-8">
+          <div className="lg:col-span-4 lg:-mt-96 sticky top-28 space-y-8">
             {/* Main Pricing Card */}
             <div className="hidden lg:block bg-white rounded-md shadow-xl border border-gray-200 overflow-hidden">
               <div className="relative aspect-video group cursor-pointer overflow-hidden">
