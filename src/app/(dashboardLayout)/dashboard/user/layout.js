@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import UserSidebar from '@/components/User/UserSidebar';
 import ProtectedRoute from '@/app/providers/protectedRoutes';
@@ -6,27 +8,19 @@ import NotificationBell from '@/components/Shared/NotificationBell';
 const UserLayout = ({ children }) => {
     return (
         <ProtectedRoute allowedRoles={["user", "student", "parent", "admin", "superAdmin"]}>
-            <div className="min-h-screen bg-slate-50">
-                {/* Sidebar */}
+            <div className="min-h-screen bg-[#f8fafb]">
                 <UserSidebar />
 
-                {/* Main Content */}
-                <main
-                    className="
-            min-h-screen
-            transition-all
-            duration-300
-            lg:ml-72
-          "
-                >
-                    {/* Top Bar with Notification Bell */}
-                    <div className="flex items-center justify-end px-6 lg:px-8 pt-4">
+                {/* Main Content — matches sidebar width */}
+                <main className="min-h-screen transition-all duration-300 lg:ml-[260px]">
+                    {/* Sticky Top Bar */}
+                    <header className="sticky top-0 z-30 h-14 bg-white/80 backdrop-blur-xl border-b border-slate-100 flex items-center justify-end px-5 lg:px-7">
                         <NotificationBell />
-                    </div>
-                    <div className="p-6 lg:p-8 pt-2">
-                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 min-h-[calc(100vh-6rem)]">
-                            {children}
-                        </div>
+                    </header>
+
+                    {/* Content */}
+                    <div className="p-4 lg:p-6 xl:p-7">
+                        {children}
                     </div>
                 </main>
             </div>
