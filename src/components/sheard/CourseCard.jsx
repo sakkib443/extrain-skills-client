@@ -4,7 +4,8 @@ import Link from "next/link";
 import React from "react";
 import { useSelector } from "react-redux";
 import { BiCategory } from "react-icons/bi";
-import { FaStar, FaWhatsapp } from "react-icons/fa";
+import { FaStar } from "react-icons/fa";
+import { FiShoppingCart } from "react-icons/fi";
 import { LuBookOpenCheck, LuClock, LuUsers, LuEye } from "react-icons/lu";
 import { HiOutlinePlayCircle, HiOutlineCheckCircle } from "react-icons/hi2";
 import { useSettings } from "@/context/SettingsContext";
@@ -143,17 +144,13 @@ const CourseCard = ({ course, isGridView = true }) => {
                   <LuEye className="text-lg" />
                   <span>View Details</span>
                 </Link>
-                <a
-                  href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-                    `আমি "${course.title}" কোর্সটি করতে চাই।`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full flex items-center justify-center gap-2 border border-gray-200 bg-white text-[#25D366] hover:bg-[#25D366] hover:text-white hover:border-[#25D366] px-4 py-2.5 rounded-md font-medium text-sm work transition-all duration-300"
+                <Link
+                  href={`/checkout/${courseId}`}
+                  className="w-full flex items-center justify-center gap-2 border border-gray-200 bg-white text-[#F79952] hover:bg-[#F79952] hover:text-white hover:border-[#F79952] px-4 py-2.5 rounded-md font-medium text-sm work transition-all duration-300"
                 >
-                  <FaWhatsapp className="text-lg" />
+                  <FiShoppingCart className="text-lg" />
                   <span>Enroll Now</span>
-                </a>
+                </Link>
               </div>
             </div>
           </div>
@@ -259,17 +256,13 @@ const CourseCard = ({ course, isGridView = true }) => {
               <LuBookOpenCheck className="text-lg" />
               <span>Details</span>
             </Link>
-            <a
-              href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-                `আমি "${course.title}" কোর্সটি করতে চাই।`
-              )}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 border border-gray-200 text-[#25D366] hover:bg-[#25D366] hover:text-white hover:border-[#25D366] px-4 py-2.5 rounded-md font-medium text-sm work transition-all duration-300"
+            <Link
+              href={`/checkout/${courseId}`}
+              className="flex items-center justify-center gap-2 border border-gray-200 text-[#F79952] hover:bg-[#F79952] hover:text-white hover:border-[#F79952] px-4 py-2.5 rounded-md font-medium text-sm work transition-all duration-300"
             >
-              <FaWhatsapp className="text-lg" />
+              <FiShoppingCart className="text-lg" />
               <span>Enroll</span>
-            </a>
+            </Link>
           </div>
         </div>
 
