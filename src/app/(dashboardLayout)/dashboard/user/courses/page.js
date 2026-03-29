@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
     FiBook, FiClock, FiPlay, FiSearch, FiGrid, FiList,
     FiLoader, FiArrowRight, FiCheckCircle, FiBarChart2,
-    FiAward, FiFilter,
+    FiAward, FiFilter, FiAlertCircle,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
@@ -92,6 +92,7 @@ export default function UserCoursesPage() {
         const course = e.courseId || {};
         const matchesSearch = course.title?.toLowerCase().includes(searchTerm.toLowerCase());
         if (filter === 'active') return e.status === 'active' && matchesSearch;
+        if (filter === 'pending') return e.status === 'pending' && matchesSearch;
         if (filter === 'completed') return (e.status === 'completed' || (courseProgress[course._id]?.overallPercent === 100)) && matchesSearch;
         return matchesSearch;
     });
@@ -158,13 +159,13 @@ export default function UserCoursesPage() {
                 </div>
                 <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
                     <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center">
-                            <FiAward className="text-amber-600" size={20} />
+                        <div className="w-11 h-11 rounded-xl bg-orange-50 flex items-center justify-center">
+                            <FiAlertCircle className="text-orange-500" size={20} />
                         </div>
                         <div>
-                            <p className="text-xs text-slate-500">Certificates</p>
+                            <p className="text-xs text-slate-500">Pending</p>
                             <p className="text-xl font-bold text-slate-900 outfit">
-                                {Object.values(courseProgress).filter(p => p.overallPercent === 100).length}
+                                {enrolledCourses.filter(e => e.status === 'pending').length}
                             </p>
                         </div>
                     </div>
@@ -184,6 +185,7 @@ export default function UserCoursesPage() {
                             {[
                                 { id: 'all', label: 'All' },
                                 { id: 'active', label: 'Active' },
+                                { id: 'pending', label: 'Pending' },
                                 { id: 'completed', label: 'Done' },
                             ].map(tab => (
                                 <button
@@ -241,9 +243,11 @@ export default function UserCoursesPage() {
                                             ? 'bg-emerald-500 text-white'
                                             : enrollment.status === 'active'
                                                 ? 'bg-blue-500 text-white'
-                                                : 'bg-amber-500 text-white'
+                                                : enrollment.status === 'pending'
+                                                    ? 'bg-orange-500 text-white'
+                                                    : 'bg-amber-500 text-white'
                                             }`}>
-                                            {isComplete ? '✓ Completed' : enrollment.status === 'active' ? '● Active' : enrollment.status}
+                                            {isComplete ? '✓ Completed' : enrollment.status === 'active' ? '● Active' : enrollment.status === 'pending' ? '⏳ Pending' : enrollment.status}
                                         </div>
                                     </div>
 
@@ -281,18 +285,25 @@ export default function UserCoursesPage() {
                                             </div>
                                         </div>
 
-                                        {/* Continue Button */}
-                                        <Link
-                                            href={`/dashboard/user/courses/${course._id}/learn`}
-                                            className={`w-full flex items-center justify-center gap-2 py-2.5 font-semibold text-sm rounded-xl hover:shadow-lg transition ${isComplete
-                                                ? 'bg-emerald-500 text-white hover:bg-emerald-600'
-                                                : 'bg-gradient-to-r from-[#41bfb8] to-[#38a89d] text-white group-hover:shadow-teal-200'
-                                                }`}
-                                        >
-                                            <FiPlay size={14} />
-                                            {isComplete ? 'Review Course' : percent > 0 ? 'Continue Learning' : 'Start Course'}
-                                            <FiArrowRight size={14} />
-                                        </Link>
+                                        {/* Continue / Pending Button */}
+                                        {enrollment.status === 'pending' ? (
+                                            <div className="w-full flex items-center justify-center gap-2 py-2.5 font-semibold text-sm rounded-xl bg-orange-100 text-orange-600 cursor-not-allowed">
+                                                <FiAlertCircle size={14} />
+                                                Awaiting Payment Approval
+                                            </div>
+                                        ) : (
+                                            <Link
+                                                href={`/dashboard/user/courses/${course._id}/learn`}
+                                                className={`w-full flex items-center justify-center gap-2 py-2.5 font-semibold text-sm rounded-xl hover:shadow-lg transition ${isComplete
+                                                    ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                                                    : 'bg-gradient-to-r from-[#41bfb8] to-[#38a89d] text-white group-hover:shadow-teal-200'
+                                                    }`}
+                                            >
+                                                <FiPlay size={14} />
+                                                {isComplete ? 'Review Course' : percent > 0 ? 'Continue Learning' : 'Start Course'}
+                                                <FiArrowRight size={14} />
+                                            </Link>
+                                        )}
                                     </div>
                                 </div>
                             );
