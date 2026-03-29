@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   FiLoader, FiShoppingCart, FiCheck, FiX, FiSearch,
   FiDollarSign, FiClock, FiAlertCircle,
-  FiChevronDown, FiCalendar, FiFilter,
+  FiChevronDown, FiCalendar, FiFilter, FiGlobe, FiBookOpen,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
@@ -203,26 +203,34 @@ export default function OrdersPage() {
           <span className="text-sm text-slate-400 flex items-center gap-1"><FiFilter size={13} /> Filters:</span>
 
           {/* Course Type */}
-          <select value={filterType} onChange={(e) => setFilterType(e.target.value)}
-            className={`appearance-none px-3 py-1.5 pr-7 rounded-lg border text-sm cursor-pointer outline-none transition ${
-              filterType !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
-            }`}>
-            <option value="all">All Types</option>
-            <option value="online">🌐 Online</option>
-            <option value="offline">🏫 Offline</option>
-            <option value="recorded">🎥 Recorded</option>
-          </select>
+          <div className="relative">
+            <FiGlobe size={13} className="absolute left-2.5 top-[8px] pointer-events-none text-slate-400" />
+            <select value={filterType} onChange={(e) => setFilterType(e.target.value)}
+              className={`appearance-none pl-8 pr-7 py-1.5 rounded-lg border text-sm cursor-pointer outline-none transition ${
+                filterType !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
+              }`}>
+              <option value="all">All Types</option>
+              <option value="online">Online</option>
+              <option value="offline">Offline</option>
+              <option value="recorded">Recorded</option>
+            </select>
+            <FiChevronDown size={12} className="absolute right-2 top-[9px] pointer-events-none text-slate-300" />
+          </div>
 
           {/* Course */}
-          <select value={filterCourse} onChange={(e) => setFilterCourse(e.target.value)}
-            className={`appearance-none px-3 py-1.5 pr-7 rounded-lg border text-sm cursor-pointer outline-none transition max-w-[220px] truncate ${
-              filterCourse !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
-            }`}>
-            <option value="all">All Courses</option>
-            {courseList.map(c => (
-              <option key={c.id} value={c.id}>{c.title}</option>
-            ))}
-          </select>
+          <div className="relative">
+            <FiBookOpen size={13} className="absolute left-2.5 top-[8px] pointer-events-none text-slate-400" />
+            <select value={filterCourse} onChange={(e) => setFilterCourse(e.target.value)}
+              className={`appearance-none pl-8 pr-7 py-1.5 rounded-lg border text-sm cursor-pointer outline-none transition max-w-[220px] truncate ${
+                filterCourse !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
+              }`}>
+              <option value="all">All Courses</option>
+              {courseList.map(c => (
+                <option key={c.id} value={c.id}>{c.title}</option>
+              ))}
+            </select>
+            <FiChevronDown size={12} className="absolute right-2 top-[9px] pointer-events-none text-slate-300" />
+          </div>
 
           {/* Clear all filters */}
           {(filterStatus !== 'all' || filterType !== 'all' || filterCourse !== 'all' || searchTerm) && (
