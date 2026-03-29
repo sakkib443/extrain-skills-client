@@ -13,7 +13,7 @@ import {
 } from 'react-icons/fi';
 import Link from 'next/link';
 
-const API = 'http://localhost:5000/api';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
 // ── Helper: get auth token ──────────────────────────────────
 const getToken = () => {

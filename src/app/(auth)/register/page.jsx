@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
@@ -52,7 +52,7 @@ const Register = () => {
     setLoading(true);
 
     try {
-      const res = await fetch("http://localhost:5000/api/user/signup", {
+      const res = await fetch("/api/user/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -81,9 +81,9 @@ const Register = () => {
   };
 
   const features = [
-    { icon: FiBookOpen, text: language === "bn" ? "৫০+ প্রফেশনাল কোর্স" : "50+ Professional Courses" },
-    { icon: FiUsers, text: language === "bn" ? "৪,২০০+ সফল শিক্ষার্থী" : "4,200+ Successful Students" },
-    { icon: FiAward, text: language === "bn" ? "ইন্ডাস্ট্রি সার্টিফিকেট" : "Industry Certificates" },
+    { icon: FiBookOpen, text: language === "bn" ? "??+ ????????? ?????" : "50+ Professional Courses" },
+    { icon: FiUsers, text: language === "bn" ? "?,???+ ??? ??????????" : "4,200+ Successful Students" },
+    { icon: FiAward, text: language === "bn" ? "??????????? ???????????" : "Industry Certificates" },
   ];
 
   return (
@@ -108,11 +108,11 @@ const Register = () => {
                     <span className="text-2xl font-bold">BD</span>
                   </div>
                   <h2 className={`text-3xl font-bold mb-2 outfit ${bengaliClass}`}>
-                    {language === "bn" ? "বিডি কলিং একাডেমি" : "BD Calling Academy"}
+                    {language === "bn" ? "???? ???? ???????" : "BD Calling Academy"}
                   </h2>
                   <p className={`text-white/80 text-sm ${bengaliClass}`}>
                     {language === "bn"
-                      ? "বাংলাদেশের শীর্ষস্থানীয় আইটি ট্রেনিং ইনস্টিটিউট"
+                      ? "?????????? ????????????? ???? ??????? ??????????"
                       : "Bangladesh's Leading IT Training Institute"}
                   </p>
                 </div>
@@ -120,11 +120,11 @@ const Register = () => {
                 {/* Welcome Message */}
                 <div className="mb-10">
                   <h3 className={`text-xl font-semibold mb-3 ${bengaliClass}`}>
-                    {language === "bn" ? "আপনার ক্যারিয়ার শুরু করুন" : "Start Your Career Journey"}
+                    {language === "bn" ? "????? ?????????? ???? ????" : "Start Your Career Journey"}
                   </h3>
                   <p className={`text-white/80 text-sm leading-relaxed ${bengaliClass}`}>
                     {language === "bn"
-                      ? "একটি অ্যাকাউন্ট তৈরি করুন এবং প্রিমিয়াম কোর্স, লাইভ ক্লাস এবং ক্যারিয়ার সাপোর্ট অ্যাক্সেস করুন।"
+                      ? "???? ?????????? ???? ???? ??? ?????????? ?????, ???? ????? ??? ?????????? ??????? ????????? ?????"
                       : "Create an account and get access to premium courses, live classes, and career support."}
                   </p>
                 </div>
@@ -150,13 +150,13 @@ const Register = () => {
                     <div>
                       <p className="text-3xl font-bold outfit">92%</p>
                       <p className={`text-xs text-white/70 ${bengaliClass}`}>
-                        {language === "bn" ? "প্লেসমেন্ট রেট" : "Placement Rate"}
+                        {language === "bn" ? "?????????? ???" : "Placement Rate"}
                       </p>
                     </div>
                     <div>
-                      <p className="text-3xl font-bold outfit">4.9★</p>
+                      <p className="text-3xl font-bold outfit">4.9?</p>
                       <p className={`text-xs text-white/70 ${bengaliClass}`}>
-                        {language === "bn" ? "শিক্ষার্থী রেটিং" : "Student Rating"}
+                        {language === "bn" ? "?????????? ?????" : "Student Rating"}
                       </p>
                     </div>
                   </div>
@@ -169,10 +169,10 @@ const Register = () => {
               <div className="max-w-md mx-auto">
                 <div className="mb-8">
                   <h3 className={`text-2xl font-bold text-gray-800 mb-2 outfit ${bengaliClass}`}>
-                    {language === "bn" ? "অ্যাকাউন্ট তৈরি করুন" : "Create Account"}
+                    {language === "bn" ? "?????????? ???? ????" : "Create Account"}
                   </h3>
                   <p className={`text-gray-500 text-sm ${bengaliClass}`}>
-                    {language === "bn" ? "শুধু এক মিনিট সময় লাগবে!" : "It only takes a minute!"}
+                    {language === "bn" ? "???? ?? ????? ???? ?????!" : "It only takes a minute!"}
                   </p>
                 </div>
 
@@ -183,7 +183,7 @@ const Register = () => {
                       <FiUser className="absolute left-4 top-3.5 text-gray-400" size={18} />
                       <input
                         name="firstName"
-                        placeholder={language === "bn" ? "প্রথম নাম" : "First name"}
+                        placeholder={language === "bn" ? "????? ???" : "First name"}
                         value={formData.firstName}
                         onChange={handleChange}
                         required
@@ -194,7 +194,7 @@ const Register = () => {
                       <FiUser className="absolute left-4 top-3.5 text-gray-400" size={18} />
                       <input
                         name="lastName"
-                        placeholder={language === "bn" ? "শেষ নাম" : "Last name"}
+                        placeholder={language === "bn" ? "??? ???" : "Last name"}
                         value={formData.lastName}
                         onChange={handleChange}
                         required
@@ -209,7 +209,7 @@ const Register = () => {
                     <input
                       name="email"
                       type="email"
-                      placeholder={language === "bn" ? "ইমেইল এড্রেস" : "Email address"}
+                      placeholder={language === "bn" ? "????? ??????" : "Email address"}
                       value={formData.email}
                       onChange={handleChange}
                       required
@@ -222,7 +222,7 @@ const Register = () => {
                     <FiPhone className="absolute left-4 top-3.5 text-gray-400" size={18} />
                     <input
                       name="phoneNumber"
-                      placeholder={language === "bn" ? "ফোন নম্বর (ঐচ্ছিক)" : "Phone number (optional)"}
+                      placeholder={language === "bn" ? "??? ????? (??????)" : "Phone number (optional)"}
                       value={formData.phoneNumber}
                       onChange={handleChange}
                       className={`w-full pl-11 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:border-[#41bfb8] focus:ring-2 focus:ring-[#41bfb8]/20 outline-none transition ${bengaliClass}`}
@@ -237,7 +237,7 @@ const Register = () => {
                         <input
                           name="password"
                           type={showPassword ? "text" : "password"}
-                          placeholder={language === "bn" ? "পাসওয়ার্ড" : "Password"}
+                          placeholder={language === "bn" ? "??????????" : "Password"}
                           value={formData.password}
                           onChange={handleChange}
                           required
@@ -269,7 +269,7 @@ const Register = () => {
                       <input
                         name="confirmPassword"
                         type={showConfirmPassword ? "text" : "password"}
-                        placeholder={language === "bn" ? "পাসওয়ার্ড নিশ্চিত করুন" : "Confirm password"}
+                        placeholder={language === "bn" ? "?????????? ??????? ????" : "Confirm password"}
                         value={formData.confirmPassword}
                         onChange={handleChange}
                         required
@@ -304,15 +304,15 @@ const Register = () => {
                       className="hidden"
                     />
                     <span className={`text-sm text-gray-600 ${bengaliClass}`}>
-                      {language === "bn" ? "আমি " : "I agree to the "}
+                      {language === "bn" ? "??? " : "I agree to the "}
                       <Link href="/terms" className="text-[#41bfb8] font-medium hover:underline">
-                        {language === "bn" ? "শর্তাবলী" : "Terms & Conditions"}
+                        {language === "bn" ? "????????" : "Terms & Conditions"}
                       </Link>
-                      {language === "bn" ? " এবং " : " and "}
+                      {language === "bn" ? " ??? " : " and "}
                       <Link href="/privacy" className="text-[#41bfb8] font-medium hover:underline">
-                        {language === "bn" ? "গোপনীয়তা নীতি" : "Privacy Policy"}
+                        {language === "bn" ? "????????? ????" : "Privacy Policy"}
                       </Link>
-                      {language === "bn" ? " মেনে নিচ্ছি।" : "."}
+                      {language === "bn" ? " ???? ???????" : "."}
                     </span>
                   </label>
 
@@ -328,18 +328,18 @@ const Register = () => {
                     {loading ? (
                       <span className="flex items-center justify-center gap-2">
                         <span className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></span>
-                        {language === "bn" ? "তৈরি হচ্ছে..." : "Creating..."}
+                        {language === "bn" ? "???? ?????..." : "Creating..."}
                       </span>
                     ) : (
-                      language === "bn" ? "অ্যাকাউন্ট তৈরি করুন" : "Create Account"
+                      language === "bn" ? "?????????? ???? ????" : "Create Account"
                     )}
                   </button>
 
                   {/* Login Link */}
                   <p className={`text-sm text-gray-500 text-center ${bengaliClass}`}>
-                    {language === "bn" ? "আগে থেকেই অ্যাকাউন্ট আছে? " : "Already have an account? "}
+                    {language === "bn" ? "??? ????? ?????????? ???? " : "Already have an account? "}
                     <Link href="/login" className="text-[#41bfb8] font-semibold hover:underline">
-                      {language === "bn" ? "লগইন করুন" : "Sign in"}
+                      {language === "bn" ? "???? ????" : "Sign in"}
                     </Link>
                   </p>
                 </form>

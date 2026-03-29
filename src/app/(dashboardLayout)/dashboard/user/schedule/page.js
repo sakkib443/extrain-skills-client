@@ -7,7 +7,7 @@ import {
   FiCheckCircle, FiUser,
 } from 'react-icons/fi';
 
-const API = 'http://localhost:5000/api';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
 export default function StudentSchedulePage() {
   const [classes, setClasses] = useState([]);

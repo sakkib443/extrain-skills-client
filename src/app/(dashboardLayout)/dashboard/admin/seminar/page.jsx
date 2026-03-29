@@ -11,7 +11,7 @@ import {
 } from 'react-icons/fi';
 import { MdOutlineOnlinePrediction } from 'react-icons/md';
 
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
 const statusColor = {
   upcoming: 'bg-blue-50 text-blue-700 border border-blue-100',

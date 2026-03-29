@@ -6,7 +6,7 @@ import {
   FiTrash2, FiEdit2, FiEye, FiShield,
 } from 'react-icons/fi';
 
-const API = 'http://localhost:5000/api';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getToken = () => localStorage.getItem('token') || '';
 const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` });
 

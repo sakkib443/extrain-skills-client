@@ -19,9 +19,9 @@ export default function AdminDashboard() {
       try {
         // Fetch all data in parallel
         const [coursesRes, mentorsRes, categoriesRes] = await Promise.all([
-          fetch('http://localhost:5000/api/courses'),
-          fetch('http://localhost:5000/api/mentors'),
-          fetch('http://localhost:5000/api/categories'),
+          fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/courses'),
+          fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/mentors'),
+          fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/categories'),
         ]);
 
         const coursesData = await coursesRes.json();

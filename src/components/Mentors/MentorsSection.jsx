@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -72,7 +72,7 @@ const MentorsSection = () => {
   const bengaliClass = language === "bn" ? "hind-siliguri" : "";
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/mentors")
+    fetch("/api/mentors")
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch mentors");
         return res.json();
@@ -140,10 +140,10 @@ const MentorsSection = () => {
                           </h2>
                           <p className="csd work">
                             {mentor?.designation}{" "}
-                            {mentor?.subject && `• ${mentor.subject}`}
+                            {mentor?.subject && `� ${mentor.subject}`}
                           </p>
                           <p className={`text-sm text-gray-500 mt-2 work ${bengaliClass}`}>
-                            ✅ {mentor?.training_experience?.years} {t("mentorsPage.yearsOfExperience")}
+                            ? {mentor?.training_experience?.years} {t("mentorsPage.yearsOfExperience")}
                           </p>
 
                           <div>

@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { FiBell, FiLoader, FiCheck, FiTrash2, FiCheckCircle, FiX } from 'react-icons/fi';
 
-const API = 'http://localhost:5000/api';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getToken = () => localStorage.getItem('token') || '';
 const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` });
 

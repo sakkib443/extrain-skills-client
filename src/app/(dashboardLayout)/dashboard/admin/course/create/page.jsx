@@ -71,8 +71,8 @@ const CreateCourse = () => {
     const fetchData = async () => {
       try {
         const [catRes, mentorRes] = await Promise.all([
-          fetch('http://localhost:5000/api/categories'),
-          fetch('http://localhost:5000/api/mentors')
+          fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/categories'),
+          fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/mentors')
         ]);
         const catData = await catRes.json();
         const mentorData = await mentorRes.json();
@@ -87,7 +87,7 @@ const CreateCourse = () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token') || '';
-      const response = await fetch('http://localhost:5000/api/courses/create-course', {
+      const response = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/courses/create-course', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

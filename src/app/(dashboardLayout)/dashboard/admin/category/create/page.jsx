@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -15,13 +15,13 @@ const CreateCategory = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:5000/api/categories/create-category', {
+      const response = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/categories/create-category', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          id: Number(formData.id), // ডাটাবেজের জন্য নাম্বারে কনভার্ট করা
+          id: Number(formData.id), // ????????? ???? ???????? ??????? ???
           name: formData.name
         }),
       });
@@ -29,8 +29,8 @@ const CreateCategory = () => {
       const result = await response.json();
 
       if (response.ok) {
-        alert('Category created successfully! ✅');
-        router.push('/dashboard/admin/category'); // লিস্ট পেজে ব্যাক করবে
+        alert('Category created successfully! ?');
+        router.push('/dashboard/admin/category'); // ????? ???? ????? ????
       } else {
         alert(result.message || 'Failed to create category');
       }

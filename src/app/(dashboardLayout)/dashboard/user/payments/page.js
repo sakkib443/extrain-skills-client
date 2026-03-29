@@ -7,7 +7,7 @@ import {
   FiCalendar, FiFileText, FiSearch,
 } from 'react-icons/fi';
 
-const API = 'http://localhost:5000/api';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
 export default function UserPaymentsPage() {
   const [enrollments, setEnrollments] = useState([]);

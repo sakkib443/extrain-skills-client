@@ -10,7 +10,7 @@ import {
 } from 'react-icons/fi';
 import { MdOutlinePhoneCallback } from 'react-icons/md';
 
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
 // Call status config
 const callStatusConfig = {

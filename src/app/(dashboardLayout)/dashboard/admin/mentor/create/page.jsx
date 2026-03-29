@@ -1,14 +1,14 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useRouter } from 'next/navigation'; // রিডাইরেক্ট করার জন্য
+import { useRouter } from 'next/navigation'; // ?????????? ???? ????
 import { FiPlus, FiTrash2, FiSave, FiArrowLeft } from 'react-icons/fi';
 import Link from 'next/link';
 
-// Zod Schema (আপনার Mongoose Schema অনুযায়ী)
+// Zod Schema (????? Mongoose Schema ???????)
 const mentorValidationSchema = z.object({
   id: z.string().min(1, 'ID is required'),
   name: z.string().min(1, 'Name is required'),
@@ -56,7 +56,7 @@ const CreateMentor = () => {
   const onSubmit = async (data) => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5000/api/mentors/create-mentor', {
+      const response = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/mentors/create-mentor', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -67,9 +67,9 @@ const CreateMentor = () => {
       const result = await response.json();
 
       if (response.ok) {
-        alert('Mentor created successfully! ✅');
+        alert('Mentor created successfully! ?');
         reset();
-        router.push('/dashboard/admin/mentor'); // সাকসেস হলে লিস্ট পেজে নিয়ে যাবে
+        router.push('/dashboard/admin/mentor'); // ?????? ??? ????? ???? ???? ????
       } else {
         alert(`Error: ${result.message || 'Failed to create mentor'}`);
       }

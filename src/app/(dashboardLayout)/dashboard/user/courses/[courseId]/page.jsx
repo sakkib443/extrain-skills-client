@@ -10,7 +10,7 @@ import {
   FiMaximize, FiMinimize, FiBookOpen, FiClock, FiCheckCircle,
 } from 'react-icons/fi';
 
-const API = 'http://localhost:5000/api';
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
 const getToken = () => {
   if (typeof window === 'undefined') return '';

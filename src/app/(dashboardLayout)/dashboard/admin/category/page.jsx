@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useState } from 'react';
 import { FiPlus, FiEdit3, FiTrash2, FiLoader, FiCheck, FiX, FiGrid, FiSearch } from 'react-icons/fi';
@@ -13,7 +13,7 @@ const CategoryPage = () => {
   const fetchCategories = async () => {
     try {
       setLoading(true);
-      const res = await fetch('http://localhost:5000/api/categories');
+      const res = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/categories');
       const result = await res.json();
       setCategories(result.data || result);
     } catch (err) {
@@ -28,7 +28,7 @@ const CategoryPage = () => {
   const handleDelete = async (mongoId) => {
     if (!confirm("Are you sure?")) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/categories/${mongoId}`, {
+      const res = await fetch(`/api/categories/${mongoId}`, {
         method: 'DELETE',
       });
       if (res.ok) {
@@ -40,7 +40,7 @@ const CategoryPage = () => {
   const handleUpdate = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`http://localhost:5000/api/categories/${editData._id}`, {
+      const res = await fetch(`/api/categories/${editData._id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: Number(editData.id), name: editData.name }),

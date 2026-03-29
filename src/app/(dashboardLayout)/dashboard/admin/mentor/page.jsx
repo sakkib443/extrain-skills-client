@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -24,7 +24,7 @@ export default function MentorsPage() {
     const load = async () => {
       setLoading(true);
       try {
-        const res = await fetch('http://localhost:5000/api/mentors');
+        const res = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/mentors');
         const data = await res.json();
         setMentors(Array.isArray(data) ? data : data.data || []);
       } catch (error) {
@@ -39,7 +39,7 @@ export default function MentorsPage() {
   const handleDelete = async (id) => {
     if (!confirm('Delete this mentor?')) return;
     try {
-      await fetch(`http://localhost:5000/api/mentors/${id}`, { method: 'DELETE' });
+      await fetch(`/api/mentors/${id}`, { method: 'DELETE' });
       setMentors((prev) => prev.filter((m) => m._id !== id));
     } catch (error) {
       alert("Failed to delete mentor");
@@ -221,7 +221,7 @@ export default function MentorsPage() {
               <img src={mentor.image} alt={mentor.name} className="w-14 h-14 object-cover rounded-xl" />
               <div className="flex-1 min-w-0">
                 <h3 className="text-sm font-bold text-slate-800">{mentor.name}</h3>
-                <p className="text-xs text-slate-500">{mentor.designation} • {mentor.subject}</p>
+                <p className="text-xs text-slate-500">{mentor.designation} � {mentor.subject}</p>
               </div>
               <div className="hidden md:flex items-center gap-4 text-xs text-slate-500">
                 <span>{mentor.training_experience?.years} Yrs Exp</span>
