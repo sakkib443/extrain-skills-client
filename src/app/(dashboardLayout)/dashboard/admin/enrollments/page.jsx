@@ -2,330 +2,304 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-  FiUsers, FiLoader, FiCheckCircle, FiXCircle, FiClock,
-  FiSearch, FiFilter, FiDollarSign, FiEye, FiDownload,
+  FiLoader, FiUsers, FiSearch, FiBook, FiFilter,
+  FiChevronDown, FiCheck, FiCalendar, FiHash,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getToken = () => localStorage.getItem('token') || '';
 
-export default function AdminEnrollmentsPage() {
+export default function EnrollmentsPage() {
   const [enrollments, setEnrollments] = useState([]);
+  const [batches, setBatches] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('all');
-  const [search, setSearch] = useState('');
-  const [stats, setStats] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterBatch, setFilterBatch] = useState('all');
+  const [assigning, setAssigning] = useState(null);
 
-  useEffect(() => {
-    const fetchAll = async () => {
-      setLoading(true);
-      try {
-        const [enrollRes, statsRes] = await Promise.all([
-          fetch(`${API}/enrollments/all`, {
-            headers: { Authorization: `Bearer ${getToken()}` },
-          }),
-          fetch(`${API}/enrollments/stats`, {
-            headers: { Authorization: `Bearer ${getToken()}` },
-          }),
-        ]);
-        const enrollData = await enrollRes.json();
-        const statsData = await statsRes.json();
+  useEffect(() => { loadData(); }, []);
 
-        setEnrollments(enrollData.success ? enrollData.data || [] : []);
-        setStats(statsData.success ? statsData.data : null);
-      } catch (e) {
-        console.error('Error:', e);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchAll();
-  }, []);
-
-  const handleVerifyPayment = async (enrollmentId) => {
-    if (!confirm('Verify this payment and activate course access?')) return;
+  const loadData = async () => {
+    setLoading(true);
     try {
-      const res = await fetch(`${API}/enrollments/approve/${enrollmentId}`, {
+      const [enrollRes, batchRes] = await Promise.all([
+        fetch(`${API}/enrollments/all?status=active`, { headers: { Authorization: `Bearer ${getToken()}` } }),
+        fetch(`${API}/batches`),
+      ]);
+      const enrollData = await enrollRes.json();
+      const batchData = await batchRes.json();
+
+      setEnrollments(enrollData.data || []);
+      setBatches(batchData.data || []);
+    } catch (err) {
+      console.error('Error loading data:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBatchAssign = async (enrollmentId, batchId) => {
+    setAssigning(enrollmentId);
+    try {
+      const res = await fetch(`${API}/enrollments/${enrollmentId}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${getToken()}`,
+        },
+        body: JSON.stringify({ batchId }),
       });
       const data = await res.json();
       if (data.success) {
         setEnrollments(prev =>
-          prev.map(e => e._id === enrollmentId ? { ...e, payment: { ...e.payment, status: 'paid' }, status: 'active' } : e)
+          prev.map(e => e._id === enrollmentId ? { ...e, batchId: batches.find(b => b._id === batchId) || batchId } : e)
         );
-        alert('Payment verified! Student now has access.');
       } else {
-        alert(data.message || 'Verification failed');
+        alert(data.message || 'Error assigning batch');
       }
-    } catch {
-      alert('Network error');
+    } catch (err) {
+      alert('Error assigning batch');
+    } finally {
+      setAssigning(null);
     }
   };
 
-  const handleCancel = async (id) => {
-    if (!confirm('Cancel this enrollment?')) return;
-    try {
-      await fetch(`${API}/enrollments/cancel/${id}`, {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${getToken()}` },
-      });
-      setEnrollments(prev =>
-        prev.map(e => e._id === id ? { ...e, status: 'cancelled' } : e)
-      );
-    } catch {
-      alert('Failed to cancel');
-    }
-  };
-
-  const handleDownloadInvoice = async (enrollmentId) => {
-    try {
-      const res = await fetch(`${API}/invoice/download/${enrollmentId}`, {
-        headers: { Authorization: `Bearer ${getToken()}` },
-      });
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `invoice-${enrollmentId}.pdf`;
-        a.click();
-      }
-    } catch {
-      alert('Invoice download failed');
-    }
-  };
-
-  const getStatusBadge = (status) => {
-    const map = {
-      'active': 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      'pending': 'bg-amber-50 text-amber-700 border-amber-200',
-      'cancelled': 'bg-red-50 text-red-600 border-red-200',
-      'completed': 'bg-blue-50 text-blue-700 border-blue-200',
-    };
-    return map[status] || 'bg-slate-100 text-slate-500 border-slate-200';
-  };
-
-  const getPaymentBadge = (status) => {
-    const map = {
-      'paid': 'bg-emerald-50 text-emerald-700',
-      'pending': 'bg-amber-50 text-amber-700',
-      'failed': 'bg-red-50 text-red-600',
-    };
-    return map[status] || 'bg-slate-50 text-slate-500';
-  };
-
-  const filtered = enrollments
-    .filter(e => {
-      if (filter === 'all') return true;
-      if (filter === 'pending-payment') return e.payment?.status === 'pending';
-      if (filter === 'active') return e.status === 'active';
-      if (filter === 'manual') return e.payment?.method === 'manual';
-      return true;
-    })
-    .filter(e => {
-      if (!search) return true;
-      const student = e.studentId || {};
-      const course = e.courseId || {};
-      return (
-        student.firstName?.toLowerCase().includes(search.toLowerCase()) ||
-        student.email?.toLowerCase().includes(search.toLowerCase()) ||
-        course.title?.toLowerCase().includes(search.toLowerCase())
-      );
+  // Get batches for a specific course
+  const getBatchesForCourse = (courseId) => {
+    return batches.filter(b => {
+      const bCourseId = typeof b.courseId === 'object' ? b.courseId?._id : b.courseId;
+      return bCourseId === courseId || b.courseName === courseId;
     });
+  };
+
+  // Stats
+  const totalEnrolled = enrollments.length;
+  const withBatch = enrollments.filter(e => e.batchId).length;
+  const withoutBatch = totalEnrolled - withBatch;
+
+  // Unique courses
+  const courseSet = new Map();
+  enrollments.forEach(e => {
+    if (e.courseId?._id) courseSet.set(e.courseId._id, e.courseId.title);
+  });
+
+  // Filter
+  const filtered = enrollments.filter(e => {
+    const matchSearch = !searchTerm ||
+      `${e.studentId?.firstName || ''} ${e.studentId?.lastName || ''} ${e.studentId?.name || ''}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (e.courseId?.title || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const matchBatch = filterBatch === 'all' ||
+      (filterBatch === 'unassigned' && !e.batchId) ||
+      (filterBatch === 'assigned' && e.batchId);
+    return matchSearch && matchBatch;
+  });
 
   if (loading) {
     return (
-      <div className="p-6 min-h-screen bg-slate-50 flex items-center justify-center">
-        <FiLoader className="animate-spin text-[#41bfb8]" size={30} />
-        <p className="ml-3 text-slate-500">Loading enrollments...</p>
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <FiLoader className="animate-spin text-teal-500" size={28} />
       </div>
     );
   }
 
   return (
-    <div className="p-6 lg:p-8 min-h-screen bg-slate-50">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 outfit">Enrollment Management</h1>
-        <p className="text-slate-500 mt-1">Manage student enrollments and verify payments</p>
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Enrollments</h1>
+        <p className="text-sm text-slate-500 mt-0.5">Active students enrolled in courses — manage batch assignments</p>
       </div>
 
       {/* Stats */}
-      {stats && (
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-8">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-teal-50 flex items-center justify-center">
-                <FiUsers className="text-[#41bfb8]" size={20} />
-              </div>
-              <div>
-                <p className="text-xs text-slate-500">Total</p>
-                <p className="text-xl font-bold text-slate-900">{stats.total || enrollments.length}</p>
-              </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white rounded-xl border border-slate-200/60 p-4 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center">
+              <FiUsers size={18} className="text-teal-600" />
             </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center">
-                <FiCheckCircle className="text-emerald-600" size={20} />
-              </div>
-              <div>
-                <p className="text-xs text-slate-500">Active</p>
-                <p className="text-xl font-bold text-slate-900">{stats.active || 0}</p>
-              </div>
-            </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center">
-                <FiClock className="text-amber-600" size={20} />
-              </div>
-              <div>
-                <p className="text-xs text-slate-500">Pending Payment</p>
-                <p className="text-xl font-bold text-slate-900">{stats.pendingPayment || 0}</p>
-              </div>
-            </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-blue-50 flex items-center justify-center">
-                <FiDollarSign className="text-blue-600" size={20} />
-              </div>
-              <div>
-                <p className="text-xs text-slate-500">Revenue</p>
-                <p className="text-xl font-bold text-slate-900">৳{(stats.totalRevenue || 0).toLocaleString()}</p>
-              </div>
+            <div>
+              <p className="text-xl font-bold text-slate-900">{totalEnrolled}</p>
+              <p className="text-[11px] text-slate-500">Total Enrolled</p>
             </div>
           </div>
         </div>
-      )}
+        <div className="bg-white rounded-xl border border-slate-200/60 p-4 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center">
+              <FiCheck size={18} className="text-emerald-600" />
+            </div>
+            <div>
+              <p className="text-xl font-bold text-emerald-600">{withBatch}</p>
+              <p className="text-[11px] text-slate-500">Batch Assigned</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200/60 p-4 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
+              <FiHash size={18} className="text-amber-600" />
+            </div>
+            <div>
+              <p className="text-xl font-bold text-amber-600">{withoutBatch}</p>
+              <p className="text-[11px] text-slate-500">No Batch</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200/60 p-4 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+              <FiBook size={18} className="text-blue-600" />
+            </div>
+            <div>
+              <p className="text-xl font-bold text-blue-600">{courseSet.size}</p>
+              <p className="text-[11px] text-slate-500">Courses</p>
+            </div>
+          </div>
+        </div>
+      </div>
 
-      {/* Filter Bar */}
-      <div className="flex flex-col md:flex-row md:items-center gap-4 bg-white p-4 rounded-xl border border-slate-200 mb-6 shadow-sm">
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <FiSearch className="absolute left-3 top-2.5 text-slate-400" />
+          <FiSearch className="absolute left-3 top-2.5 text-slate-400" size={15} />
           <input
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by student or course..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 focus:ring-2 focus:ring-[#41bfb8]/20 focus:border-[#41bfb8] outline-none text-sm"
+            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200/60 text-sm focus:border-teal-400 outline-none bg-white shadow-sm"
           />
         </div>
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
-          {[
-            { id: 'all', label: 'All' },
-            { id: 'pending-payment', label: '⏳ Pending' },
-            { id: 'active', label: '✓ Active' },
-            { id: 'manual', label: '🏦 Manual' },
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${filter === tab.id ? 'bg-white shadow-sm text-[#41bfb8]' : 'text-slate-500'}`}
-            >
-              {tab.label}
+        <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
+          {['all', 'unassigned', 'assigned'].map(s => (
+            <button key={s} onClick={() => setFilterBatch(s)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition ${filterBatch === s ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'}`}>
+              {s}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/50">
-                <th className="text-left px-5 py-3 text-[10px] font-black text-slate-400 uppercase">Student</th>
-                <th className="text-left px-5 py-3 text-[10px] font-black text-slate-400 uppercase">Course</th>
-                <th className="text-left px-5 py-3 text-[10px] font-black text-slate-400 uppercase">Amount</th>
-                <th className="text-left px-5 py-3 text-[10px] font-black text-slate-400 uppercase">Method</th>
-                <th className="text-left px-5 py-3 text-[10px] font-black text-slate-400 uppercase">Payment</th>
-                <th className="text-left px-5 py-3 text-[10px] font-black text-slate-400 uppercase">Status</th>
-                <th className="text-left px-5 py-3 text-[10px] font-black text-slate-400 uppercase">Date</th>
-                <th className="text-right px-5 py-3 text-[10px] font-black text-slate-400 uppercase">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-16 text-center text-slate-400">
-                    <FiUsers className="mx-auto mb-3" size={30} />
-                    <p>No enrollments found</p>
-                  </td>
-                </tr>
-              ) : filtered.map((e) => {
-                const student = e.studentId || {};
-                const course = e.courseId || {};
-                const payment = e.payment || {};
-
-                return (
-                  <tr key={e._id} className="hover:bg-slate-50/50 transition">
-                    <td className="px-5 py-3">
-                      <p className="text-sm font-bold text-slate-800">{`${student.firstName || ''} ${student.lastName || ''}`.trim() || 'Student'}</p>
-                      <p className="text-[11px] text-slate-400">{student.email}</p>
-                    </td>
-                    <td className="px-5 py-3">
-                      <p className="text-sm font-medium text-slate-700 max-w-[200px] truncate">{course.title || 'Course'}</p>
-                    </td>
-                    <td className="px-5 py-3">
-                      <span className="text-sm font-bold text-slate-800">৳{(payment.amount || 0).toLocaleString()}</span>
-                    </td>
-                    <td className="px-5 py-3">
-                      <span className="text-xs font-medium text-slate-600">{payment.method || '-'}</span>
-                    </td>
-                    <td className="px-5 py-3">
-                      <span className={`px-2 py-1 text-[10px] font-bold rounded-full ${getPaymentBadge(payment.status)}`}>
-                        {payment.status || '-'}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3">
-                      <span className={`px-2 py-1 text-[10px] font-bold rounded-full border ${getStatusBadge(e.status)}`}>
-                        {e.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3">
-                      <span className="text-xs text-slate-500">
-                        {new Date(e.enrolledAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 text-right">
-                      <div className="flex items-center gap-1 justify-end">
-                        {payment.status === 'pending' && (
-                          <button
-                            onClick={() => handleVerifyPayment(e._id)}
-                            className="px-3 py-1.5 bg-emerald-500 text-white text-[10px] font-bold rounded-lg hover:bg-emerald-600 transition"
-                          >
-                            ✓ Verify
-                          </button>
-                        )}
-                        {payment.status === 'paid' && (
-                          <button
-                            onClick={() => handleDownloadInvoice(e._id)}
-                            className="p-1.5 text-slate-400 hover:text-[#41bfb8] transition"
-                            title="Download Invoice"
-                          >
-                            <FiDownload size={14} />
-                          </button>
-                        )}
-                        {e.status === 'active' && (
-                          <button
-                            onClick={() => handleCancel(e._id)}
-                            className="p-1.5 text-slate-400 hover:text-red-500 transition"
-                            title="Cancel Enrollment"
-                          >
-                            <FiXCircle size={14} />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      {/* Enrollment Cards */}
+      {filtered.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200/60 p-16 text-center shadow-sm">
+          <FiUsers className="mx-auto text-slate-300 mb-3" size={36} />
+          <h3 className="font-bold text-slate-700">No Enrollments Found</h3>
+          <p className="text-sm text-slate-400 mt-1">Active enrollments will appear here after orders are approved.</p>
         </div>
-      </div>
+      ) : (
+        <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-slate-50/80 border-b border-slate-100">
+                  <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Student</th>
+                  <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Course</th>
+                  <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Enrolled On</th>
+                  <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Progress</th>
+                  <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider min-w-[200px]">Batch Assignment</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(enrollment => {
+                  const student = enrollment.studentId || {};
+                  const course = enrollment.courseId || {};
+                  const batch = typeof enrollment.batchId === 'object' ? enrollment.batchId : null;
+                  const currentBatchId = batch?._id || (typeof enrollment.batchId === 'string' ? enrollment.batchId : '');
+                  const courseBatches = getBatchesForCourse(course._id);
+                  // Also include all batches if course-specific ones are empty
+                  const availableBatches = courseBatches.length > 0 ? courseBatches : batches.filter(b => b.status !== 'completed');
+
+                  return (
+                    <tr key={enrollment._id} className="border-b border-slate-50 hover:bg-slate-50/50 transition">
+                      {/* Student */}
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-white text-[11px] font-bold flex-shrink-0">
+                            {(student.firstName || student.name || 'S').charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-800 text-sm">
+                              {student.firstName || student.name || 'Student'} {student.lastName || ''}
+                            </p>
+                            <p className="text-[11px] text-slate-400 truncate max-w-[150px]">{student.email}</p>
+                            {student.phone && <p className="text-[10px] text-slate-400">{student.phone}</p>}
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Course */}
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0 bg-slate-100">
+                            {course.image && <img src={course.image} alt="" className="w-full h-full object-cover" />}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-slate-700 truncate max-w-[170px]">{course.title || 'Course'}</p>
+                            {course.type && <span className="text-[9px] font-bold uppercase text-slate-400">{course.type}</span>}
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Enrolled On */}
+                      <td className="px-5 py-4">
+                        <span className="text-xs text-slate-500 flex items-center gap-1">
+                          <FiCalendar size={11} />
+                          {new Date(enrollment.enrolledAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </span>
+                      </td>
+
+                      {/* Progress */}
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2">
+                          <div className="w-20 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-teal-500 transition-all"
+                              style={{ width: `${enrollment.completionPercent || 0}%` }}
+                            />
+                          </div>
+                          <span className="text-[11px] font-semibold text-slate-500">{enrollment.completionPercent || 0}%</span>
+                        </div>
+                      </td>
+
+                      {/* Batch Assignment */}
+                      <td className="px-5 py-4">
+                        <div className="relative">
+                          <select
+                            value={currentBatchId}
+                            onChange={(e) => handleBatchAssign(enrollment._id, e.target.value)}
+                            disabled={assigning === enrollment._id}
+                            className={`w-full px-3 py-2 rounded-lg border text-xs font-semibold outline-none transition appearance-none cursor-pointer pr-8 ${
+                              currentBatchId
+                                ? 'border-emerald-200 bg-emerald-50/50 text-emerald-700'
+                                : 'border-amber-200 bg-amber-50/50 text-amber-700'
+                            } focus:ring-2 focus:ring-teal-400/20 focus:border-teal-400 disabled:opacity-50`}
+                          >
+                            <option value="">— Select Batch —</option>
+                            {availableBatches.map(b => (
+                              <option key={b._id} value={b._id}>
+                                {b.id} — {b.courseName || b.courseId?.title} ({b.status})
+                              </option>
+                            ))}
+                          </select>
+                          <FiChevronDown size={12} className="absolute right-2.5 top-2.5 text-slate-400 pointer-events-none" />
+                          {assigning === enrollment._id && (
+                            <FiLoader size={12} className="absolute right-7 top-2.5 text-teal-500 animate-spin" />
+                          )}
+                        </div>
+                        {batch && (
+                          <p className="text-[10px] text-emerald-500 mt-1 flex items-center gap-0.5">
+                            <FiCheck size={9} /> Batch: {batch.id || batch.name}
+                          </p>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

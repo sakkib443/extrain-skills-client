@@ -7,7 +7,7 @@ import {
   FiHome, FiBook, FiUsers, FiAward, FiMessageSquare, FiImage,
   FiList, FiMenu, FiX, FiLogOut, FiChevronDown, FiArrowLeft,
   FiSettings, FiCalendar, FiDollarSign, FiFileText, FiClipboard,
-  FiBarChart2, FiBell, FiChevronLeft,
+  FiBarChart2, FiBell, FiChevronLeft, FiShoppingCart,
 } from 'react-icons/fi';
 
 const AdminSidebar = () => {
@@ -49,6 +49,7 @@ const AdminSidebar = () => {
       items: [
         { title: 'Dashboard', href: '/dashboard/admin', icon: FiHome, exact: true },
         { title: 'Analytics', href: '/dashboard/admin/analytics', icon: FiBarChart2 },
+        { title: 'Orders', href: '/dashboard/admin/orders', icon: FiShoppingCart },
         { title: 'Enrollments', href: '/dashboard/admin/enrollments', icon: FiDollarSign },
         { title: 'Reports', href: '/dashboard/admin/reports', icon: FiFileText },
       ],
