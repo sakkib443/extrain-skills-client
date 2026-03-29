@@ -165,7 +165,7 @@ const SingleCourse = () => {
   const handleEnroll = () => {
     const token = localStorage.getItem('token');
     if (!token) {
-      router.push('/login');
+      router.push(`/login?redirect=${encodeURIComponent(`/checkout/${course.id}`)}`);
       return;
     }
     // Check if free course
@@ -173,7 +173,7 @@ const SingleCourse = () => {
     if (!feeNum || feeNum === 0) {
       handleFreeEnroll();
     } else {
-      setShowPaymentModal(true);
+      router.push(`/checkout/${course.id}`);
     }
   };
 

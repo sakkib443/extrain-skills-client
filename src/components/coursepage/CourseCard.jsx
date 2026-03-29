@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BiCategory } from "react-icons/bi";
 import { FaWhatsapp } from "react-icons/fa";
 import { LuBookOpenCheck } from "react-icons/lu";
+import { FiShoppingCart } from "react-icons/fi";
 import { useSettings } from "@/context/SettingsContext";
 
 const CourseCard = ({ course }) => {
@@ -70,11 +71,21 @@ const CourseCard = ({ course }) => {
         <div className="flex justify-between gap-2 items-center mt-2 mb-2">
           <Link
             href={`/${id}`}
-            className="flex gap-2 text-xl items-center border bg-[#41bfb8] border-[#41bfb8] px-4 ml-2 py-2 rounded-md"
+            className="flex gap-1.5 text-xl items-center border bg-[#41bfb8] border-[#41bfb8] px-3 ml-2 py-2 rounded-md"
           >
             <LuBookOpenCheck className="text-md font-semibold text-white" />
-            <p className="work tracking-tight text-[15px] text-white">
+            <p className="work tracking-tight text-[14px] text-white">
               Details
+            </p>
+          </Link>
+
+          <Link
+            href={`/checkout/${id}`}
+            className="flex gap-1.5 text-xl items-center border bg-[#F79952] border-[#F79952] px-3 py-2 rounded-md hover:bg-[#e88a42] transition"
+          >
+            <FiShoppingCart className="text-md font-semibold text-white" />
+            <p className="work tracking-tight text-[14px] text-white">
+              Enroll Now
             </p>
           </Link>
 
@@ -85,11 +96,8 @@ const CourseCard = ({ course }) => {
             target="_blank"
             rel="noopener noreferrer"
           >
-            <div className="flex gap-1 text-xl items-center border border-[#41bfb8] px-4 py-2 mr-6 rounded-md hover:bg-[#e0f7f5] cursor-pointer transition">
+            <div className="flex gap-1 text-xl items-center border border-[#41bfb8] px-3 py-2 mr-2 rounded-md hover:bg-[#e0f7f5] cursor-pointer transition">
               <FaWhatsapp className="text-xl text-[#41bfb8] font-medium" />
-              <p className="text-[#41bfb8] work text-[15px] tracking-tight">
-                Get Course
-              </p>
             </div>
           </Link>
         </div>
