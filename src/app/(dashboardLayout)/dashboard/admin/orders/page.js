@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   FiLoader, FiShoppingCart, FiCheck, FiX, FiSearch,
   FiDollarSign, FiClock, FiAlertCircle,
-  FiChevronDown, FiCalendar,
+  FiChevronDown, FiCalendar, FiFilter,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
@@ -17,6 +17,8 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [filterType, setFilterType] = useState('all');
+  const [filterCourse, setFilterCourse] = useState('all');
   const [processing, setProcessing] = useState(null);
   const [expandedOrder, setExpandedOrder] = useState(null);
 
@@ -120,17 +122,24 @@ export default function OrdersPage() {
   const totalRevenue = orders.filter(o => o.payment?.status === 'paid').reduce((s, o) => s + (o.payment?.amount || 0), 0);
   const pendingAmount = orders.filter(o => o.payment?.status === 'pending').reduce((s, o) => s + (o.payment?.amount || 0), 0);
 
+  // Build unique course list for filter
+  const courseMap = new Map();
+  orders.forEach(o => { if (o.courseId?._id) courseMap.set(o.courseId._id, o.courseId.title); });
+  const courseList = Array.from(courseMap, ([id, title]) => ({ id, title }));
+
   const filtered = orders.filter(o => {
     const matchStatus = filterStatus === 'all' ||
       (filterStatus === 'pending' && o.status === 'pending') ||
       (filterStatus === 'active' && o.status === 'active') ||
       (filterStatus === 'cancelled' && o.status === 'cancelled') ||
       (filterStatus === 'installment' && installments[o._id]);
+    const matchType = filterType === 'all' || (o.courseId?.type || '').toLowerCase() === filterType;
+    const matchCourse = filterCourse === 'all' || o.courseId?._id === filterCourse;
     const term = searchTerm.toLowerCase();
     const name = `${o.studentId?.firstName || ''} ${o.studentId?.lastName || ''} ${o.studentId?.name || ''}`.toLowerCase();
     const course = (o.courseId?.title || '').toLowerCase();
     const txn = (o.payment?.transactionId || '').toLowerCase();
-    return matchStatus && (name.includes(term) || course.includes(term) || txn.includes(term));
+    return matchStatus && matchType && matchCourse && (name.includes(term) || course.includes(term) || txn.includes(term));
   });
 
   if (loading) {
@@ -171,20 +180,59 @@ export default function OrdersPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <FiSearch className="absolute left-3 top-3 text-slate-400" size={16} />
-          <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by name, course, or transaction ID..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200/60 text-sm focus:border-teal-400 outline-none bg-white shadow-sm" />
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <FiSearch className="absolute left-3 top-3 text-slate-400" size={16} />
+            <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search by name, course, or transaction ID..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200/60 text-sm focus:border-teal-400 outline-none bg-white shadow-sm" />
+          </div>
+          <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
+            {['all', 'pending', 'active', 'installment', 'cancelled'].map(s => (
+              <button key={s} onClick={() => setFilterStatus(s)}
+                className={`px-3 py-2 rounded-lg text-sm capitalize transition ${filterStatus === s ? 'bg-white text-teal-600 shadow-sm font-medium' : 'text-slate-500'}`}>
+                {s === 'installment' ? '📋 Installment' : s}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
-          {['all', 'pending', 'active', 'installment', 'cancelled'].map(s => (
-            <button key={s} onClick={() => setFilterStatus(s)}
-              className={`px-3 py-2 rounded-lg text-sm capitalize transition ${filterStatus === s ? 'bg-white text-teal-600 shadow-sm font-medium' : 'text-slate-500'}`}>
-              {s === 'installment' ? '📋 Installment' : s}
+
+        {/* Advanced Filters */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-slate-400 flex items-center gap-1"><FiFilter size={13} /> Filters:</span>
+
+          {/* Course Type */}
+          <select value={filterType} onChange={(e) => setFilterType(e.target.value)}
+            className={`appearance-none px-3 py-1.5 pr-7 rounded-lg border text-sm cursor-pointer outline-none transition ${
+              filterType !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
+            }`}>
+            <option value="all">All Types</option>
+            <option value="online">🌐 Online</option>
+            <option value="offline">🏫 Offline</option>
+            <option value="recorded">🎥 Recorded</option>
+          </select>
+
+          {/* Course */}
+          <select value={filterCourse} onChange={(e) => setFilterCourse(e.target.value)}
+            className={`appearance-none px-3 py-1.5 pr-7 rounded-lg border text-sm cursor-pointer outline-none transition max-w-[220px] truncate ${
+              filterCourse !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
+            }`}>
+            <option value="all">All Courses</option>
+            {courseList.map(c => (
+              <option key={c.id} value={c.id}>{c.title}</option>
+            ))}
+          </select>
+
+          {/* Clear all filters */}
+          {(filterStatus !== 'all' || filterType !== 'all' || filterCourse !== 'all' || searchTerm) && (
+            <button onClick={() => { setFilterStatus('all'); setFilterType('all'); setFilterCourse('all'); setSearchTerm(''); }}
+              className="px-3 py-1.5 rounded-lg text-sm text-rose-500 hover:bg-rose-50 transition border border-rose-200">
+              ✕ Clear
             </button>
-          ))}
+          )}
+
+          <span className="ml-auto text-sm text-slate-400">{filtered.length} of {orders.length} orders</span>
         </div>
       </div>
 

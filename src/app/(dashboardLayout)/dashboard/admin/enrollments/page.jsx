@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   FiLoader, FiUsers, FiSearch, FiBook, FiCheck,
-  FiCalendar, FiHash, FiChevronDown,
+  FiCalendar, FiHash, FiChevronDown, FiFilter,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
@@ -16,6 +16,9 @@ export default function EnrollmentsPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterBatch, setFilterBatch] = useState('all');
+  const [filterType, setFilterType] = useState('all');
+  const [filterCourse, setFilterCourse] = useState('all');
+  const [filterStudentStatus, setFilterStudentStatus] = useState('all');
   const [assigning, setAssigning] = useState(null);
 
   useEffect(() => { loadData(); }, []);
@@ -99,6 +102,7 @@ export default function EnrollmentsPage() {
   const withoutBatch = totalEnrolled - withBatch;
   const courseSet = new Map();
   enrollments.forEach(e => { if (e.courseId?._id) courseSet.set(e.courseId._id, e.courseId.title); });
+  const courseList = Array.from(courseSet, ([id, title]) => ({ id, title }));
 
   const filtered = enrollments.filter(e => {
     const matchSearch = !searchTerm ||
@@ -107,7 +111,10 @@ export default function EnrollmentsPage() {
     const matchBatch = filterBatch === 'all' ||
       (filterBatch === 'unassigned' && !e.batchId) ||
       (filterBatch === 'assigned' && e.batchId);
-    return matchSearch && matchBatch;
+    const matchType = filterType === 'all' || (e.courseId?.type || '').toLowerCase() === filterType;
+    const matchCourse = filterCourse === 'all' || e.courseId?._id === filterCourse;
+    const matchStudentStatus = filterStudentStatus === 'all' || (e.studentStatus || 'active') === filterStudentStatus;
+    return matchSearch && matchBatch && matchType && matchCourse && matchStudentStatus;
   });
 
   if (loading) {
@@ -148,20 +155,71 @@ export default function EnrollmentsPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <FiSearch className="absolute left-3 top-3 text-slate-400" size={16} />
-          <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by student or course..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200/60 text-sm focus:border-teal-400 outline-none bg-white shadow-sm" />
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <FiSearch className="absolute left-3 top-3 text-slate-400" size={16} />
+            <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search by student or course..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200/60 text-sm focus:border-teal-400 outline-none bg-white shadow-sm" />
+          </div>
+          <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
+            {['all', 'unassigned', 'assigned'].map(s => (
+              <button key={s} onClick={() => setFilterBatch(s)}
+                className={`px-3 py-2 rounded-lg text-sm capitalize transition ${filterBatch === s ? 'bg-white text-teal-600 shadow-sm font-medium' : 'text-slate-500'}`}>
+                {s}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
-          {['all', 'unassigned', 'assigned'].map(s => (
-            <button key={s} onClick={() => setFilterBatch(s)}
-              className={`px-3 py-2 rounded-lg text-sm capitalize transition ${filterBatch === s ? 'bg-white text-teal-600 shadow-sm font-medium' : 'text-slate-500'}`}>
-              {s}
+
+        {/* Advanced Filters */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-slate-400 flex items-center gap-1"><FiFilter size={13} /> Filters:</span>
+
+          {/* Course Type */}
+          <select value={filterType} onChange={(e) => setFilterType(e.target.value)}
+            className={`appearance-none px-3 py-1.5 pr-7 rounded-lg border text-sm cursor-pointer outline-none transition ${
+              filterType !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
+            }`}>
+            <option value="all">All Types</option>
+            <option value="online">🌐 Online</option>
+            <option value="offline">🏫 Offline</option>
+            <option value="recorded">🎥 Recorded</option>
+          </select>
+
+          {/* Course */}
+          <select value={filterCourse} onChange={(e) => setFilterCourse(e.target.value)}
+            className={`appearance-none px-3 py-1.5 pr-7 rounded-lg border text-sm cursor-pointer outline-none transition max-w-[220px] truncate ${
+              filterCourse !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
+            }`}>
+            <option value="all">All Courses</option>
+            {courseList.map(c => (
+              <option key={c.id} value={c.id}>{c.title}</option>
+            ))}
+          </select>
+
+          {/* Student Status */}
+          <select value={filterStudentStatus} onChange={(e) => setFilterStudentStatus(e.target.value)}
+            className={`appearance-none px-3 py-1.5 pr-7 rounded-lg border text-sm cursor-pointer outline-none transition ${
+              filterStudentStatus !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
+            }`}>
+            <option value="all">All Status</option>
+            <option value="active">✅ Active</option>
+            <option value="completed">🎓 Completed</option>
+            <option value="dropout">❌ Dropout</option>
+            <option value="inactive">⏸️ Inactive</option>
+          </select>
+
+          {/* Clear */}
+          {(filterBatch !== 'all' || filterType !== 'all' || filterCourse !== 'all' || filterStudentStatus !== 'all' || searchTerm) && (
+            <button onClick={() => { setFilterBatch('all'); setFilterType('all'); setFilterCourse('all'); setFilterStudentStatus('all'); setSearchTerm(''); }}
+              className="px-3 py-1.5 rounded-lg text-sm text-rose-500 hover:bg-rose-50 transition border border-rose-200">
+              ✕ Clear
             </button>
-          ))}
+          )}
+
+          <span className="ml-auto text-sm text-slate-400">{filtered.length} of {enrollments.length} enrollments</span>
         </div>
       </div>
 
