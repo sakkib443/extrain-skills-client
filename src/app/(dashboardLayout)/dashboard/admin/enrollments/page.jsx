@@ -42,13 +42,12 @@ export default function AdminEnrollmentsPage() {
     fetchAll();
   }, []);
 
-  const handleVerifyPayment = async (enrollmentId, transactionId) => {
+  const handleVerifyPayment = async (enrollmentId) => {
     if (!confirm('Verify this payment and activate course access?')) return;
     try {
-      const res = await fetch(`${API}/enrollments/verify-payment`, {
-        method: 'POST',
+      const res = await fetch(`${API}/enrollments/approve/${enrollmentId}`, {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
-        body: JSON.stringify({ transactionId, status: 'paid' }),
       });
       const data = await res.json();
       if (data.success) {
@@ -294,7 +293,7 @@ export default function AdminEnrollmentsPage() {
                       <div className="flex items-center gap-1 justify-end">
                         {payment.status === 'pending' && (
                           <button
-                            onClick={() => handleVerifyPayment(e._id, payment.transactionId)}
+                            onClick={() => handleVerifyPayment(e._id)}
                             className="px-3 py-1.5 bg-emerald-500 text-white text-[10px] font-bold rounded-lg hover:bg-emerald-600 transition"
                           >
                             ✓ Verify
