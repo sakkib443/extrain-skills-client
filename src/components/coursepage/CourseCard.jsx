@@ -68,10 +68,10 @@ const CourseCard = ({ course }) => {
 
         {/* Actions */}
 
-        <div className="flex justify-between gap-2 items-center mt-2 mb-2">
+        <div className="flex justify-between gap-2 items-center mt-2 mb-2 px-2">
           <Link
             href={`/${id}`}
-            className="flex gap-1.5 text-xl items-center border bg-[#41bfb8] border-[#41bfb8] px-3 ml-2 py-2 rounded-md"
+            className="flex-1 flex gap-1.5 items-center justify-center border bg-[#41bfb8] border-[#41bfb8] px-3 py-2 rounded-md hover:bg-[#38a89d] transition"
           >
             <LuBookOpenCheck className="text-md font-semibold text-white" />
             <p className="work tracking-tight text-[14px] text-white">
@@ -81,24 +81,12 @@ const CourseCard = ({ course }) => {
 
           <Link
             href={`/checkout/${id}`}
-            className="flex gap-1.5 text-xl items-center border bg-[#F79952] border-[#F79952] px-3 py-2 rounded-md hover:bg-[#e88a42] transition"
+            className="flex-1 flex gap-1.5 items-center justify-center border bg-[#F79952] border-[#F79952] px-3 py-2 rounded-md hover:bg-[#e88a42] transition"
           >
             <FiShoppingCart className="text-md font-semibold text-white" />
             <p className="work tracking-tight text-[14px] text-white">
               Enroll Now
             </p>
-          </Link>
-
-          <Link
-            href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-              `আমি "${title}" কোর্সটি করতে চাই।`
-            )}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <div className="flex gap-1 text-xl items-center border border-[#41bfb8] px-3 py-2 mr-2 rounded-md hover:bg-[#e0f7f5] cursor-pointer transition">
-              <FaWhatsapp className="text-xl text-[#41bfb8] font-medium" />
-            </div>
           </Link>
         </div>
 
