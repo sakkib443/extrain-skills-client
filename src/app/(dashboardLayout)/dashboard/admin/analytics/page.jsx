@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import {
   FiUsers, FiBook, FiDollarSign, FiAward, FiCalendar,
   FiLoader, FiTrendingUp, FiBarChart2, FiPieChart,
+  FiActivity, FiTarget, FiClock,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
@@ -47,33 +48,47 @@ export default function AdminAnalyticsPage() {
   const maxRev = Math.max(...revenue.map(r => r.revenue), 1);
   const maxGrowth = Math.max(...growth.map(g => g.count), 1);
 
-  if (loading) return <div className="p-6 min-h-screen bg-slate-50 flex items-center justify-center"><FiLoader className="animate-spin text-[#41bfb8]" size={30} /></div>;
+  if (loading) return (
+    <div className="flex items-center justify-center min-h-[60vh]">
+      <FiLoader className="animate-spin text-teal-500" size={28} />
+    </div>
+  );
 
   return (
-    <div className="p-6 lg:p-8 min-h-screen bg-slate-50">
-      <div className="mb-8"><h1 className="text-3xl font-bold text-slate-900 outfit">Analytics Dashboard</h1></div>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 outfit">Analytics</h1>
+          <p className="text-sm text-slate-500 mt-1">Comprehensive insights into your academy performance</p>
+        </div>
+        <div className="flex items-center gap-2 text-sm text-slate-500">
+          <FiCalendar size={14} />
+          {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+        </div>
+      </div>
 
       {/* Top Stats */}
       {stats && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {[
-            { label: 'Students', value: stats.totalStudents, icon: FiUsers, color: '#41bfb8', bg: 'bg-teal-50' },
-            { label: 'Courses', value: stats.totalCourses, icon: FiBook, color: '#6366f1', bg: 'bg-indigo-50' },
-            { label: 'Enrollments', value: stats.totalEnrollments, icon: FiTrendingUp, color: '#f59e0b', bg: 'bg-amber-50' },
-            { label: 'Certificates', value: stats.totalCertificates, icon: FiAward, color: '#10b981', bg: 'bg-emerald-50' },
-            { label: 'Mentors', value: stats.totalMentors, icon: FiUsers, color: '#8b5cf6', bg: 'bg-purple-50' },
-            { label: 'Active', value: stats.activeEnrollments, icon: FiBarChart2, color: '#06b6d4', bg: 'bg-cyan-50' },
-            { label: 'Pending Pay', value: stats.pendingPayments, icon: FiDollarSign, color: '#ef4444', bg: 'bg-red-50' },
-            { label: 'Classes', value: stats.totalClasses, icon: FiCalendar, color: '#ec4899', bg: 'bg-pink-50' },
+            { label: 'Students', value: stats.totalStudents, icon: FiUsers, color: 'text-teal-600', bg: 'bg-teal-50', border: 'border-teal-100' },
+            { label: 'Courses', value: stats.totalCourses, icon: FiBook, color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-100' },
+            { label: 'Enrollments', value: stats.totalEnrollments, icon: FiTrendingUp, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100' },
+            { label: 'Certificates', value: stats.totalCertificates, icon: FiAward, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-100' },
+            { label: 'Mentors', value: stats.totalMentors, icon: FiUsers, color: 'text-purple-600', bg: 'bg-purple-50', border: 'border-purple-100' },
+            { label: 'Active', value: stats.activeEnrollments, icon: FiActivity, color: 'text-cyan-600', bg: 'bg-cyan-50', border: 'border-cyan-100' },
+            { label: 'Pending Pay', value: stats.pendingPayments, icon: FiDollarSign, color: 'text-red-500', bg: 'bg-red-50', border: 'border-red-100' },
+            { label: 'Classes', value: stats.totalClasses, icon: FiClock, color: 'text-pink-600', bg: 'bg-pink-50', border: 'border-pink-100' },
           ].map(s => (
-            <div key={s.label} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition">
+            <div key={s.label} className={`bg-white rounded-xl border ${s.border} p-4 shadow-sm hover:shadow-md transition`}>
               <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 rounded-xl ${s.bg} flex items-center justify-center`}>
-                  <s.icon style={{ color: s.color }} size={22} />
+                <div className={`w-10 h-10 rounded-xl ${s.bg} flex items-center justify-center`}>
+                  <s.icon size={18} className={s.color} />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">{s.label}</p>
-                  <p className="text-2xl font-bold text-slate-900">{s.value}</p>
+                  <p className={`text-xl font-bold text-slate-800 outfit`}>{s.value}</p>
+                  <p className="text-sm text-slate-400">{s.label}</p>
                 </div>
               </div>
             </div>
@@ -81,107 +96,144 @@ export default function AdminAnalyticsPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        {/* Enrollment Trends Chart */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-          <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2"><FiTrendingUp className="text-[#41bfb8]" /> Enrollment Trends</h3>
-          <div className="flex items-end gap-1 h-48">
+      {/* Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Enrollment Trends */}
+        <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h3 className="text-base font-semibold text-slate-700 outfit-semibold">Enrollment Trends</h3>
+              <p className="text-xs text-slate-400 mt-0.5">Monthly enrollments overview</p>
+            </div>
+            <FiTrendingUp size={18} className="text-teal-500" />
+          </div>
+          <div className="flex items-end gap-2 h-48">
             {trends.map((t, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                <span className="text-[9px] font-bold text-slate-600">{t.count}</span>
-                <div className="w-full rounded-t-md bg-gradient-to-t from-[#41bfb8] to-[#41bfb8]/60 transition-all duration-500"
-                  style={{ height: `${Math.max((t.count / maxTrend) * 100, 4)}%` }} />
-                <span className="text-[8px] text-slate-400">{t.month}</span>
+              <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
+                <span className="text-xs font-medium text-slate-600">{t.count}</span>
+                <div className="w-full rounded-lg bg-gradient-to-t from-teal-500 to-teal-300 hover:from-teal-600 hover:to-teal-400 transition-all cursor-default"
+                  style={{ height: `${Math.max((t.count / maxTrend) * 100, 6)}%` }} />
+                <span className="text-[10px] text-slate-400">{t.month}</span>
               </div>
             ))}
+            {trends.length === 0 && <p className="text-sm text-slate-400 mx-auto">No data</p>}
           </div>
         </div>
 
         {/* Revenue Chart */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-          <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2"><FiDollarSign className="text-emerald-600" /> Revenue by Month</h3>
-          <div className="flex items-end gap-1 h-48">
+        <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h3 className="text-base font-semibold text-slate-700 outfit-semibold">Revenue by Month</h3>
+              <p className="text-xs text-slate-400 mt-0.5">Monthly revenue breakdown</p>
+            </div>
+            <FiDollarSign size={18} className="text-emerald-500" />
+          </div>
+          <div className="flex items-end gap-2 h-48">
             {revenue.map((r, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                <span className="text-[9px] font-bold text-slate-600">৳{(r.revenue / 1000).toFixed(0)}k</span>
-                <div className="w-full rounded-t-md bg-gradient-to-t from-emerald-500 to-emerald-300 transition-all duration-500"
-                  style={{ height: `${Math.max((r.revenue / maxRev) * 100, 4)}%` }} />
-                <span className="text-[8px] text-slate-400">{r.month}</span>
+              <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
+                <span className="text-xs font-medium text-slate-600">৳{(r.revenue / 1000).toFixed(0)}k</span>
+                <div className="w-full rounded-lg bg-gradient-to-t from-emerald-500 to-emerald-300 hover:from-emerald-600 hover:to-emerald-400 transition-all cursor-default"
+                  style={{ height: `${Math.max((r.revenue / maxRev) * 100, 6)}%` }} />
+                <span className="text-[10px] text-slate-400">{r.month}</span>
               </div>
             ))}
+            {revenue.length === 0 && <p className="text-sm text-slate-400 mx-auto">No data</p>}
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+      {/* Revenue Summary + Popular Courses */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Revenue Summary */}
         {revSummary && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2"><FiPieChart className="text-purple-600" /> Revenue Summary</h3>
-            <div className="space-y-4">
-              <div className="text-center py-4">
-                <p className="text-4xl font-bold text-slate-900">৳{revSummary.totalRevenue?.toLocaleString()}</p>
-                <p className="text-xs text-slate-500 mt-1">Total Revenue</p>
+          <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm p-6">
+            <div className="flex items-center justify-between mb-5">
+              <h3 className="text-base font-semibold text-slate-700 outfit-semibold">Revenue Summary</h3>
+              <FiPieChart size={18} className="text-purple-500" />
+            </div>
+            <div className="text-center py-4 mb-4 bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl">
+              <p className="text-3xl font-bold text-slate-900 outfit">৳{revSummary.totalRevenue?.toLocaleString()}</p>
+              <p className="text-sm text-slate-400 mt-1">Total Revenue</p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 mb-4">
+              <div className="bg-emerald-50 rounded-xl p-3.5 text-center border border-emerald-100">
+                <p className="text-lg font-bold text-emerald-600">৳{revSummary.thisMonthRevenue?.toLocaleString()}</p>
+                <p className="text-xs text-slate-500 mt-0.5">This Month</p>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-emerald-50 rounded-xl p-3 text-center">
-                  <p className="text-lg font-bold text-emerald-600">৳{revSummary.thisMonthRevenue?.toLocaleString()}</p>
-                  <p className="text-[10px] text-slate-500">This Month</p>
-                </div>
-                <div className="bg-blue-50 rounded-xl p-3 text-center">
-                  <p className="text-lg font-bold text-blue-600">{revSummary.totalTransactions}</p>
-                  <p className="text-[10px] text-slate-500">Transactions</p>
-                </div>
+              <div className="bg-blue-50 rounded-xl p-3.5 text-center border border-blue-100">
+                <p className="text-lg font-bold text-blue-600">{revSummary.totalTransactions}</p>
+                <p className="text-xs text-slate-500 mt-0.5">Transactions</p>
               </div>
-              {revSummary.paymentMethods?.length > 0 && (
-                <div>
-                  <p className="text-xs font-bold text-slate-600 mb-2">By Method</p>
+            </div>
+            {revSummary.paymentMethods?.length > 0 && (
+              <div>
+                <p className="text-sm font-medium text-slate-500 mb-2">Payment Methods</p>
+                <div className="space-y-2">
                   {revSummary.paymentMethods.map((m, i) => (
-                    <div key={i} className="flex items-center justify-between text-xs py-1 border-b last:border-0">
+                    <div key={i} className="flex items-center justify-between text-sm py-2 px-3 bg-slate-50 rounded-lg">
                       <span className="text-slate-600 capitalize">{m.method}</span>
-                      <span className="font-bold text-slate-800">৳{m.amount?.toLocaleString()}</span>
+                      <span className="font-semibold text-slate-800">৳{m.amount?.toLocaleString()}</span>
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
 
         {/* Popular Courses */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm lg:col-span-2">
-          <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2"><FiBarChart2 className="text-amber-600" /> Popular Courses</h3>
-          <div className="space-y-3">
-            {popular.length === 0 ? <p className="text-slate-500 text-sm">No data</p> :
+        <div className={`bg-white rounded-xl border border-slate-200/60 shadow-sm p-6 ${revSummary ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
+          <div className="flex items-center justify-between mb-5">
+            <div>
+              <h3 className="text-base font-semibold text-slate-700 outfit-semibold">Popular Courses</h3>
+              <p className="text-xs text-slate-400 mt-0.5">Ranked by enrollment count</p>
+            </div>
+            <FiBarChart2 size={18} className="text-amber-500" />
+          </div>
+          <div className="space-y-4">
+            {popular.length === 0 ? (
+              <p className="text-sm text-slate-400 text-center py-8">No enrollment data available</p>
+            ) : (
               popular.map((c, i) => (
-                <div key={c.courseId} className="flex items-center gap-3">
-                  <span className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-500">{i + 1}</span>
-                  <div className="flex-1">
-                    <p className="text-sm font-bold text-slate-800">{c.title}</p>
-                    <div className="w-full bg-slate-100 rounded-full h-2 mt-1">
-                      <div className="h-2 rounded-full bg-gradient-to-r from-[#41bfb8] to-emerald-400"
+                <div key={c.courseId} className="flex items-center gap-4">
+                  <span className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold ${
+                    i === 0 ? 'bg-amber-100 text-amber-600' : i === 1 ? 'bg-slate-200 text-slate-600' : i === 2 ? 'bg-orange-50 text-orange-500' : 'bg-slate-100 text-slate-500'
+                  }`}>{i + 1}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-slate-700">{c.title}</p>
+                    <div className="w-full bg-slate-100 rounded-full h-2 mt-1.5">
+                      <div className="h-2 rounded-full bg-gradient-to-r from-teal-500 to-emerald-400 transition-all"
                         style={{ width: `${(c.enrollments / Math.max(popular[0]?.enrollments, 1)) * 100}%` }} />
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-[#41bfb8]">{c.enrollments}</span>
+                  <span className="text-sm font-semibold text-teal-600">{c.enrollments}</span>
                 </div>
-              ))}
+              ))
+            )}
           </div>
         </div>
       </div>
 
       {/* Student Growth */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2"><FiUsers className="text-blue-600" /> Student Growth</h3>
-        <div className="flex items-end gap-1 h-40">
+      <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm p-6">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h3 className="text-base font-semibold text-slate-700 outfit-semibold">Student Growth</h3>
+            <p className="text-xs text-slate-400 mt-0.5">New student registrations over time</p>
+          </div>
+          <FiUsers size={18} className="text-blue-500" />
+        </div>
+        <div className="flex items-end gap-2 h-44">
           {growth.map((g, i) => (
-            <div key={i} className="flex-1 flex flex-col items-center gap-1">
-              <span className="text-[9px] font-bold text-slate-600">{g.count}</span>
-              <div className="w-full rounded-t-md bg-gradient-to-t from-blue-500 to-blue-300 transition-all"
-                style={{ height: `${Math.max((g.count / maxGrowth) * 100, 4)}%` }} />
-              <span className="text-[8px] text-slate-400">{g.month}</span>
+            <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
+              <span className="text-xs font-medium text-slate-600">{g.count}</span>
+              <div className="w-full rounded-lg bg-gradient-to-t from-blue-500 to-blue-300 hover:from-blue-600 hover:to-blue-400 transition-all cursor-default"
+                style={{ height: `${Math.max((g.count / maxGrowth) * 100, 6)}%` }} />
+              <span className="text-[10px] text-slate-400">{g.month}</span>
             </div>
           ))}
+          {growth.length === 0 && <p className="text-sm text-slate-400 mx-auto">No data</p>}
         </div>
       </div>
     </div>
