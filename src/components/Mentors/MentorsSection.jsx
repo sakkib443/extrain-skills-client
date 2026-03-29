@@ -72,7 +72,7 @@ const MentorsSection = () => {
   const bengaliClass = language === "bn" ? "hind-siliguri" : "";
 
   useEffect(() => {
-    fetch("/api/mentors")
+    fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + "/api/mentors")
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch mentors");
         return res.json();

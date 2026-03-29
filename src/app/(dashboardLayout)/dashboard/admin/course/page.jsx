@@ -47,7 +47,7 @@ export default function CoursesPage() {
     if (!confirm('Are you sure you want to delete this course?')) return;
     try {
       const token = localStorage.getItem('token') || '';
-      const res = await fetch(`/api/courses/${id}`, {
+      const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')}/api/courses/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` },
       });
@@ -62,7 +62,7 @@ export default function CoursesPage() {
   const handleStatusToggle = async (courseId, newStatus) => {
     try {
       const token = localStorage.getItem('token') || '';
-      const res = await fetch(`/api/courses/${courseId}`, {
+      const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')}/api/courses/${courseId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ status: newStatus }),

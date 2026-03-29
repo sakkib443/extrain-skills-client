@@ -28,7 +28,7 @@ const MentorCategoryPage = () => {
     const handleUpdate = async (e) => {
         e.preventDefault();
         try {
-            const res = await fetch(`/api/categories/${editData._id}`, {
+            const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')}/api/categories/${editData._id}`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ id: Number(editData.id), name: editData.name }),

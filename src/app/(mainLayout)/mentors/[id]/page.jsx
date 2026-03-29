@@ -19,7 +19,7 @@ const SingleMentor = () => {
   useEffect(() => {
     if (!id) return;
 
-    fetch(`/api/mentors/${id}`)
+    fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')}/api/mentors/${id}`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to load mentor");
         return res.json();

@@ -39,7 +39,7 @@ export default function MentorsPage() {
   const handleDelete = async (id) => {
     if (!confirm('Delete this mentor?')) return;
     try {
-      await fetch(`/api/mentors/${id}`, { method: 'DELETE' });
+      await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')}/api/mentors/${id}`, { method: 'DELETE' });
       setMentors((prev) => prev.filter((m) => m._id !== id));
     } catch (error) {
       alert("Failed to delete mentor");
