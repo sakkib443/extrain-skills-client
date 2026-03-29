@@ -224,7 +224,7 @@ export default function UserCoursesPage() {
                         </Link>
                     </div>
                 ) : (
-                    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {filteredEnrolled.map((enrollment) => {
                             const course = enrollment.courseId || {};
                             const progress = courseProgress[course._id];
