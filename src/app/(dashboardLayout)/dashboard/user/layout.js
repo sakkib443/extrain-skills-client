@@ -59,7 +59,7 @@ const UserLayout = ({ children }) => {
 
     return (
         <ProtectedRoute allowedRoles={["user", "student", "parent", "admin", "superAdmin"]}>
-            <div className="min-h-screen bg-[#f8fafb]">
+            <div className="min-h-screen bg-[#f8fafb] poppins">
                 <UserSidebar />
 
                 {/* Main Content */}
@@ -70,7 +70,7 @@ const UserLayout = ({ children }) => {
                             {/* Left Side — Page Title + Breadcrumb */}
                             <div className="flex items-center gap-3">
                                 <div>
-                                    <h2 className="text-lg font-bold text-slate-800 leading-tight">
+                                    <h2 className="text-lg font-bold text-slate-800 leading-tight outfit-semibold">
                                         {getPageTitle()}
                                     </h2>
                                     <p className="text-[11px] text-slate-400 font-medium -mt-0.5">
