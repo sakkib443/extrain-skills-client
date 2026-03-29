@@ -250,7 +250,7 @@ export default function UserDashboard() {
                                             {/* Action */}
                                             {!isPending && (
                                                 <Link
-                                                    href={`/dashboard/user/courses/${course._id}/learn`}
+                                                    href={`/learn/${course._id}`}
                                                     className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 text-slate-600 text-xs font-semibold rounded-lg hover:bg-teal-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
                                                 >
                                                     <FiPlay size={11} />

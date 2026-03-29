@@ -293,7 +293,7 @@ export default function UserCoursesPage() {
                                             </div>
                                         ) : (
                                             <Link
-                                                href={`/dashboard/user/courses/${course._id}/learn`}
+                                                href={`/learn/${course._id}`}
                                                 className={`w-full flex items-center justify-center gap-2 py-2.5 font-semibold text-sm rounded-xl hover:shadow-lg transition ${isComplete
                                                     ? 'bg-emerald-500 text-white hover:bg-emerald-600'
                                                     : 'bg-gradient-to-r from-[#41bfb8] to-[#38a89d] text-white group-hover:shadow-teal-200'

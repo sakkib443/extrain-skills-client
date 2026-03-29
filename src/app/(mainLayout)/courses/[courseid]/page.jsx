@@ -438,7 +438,7 @@ const SingleCourse = () => {
                 <span className="text-2xl font-bold text-gray-900 outfit block mb-3">{course.fee}</span>
                 {isEnrolled ? (
                   <Link
-                    href={`/dashboard/user/courses/${course._id}/learn`}
+                    href={`/learn/${course._id}`}
                     className={`w-full py-3.5 bg-[#43c3bc] text-white font-bold rounded-md shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95 ${bengaliClass}`}
                   >
                     <FiPlay /> Continue Learning
@@ -623,7 +623,7 @@ const SingleCourse = () => {
 
                                               {(lesson.isFree || isEnrolled) && lesson.type === 'video' && (
                                                 <Link
-                                                  href={isEnrolled ? `/dashboard/user/courses/${course._id}/learn?lesson=${lesson._id}` : '#'}
+                                                  href={isEnrolled ? `/learn/${course._id}?lesson=${lesson._id}` : '#'}
                                                   className="p-1.5 text-teal-500 hover:bg-teal-50 rounded-lg transition opacity-0 group-hover:opacity-100"
                                                 >
                                                   <FiPlay size={14} />
@@ -787,7 +787,7 @@ const SingleCourse = () => {
                 <div>
                   {isEnrolled ? (
                     <Link
-                      href={`/dashboard/user/courses/${course._id}/learn`}
+                      href={`/learn/${course._id}`}
                       className={`w-full py-4 bg-[#43c3bc] hover:bg-[#38a89d] text-white font-bold rounded-md shadow-lg transform transition-all active:scale-95 flex items-center justify-center gap-3 ${bengaliClass}`}
                     >
                       <FiPlay /> Continue Learning
