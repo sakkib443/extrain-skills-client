@@ -1,11 +1,12 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { FiCheckCircle, FiBookOpen, FiHome } from "react-icons/fi";
 import { useLanguage } from "@/context/LanguageContext";
 
-export default function CheckoutSuccess() {
+function CheckoutSuccessContent() {
   const searchParams = useSearchParams();
   const courseName = searchParams.get("course") || "Course";
   const { language } = useLanguage();
@@ -76,5 +77,13 @@ export default function CheckoutSuccess() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CheckoutSuccess() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="w-10 h-10 border-4 border-teal-100 border-t-teal-500 rounded-full animate-spin"></div></div>}>
+      <CheckoutSuccessContent />
+    </Suspense>
   );
 }
