@@ -49,6 +49,8 @@ const AdminSidebar = () => {
       items: [
         { title: 'Dashboard', href: '/dashboard/admin', icon: FiHome, exact: true },
         { title: 'Analytics', href: '/dashboard/admin/analytics', icon: FiBarChart2 },
+        { title: 'Enrollments', href: '/dashboard/admin/enrollments', icon: FiDollarSign },
+        { title: 'Reports', href: '/dashboard/admin/reports', icon: FiFileText },
       ],
     },
     {
@@ -59,6 +61,13 @@ const AdminSidebar = () => {
           submenu: [
             { title: 'All Courses', href: '/dashboard/admin/course' },
             { title: 'Create Course', href: '/dashboard/admin/course/create' },
+          ],
+        },
+        {
+          title: 'Batches', icon: FiList,
+          submenu: [
+            { title: 'All Batches', href: '/dashboard/admin/batch' },
+            { title: 'Create Batch', href: '/dashboard/admin/batch/create' },
           ],
         },
         {
@@ -97,7 +106,6 @@ const AdminSidebar = () => {
           ],
         },
         { title: 'Users', href: '/dashboard/admin/user', icon: FiUsers },
-        { title: 'Enrollments', href: '/dashboard/admin/enrollments', icon: FiDollarSign },
       ],
     },
     {
@@ -109,7 +117,7 @@ const AdminSidebar = () => {
       ],
     },
     {
-      label: 'Assets',
+      label: 'Others',
       items: [
         { title: 'Images', href: '/dashboard/admin/image', icon: FiImage },
         {
