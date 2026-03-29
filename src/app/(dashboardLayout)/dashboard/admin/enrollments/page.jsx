@@ -10,8 +10,6 @@ import {
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getToken = () => localStorage.getItem('token') || '';
 
-const STUDENT_STATUSES = ['active', 'completed', 'dropout', 'inactive'];
-
 export default function EnrollmentsPage() {
   const [enrollments, setEnrollments] = useState([]);
   const [batches, setBatches] = useState([]);
@@ -89,15 +87,12 @@ export default function EnrollmentsPage() {
     return courseBatches.length > 0 ? courseBatches : batches.filter(b => b.status !== 'completed');
   };
 
-  const getStudentStatusColor = (status) => {
-    switch (status) {
-      case 'active': return 'bg-emerald-50 text-emerald-600 border-emerald-300';
-      case 'completed': return 'bg-blue-50 text-blue-600 border-blue-300';
-      case 'dropout': return 'bg-red-50 text-red-500 border-red-300';
-      case 'inactive': return 'bg-slate-100 text-slate-500 border-slate-300';
-      default: return 'bg-emerald-50 text-emerald-600 border-emerald-300';
-    }
-  };
+  const getStudentStatusColor = (s) => ({
+    active: 'bg-emerald-50 text-emerald-600 border-emerald-300',
+    completed: 'bg-blue-50 text-blue-600 border-blue-300',
+    dropout: 'bg-red-50 text-red-500 border-red-300',
+    inactive: 'bg-slate-100 text-slate-500 border-slate-300',
+  }[s] || 'bg-emerald-50 text-emerald-600 border-emerald-300');
 
   const totalEnrolled = enrollments.length;
   const withBatch = enrollments.filter(e => e.batchId).length;
@@ -124,10 +119,10 @@ export default function EnrollmentsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="poppins space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Enrollments</h1>
-        <p className="text-sm text-slate-500 mt-0.5">Active students — manage batches & track progress</p>
+        <h1 className="text-2xl font-bold text-slate-900 outfit">Enrollments</h1>
+        <p className="text-sm text-slate-500 mt-1">Active students — manage batches & track progress</p>
       </div>
 
       {/* Stats */}
@@ -144,8 +139,8 @@ export default function EnrollmentsPage() {
                 <s.icon size={18} className={s.color} />
               </div>
               <div>
-                <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
-                <p className="text-xs text-slate-500">{s.label}</p>
+                <p className={`text-xl font-semibold ${s.color}`}>{s.value}</p>
+                <p className="text-sm text-slate-400">{s.label}</p>
               </div>
             </div>
           </div>
@@ -163,7 +158,7 @@ export default function EnrollmentsPage() {
         <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
           {['all', 'unassigned', 'assigned'].map(s => (
             <button key={s} onClick={() => setFilterBatch(s)}
-              className={`px-3 py-2 rounded-lg text-xs font-semibold capitalize transition ${filterBatch === s ? 'bg-white text-teal-600 shadow-sm' : 'text-slate-500'}`}>
+              className={`px-3 py-2 rounded-lg text-sm capitalize transition ${filterBatch === s ? 'bg-white text-teal-600 shadow-sm font-medium' : 'text-slate-500'}`}>
               {s}
             </button>
           ))}
@@ -174,7 +169,7 @@ export default function EnrollmentsPage() {
       {filtered.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200/60 p-16 text-center shadow-sm">
           <FiUsers className="mx-auto text-slate-300 mb-3" size={36} />
-          <h3 className="font-semibold text-slate-600">No Enrollments Found</h3>
+          <h3 className="font-medium text-slate-600 text-base">No Enrollments Found</h3>
           <p className="text-sm text-slate-400 mt-1">Active enrollments will appear here after orders are approved.</p>
         </div>
       ) : (
@@ -183,12 +178,12 @@ export default function EnrollmentsPage() {
             <table className="w-full">
               <thead>
                 <tr className="bg-slate-50/80 border-b border-slate-100">
-                  <th className="text-left px-4 py-3 text-[11px] font-medium text-slate-400 uppercase tracking-wider">Student</th>
-                  <th className="text-left px-4 py-3 text-[11px] font-medium text-slate-400 uppercase tracking-wider">Course</th>
-                  <th className="text-left px-4 py-3 text-[11px] font-medium text-slate-400 uppercase tracking-wider">Enrolled</th>
-                  <th className="text-center px-4 py-3 text-[11px] font-medium text-slate-400 uppercase tracking-wider">Progress</th>
-                  <th className="text-center px-4 py-3 text-[11px] font-medium text-slate-400 uppercase tracking-wider">Status</th>
-                  <th className="text-left px-4 py-3 text-[11px] font-medium text-slate-400 uppercase tracking-wider">Batch</th>
+                  <th className="text-left px-5 py-3 text-sm font-medium text-slate-500">Student</th>
+                  <th className="text-left px-5 py-3 text-sm font-medium text-slate-500">Course</th>
+                  <th className="text-left px-5 py-3 text-sm font-medium text-slate-500">Enrolled</th>
+                  <th className="text-center px-5 py-3 text-sm font-medium text-slate-500">Progress</th>
+                  <th className="text-center px-5 py-3 text-sm font-medium text-slate-500">Status</th>
+                  <th className="text-left px-5 py-3 text-sm font-medium text-slate-500">Batch</th>
                 </tr>
               </thead>
               <tbody>
@@ -202,68 +197,67 @@ export default function EnrollmentsPage() {
                   const studentStatus = enrollment.studentStatus || 'active';
 
                   return (
-                    <tr key={enrollment._id} className="border-b border-slate-50 hover:bg-slate-50/40 transition">
+                    <tr key={enrollment._id} className="border-b border-slate-100 hover:bg-slate-50/40 transition">
                       {/* Student */}
-                      <td className="px-4 py-3">
-                        <Link href={`/dashboard/admin/user/${student._id || ''}`} className="flex items-center gap-2 group">
-                          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-white text-[11px] font-semibold flex-shrink-0">
+                      <td className="px-5 py-3.5">
+                        <Link href={`/dashboard/admin/user/${student._id || ''}`} className="flex items-center gap-2.5 group">
+                          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-white text-sm font-medium flex-shrink-0">
                             {studentName.charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-[13px] text-slate-700 group-hover:text-teal-600 transition truncate max-w-[150px]">
+                            <p className="text-sm text-slate-700 group-hover:text-teal-600 transition truncate max-w-[150px]">
                               {studentName}
                             </p>
-                            <p className="text-[11px] text-slate-400 truncate max-w-[150px]">{student.email}</p>
+                            <p className="text-xs text-slate-400 truncate max-w-[150px]">{student.email}</p>
                           </div>
                         </Link>
                       </td>
 
                       {/* Course */}
-                      <td className="px-4 py-3">
-                        <p className="text-[13px] text-slate-700 truncate max-w-[180px]">{course.title || 'Course'}</p>
-                        {course.type && <span className="text-[10px] text-slate-400 uppercase">{course.type}</span>}
+                      <td className="px-5 py-3.5">
+                        <p className="text-sm text-slate-700 truncate max-w-[180px]">{course.title || 'Course'}</p>
                       </td>
 
                       {/* Enrolled */}
-                      <td className="px-4 py-3">
-                        <span className="text-[13px] text-slate-500">
+                      <td className="px-5 py-3.5">
+                        <span className="text-sm text-slate-500">
                           {new Date(enrollment.enrolledAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </span>
                       </td>
 
                       {/* Progress */}
-                      <td className="px-4 py-3 text-center">
-                        <div className="flex items-center justify-center gap-1.5">
+                      <td className="px-5 py-3.5 text-center">
+                        <div className="flex items-center justify-center gap-2">
                           <div className="w-14 h-1.5 rounded-full bg-slate-100 overflow-hidden">
                             <div className="h-full rounded-full bg-teal-500 transition-all" style={{ width: `${enrollment.completionPercent || 0}%` }} />
                           </div>
-                          <span className="text-[12px] text-slate-500">{enrollment.completionPercent || 0}%</span>
+                          <span className="text-sm text-slate-500">{enrollment.completionPercent || 0}%</span>
                         </div>
                       </td>
 
                       {/* Student Status */}
-                      <td className="px-4 py-3 text-center">
+                      <td className="px-5 py-3.5 text-center">
                         <div className="relative inline-block">
                           <select
                             value={studentStatus}
                             onChange={(e) => handleStatusUpdate(enrollment._id, e.target.value)}
-                            className={`appearance-none px-2.5 py-1 pr-6 rounded-md text-[11px] font-medium border cursor-pointer outline-none ${getStudentStatusColor(studentStatus)}`}
+                            className={`appearance-none px-3 py-1.5 pr-7 rounded-md text-xs font-medium border cursor-pointer outline-none ${getStudentStatusColor(studentStatus)}`}
                           >
                             <option value="active">Active</option>
                             <option value="completed">Completed</option>
                             <option value="dropout">Dropout</option>
                             <option value="inactive">Inactive</option>
                           </select>
-                          <FiChevronDown size={9} className="absolute right-1.5 top-[7px] pointer-events-none opacity-40" />
+                          <FiChevronDown size={10} className="absolute right-2 top-2 pointer-events-none opacity-40" />
                         </div>
                       </td>
 
                       {/* Batch */}
-                      <td className="px-4 py-3">
+                      <td className="px-5 py-3.5">
                         {currentBatchId ? (
-                          <div className="flex items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-600 text-[11px] font-medium border border-emerald-200">
-                              <FiCheck size={10} />
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-600 text-sm border border-emerald-200">
+                              <FiCheck size={12} />
                               {batch?.name || batch?.id || 'Assigned'}
                             </span>
                             <div className="relative">
@@ -271,7 +265,7 @@ export default function EnrollmentsPage() {
                                 value={currentBatchId}
                                 onChange={(e) => handleBatchAssign(enrollment._id, e.target.value)}
                                 disabled={assigning === enrollment._id}
-                                className="appearance-none w-6 h-6 rounded cursor-pointer text-slate-400 hover:text-teal-500 hover:bg-teal-50 transition text-center outline-none disabled:opacity-50 border-0 bg-transparent"
+                                className="appearance-none w-7 h-7 rounded cursor-pointer text-slate-400 hover:text-teal-500 hover:bg-teal-50 transition outline-none disabled:opacity-50 border-0 bg-transparent"
                                 title="Change batch"
                               >
                                 <option value="">Remove</option>
@@ -281,7 +275,7 @@ export default function EnrollmentsPage() {
                                   </option>
                                 ))}
                               </select>
-                              <FiChevronDown size={10} className="absolute right-0 top-2 pointer-events-none text-slate-300" />
+                              <FiChevronDown size={11} className="absolute right-0 top-2 pointer-events-none text-slate-300" />
                             </div>
                           </div>
                         ) : (
@@ -290,7 +284,7 @@ export default function EnrollmentsPage() {
                               value=""
                               onChange={(e) => handleBatchAssign(enrollment._id, e.target.value)}
                               disabled={assigning === enrollment._id}
-                              className="appearance-none w-full px-2.5 py-1.5 pr-7 rounded-md border border-slate-200 bg-slate-50 text-[12px] text-slate-500 outline-none cursor-pointer hover:border-teal-300 focus:border-teal-400 focus:ring-1 focus:ring-teal-400/20 transition disabled:opacity-50"
+                              className="appearance-none w-full px-3 py-2 pr-7 rounded-md border border-slate-200 bg-slate-50 text-sm text-slate-500 outline-none cursor-pointer hover:border-teal-300 focus:border-teal-400 transition disabled:opacity-50"
                             >
                               <option value="">Select batch...</option>
                               {availableBatches.map(b => (
@@ -299,8 +293,8 @@ export default function EnrollmentsPage() {
                                 </option>
                               ))}
                             </select>
-                            <FiChevronDown size={10} className="absolute right-2 top-[9px] text-slate-300 pointer-events-none" />
-                            {assigning === enrollment._id && <FiLoader size={10} className="absolute right-6 top-[9px] text-teal-500 animate-spin" />}
+                            <FiChevronDown size={11} className="absolute right-2 top-2.5 text-slate-300 pointer-events-none" />
+                            {assigning === enrollment._id && <FiLoader size={12} className="absolute right-7 top-2.5 text-teal-500 animate-spin" />}
                           </div>
                         )}
                       </td>
@@ -315,4 +309,3 @@ export default function EnrollmentsPage() {
     </div>
   );
 }
-

@@ -87,11 +87,8 @@ export default function OrdersPage() {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       const data = await res.json();
-      if (data.success) {
-        loadOrders();
-      } else {
-        alert(data.message || 'Error');
-      }
+      if (data.success) loadOrders();
+      else alert(data.message || 'Error');
     } catch (err) {
       alert('Error updating status');
     } finally {
@@ -99,34 +96,25 @@ export default function OrdersPage() {
     }
   };
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'active': return 'bg-emerald-50 text-emerald-600 border-emerald-300';
-      case 'pending': return 'bg-amber-50 text-amber-600 border-amber-300';
-      case 'cancelled': return 'bg-red-50 text-red-500 border-red-300';
-      case 'completed': return 'bg-blue-50 text-blue-600 border-blue-300';
-      default: return 'bg-slate-100 text-slate-500 border-slate-300';
-    }
-  };
+  const getStatusColor = (s) => ({
+    active: 'bg-emerald-50 text-emerald-600 border-emerald-300',
+    pending: 'bg-amber-50 text-amber-600 border-amber-300',
+    cancelled: 'bg-red-50 text-red-500 border-red-300',
+    completed: 'bg-blue-50 text-blue-600 border-blue-300',
+  }[s] || 'bg-slate-100 text-slate-500 border-slate-300');
 
-  const getPaymentColor = (status) => {
-    switch (status) {
-      case 'paid': return 'bg-emerald-50 text-emerald-600 border-emerald-300';
-      case 'pending': return 'bg-amber-50 text-amber-600 border-amber-300';
-      case 'failed': return 'bg-red-50 text-red-500 border-red-300';
-      default: return 'bg-slate-100 text-slate-500 border-slate-300';
-    }
-  };
+  const getPaymentColor = (s) => ({
+    paid: 'bg-emerald-50 text-emerald-600 border-emerald-300',
+    pending: 'bg-amber-50 text-amber-600 border-amber-300',
+    failed: 'bg-red-50 text-red-500 border-red-300',
+  }[s] || 'bg-slate-100 text-slate-500 border-slate-300');
 
-  const getInstStatusColor = (status) => {
-    switch (status) {
-      case 'paid': return 'bg-emerald-50 text-emerald-600 border-emerald-200';
-      case 'due': return 'bg-amber-50 text-amber-600 border-amber-200';
-      case 'overdue': return 'bg-red-50 text-red-500 border-red-200';
-      case 'upcoming': return 'bg-blue-50 text-blue-500 border-blue-200';
-      default: return 'bg-slate-50 text-slate-500 border-slate-200';
-    }
-  };
+  const getInstColor = (s) => ({
+    paid: 'bg-emerald-50 text-emerald-600 border-emerald-200',
+    due: 'bg-amber-50 text-amber-600 border-amber-200',
+    overdue: 'bg-red-50 text-red-500 border-red-200',
+    upcoming: 'bg-blue-50 text-blue-500 border-blue-200',
+  }[s] || 'bg-slate-50 text-slate-500 border-slate-200');
 
   const pendingOrders = orders.filter(o => o.status === 'pending');
   const totalRevenue = orders.filter(o => o.payment?.status === 'paid').reduce((s, o) => s + (o.payment?.amount || 0), 0);
@@ -154,10 +142,10 @@ export default function OrdersPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="poppins space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Orders</h1>
-        <p className="text-sm text-slate-500 mt-0.5">All course purchase orders & payment tracking</p>
+        <h1 className="text-2xl font-bold text-slate-900 outfit">Orders</h1>
+        <p className="text-sm text-slate-500 mt-1">All course purchase orders & payment tracking</p>
       </div>
 
       {/* Stats */}
@@ -174,8 +162,8 @@ export default function OrdersPage() {
                 <s.icon size={18} className={s.color} />
               </div>
               <div>
-                <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
-                <p className="text-xs text-slate-500">{s.label}</p>
+                <p className={`text-xl font-semibold ${s.color}`}>{s.value}</p>
+                <p className="text-sm text-slate-400">{s.label}</p>
               </div>
             </div>
           </div>
@@ -193,7 +181,7 @@ export default function OrdersPage() {
         <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
           {['all', 'pending', 'active', 'installment', 'cancelled'].map(s => (
             <button key={s} onClick={() => setFilterStatus(s)}
-              className={`px-3 py-2 rounded-lg text-xs font-semibold capitalize transition ${filterStatus === s ? 'bg-white text-teal-600 shadow-sm' : 'text-slate-500'}`}>
+              className={`px-3 py-2 rounded-lg text-sm capitalize transition ${filterStatus === s ? 'bg-white text-teal-600 shadow-sm font-medium' : 'text-slate-500'}`}>
               {s === 'installment' ? '📋 Installment' : s}
             </button>
           ))}
@@ -205,22 +193,22 @@ export default function OrdersPage() {
         {filtered.length === 0 ? (
           <div className="p-16 text-center">
             <FiShoppingCart className="mx-auto text-slate-300 mb-3" size={36} />
-            <h3 className="font-bold text-slate-700">No Orders Found</h3>
+            <h3 className="font-medium text-slate-600 text-base">No Orders Found</h3>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="bg-slate-50/80 border-b border-slate-100">
-                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500">Student</th>
-                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500">Course</th>
-                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500">Amount</th>
-                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500">TXN ID / Method</th>
-                  <th className="text-center px-5 py-3.5 text-xs font-semibold text-slate-500">Payment</th>
-                  <th className="text-center px-5 py-3.5 text-xs font-semibold text-slate-500">Status</th>
-                  <th className="text-center px-5 py-3.5 text-xs font-semibold text-slate-500">Installment</th>
-                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500">Date & Time</th>
-                  <th className="text-right px-5 py-3.5 text-xs font-semibold text-slate-500">Actions</th>
+                  <th className="text-left px-5 py-3 text-sm font-medium text-slate-500">Student</th>
+                  <th className="text-left px-5 py-3 text-sm font-medium text-slate-500">Course</th>
+                  <th className="text-left px-5 py-3 text-sm font-medium text-slate-500">Amount</th>
+                  <th className="text-left px-5 py-3 text-sm font-medium text-slate-500">TXN ID / Method</th>
+                  <th className="text-center px-5 py-3 text-sm font-medium text-slate-500">Payment</th>
+                  <th className="text-center px-5 py-3 text-sm font-medium text-slate-500">Status</th>
+                  <th className="text-center px-5 py-3 text-sm font-medium text-slate-500">Installment</th>
+                  <th className="text-left px-5 py-3 text-sm font-medium text-slate-500">Date & Time</th>
+                  <th className="text-right px-5 py-3 text-sm font-medium text-slate-500">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -240,37 +228,36 @@ export default function OrdersPage() {
                   return (
                     <React.Fragment key={order._id}>
                       <tr className="border-b border-slate-100 hover:bg-slate-50/50 transition">
-                        {/* Student — Clickable */}
-                        <td className="px-5 py-4">
+                        {/* Student */}
+                        <td className="px-5 py-3.5">
                           <Link href={`/dashboard/admin/user/${student._id || ''}`} className="flex items-center gap-2.5 group">
-                            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-white text-sm font-medium flex-shrink-0">
                               {studentName.charAt(0).toUpperCase()}
                             </div>
                             <div className="min-w-0">
-                              <p className="text-sm font-medium text-slate-800 group-hover:text-teal-600 transition truncate max-w-[130px]">
+                              <p className="text-sm text-slate-700 group-hover:text-teal-600 transition truncate max-w-[140px]">
                                 {studentName}
                               </p>
-                              <p className="text-xs text-slate-400 truncate max-w-[130px]">{student.email}</p>
+                              <p className="text-xs text-slate-400 truncate max-w-[140px]">{student.email}</p>
                             </div>
                           </Link>
                         </td>
 
                         {/* Course */}
-                        <td className="px-5 py-4">
+                        <td className="px-5 py-3.5">
                           <p className="text-sm text-slate-700 truncate max-w-[160px]">{course.title || 'Course'}</p>
-                          {course.type && <span className="text-[10px] font-semibold uppercase text-slate-400">{course.type}</span>}
                         </td>
 
                         {/* Amount */}
-                        <td className="px-5 py-4">
-                          <span className="text-sm font-semibold text-slate-800">৳{(payment.amount || 0).toLocaleString()}</span>
+                        <td className="px-5 py-3.5">
+                          <span className="text-sm font-medium text-slate-700">৳{(payment.amount || 0).toLocaleString()}</span>
                         </td>
 
                         {/* TXN */}
-                        <td className="px-5 py-4">
+                        <td className="px-5 py-3.5">
                           {payment.transactionId ? (
                             <div>
-                              <p className="font-mono text-xs text-slate-700">{payment.transactionId}</p>
+                              <p className="font-mono text-sm text-slate-600">{payment.transactionId}</p>
                               <p className="text-xs text-slate-400 capitalize">{payment.method}</p>
                             </div>
                           ) : (
@@ -278,73 +265,67 @@ export default function OrdersPage() {
                           )}
                         </td>
 
-                        {/* Payment Status — Editable Dropdown */}
-                        <td className="px-5 py-4 text-center">
-                          <span className={`inline-block px-2.5 py-1 rounded-lg text-xs font-semibold border ${getPaymentColor(payment.status)}`}>
+                        {/* Payment Status */}
+                        <td className="px-5 py-3.5 text-center">
+                          <span className={`inline-block px-2.5 py-1 rounded-md text-xs font-medium border ${getPaymentColor(payment.status)}`}>
                             {payment.status || '—'}
                           </span>
                         </td>
 
                         {/* Order Status — Editable */}
-                        <td className="px-5 py-4 text-center">
+                        <td className="px-5 py-3.5 text-center">
                           <div className="relative inline-block">
                             <select
                               value={order.status}
                               onChange={(e) => handleStatusChange(order._id, e.target.value)}
                               disabled={processing === order._id}
-                              className={`appearance-none px-3 py-1.5 pr-7 rounded-lg text-xs font-semibold border cursor-pointer outline-none disabled:opacity-50 ${getStatusColor(order.status)}`}
+                              className={`appearance-none px-3 py-1.5 pr-7 rounded-md text-xs font-medium border cursor-pointer outline-none disabled:opacity-50 ${getStatusColor(order.status)}`}
                             >
                               <option value="pending">Pending</option>
                               <option value="active">Approved</option>
                               <option value="cancelled">Cancelled</option>
                               <option value="completed">Completed</option>
                             </select>
-                            <FiChevronDown size={10} className="absolute right-2 top-2 pointer-events-none text-current opacity-50" />
+                            <FiChevronDown size={10} className="absolute right-2 top-2.5 pointer-events-none opacity-40" />
                           </div>
                         </td>
 
                         {/* Installment */}
-                        <td className="px-5 py-4 text-center">
+                        <td className="px-5 py-3.5 text-center">
                           {totalInst > 0 ? (
                             <button onClick={() => setExpandedOrder(isExpanded ? null : order._id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-600 text-xs font-semibold hover:bg-blue-100 transition border border-blue-200">
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-blue-50 text-blue-600 text-xs font-medium hover:bg-blue-100 transition border border-blue-200">
                               {paidInst}/{totalInst} paid
                               {overdue > 0 && <span className="text-red-500 ml-1">({overdue} overdue)</span>}
                               <FiChevronDown size={11} className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                             </button>
                           ) : (
-                            <span className="text-xs text-slate-300">—</span>
+                            <span className="text-sm text-slate-300">—</span>
                           )}
                         </td>
 
                         {/* Date + Time */}
-                        <td className="px-5 py-4">
-                          <div>
-                            <p className="text-xs text-slate-600">{orderDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
-                            <p className="text-xs text-slate-400">{orderDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
-                          </div>
+                        <td className="px-5 py-3.5">
+                          <p className="text-sm text-slate-600">{orderDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                          <p className="text-xs text-slate-400">{orderDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}</p>
                         </td>
 
                         {/* Actions */}
-                        <td className="px-5 py-4 text-right">
+                        <td className="px-5 py-3.5 text-right">
                           {order.status === 'pending' && (
                             <div className="flex items-center gap-1.5 justify-end">
                               <button onClick={() => handleApprove(order._id)} disabled={processing === order._id}
-                                className="px-4 py-2 bg-emerald-500 text-white text-xs font-semibold rounded-lg hover:bg-emerald-600 disabled:opacity-50 transition">
+                                className="px-4 py-2 bg-emerald-500 text-white text-sm rounded-lg hover:bg-emerald-600 disabled:opacity-50 transition">
                                 ✓ Approve
                               </button>
                               <button onClick={() => handleStatusChange(order._id, 'cancelled')} disabled={processing === order._id}
                                 className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition">
-                                <FiX size={15} />
+                                <FiX size={16} />
                               </button>
                             </div>
                           )}
-                          {order.status === 'active' && (
-                            <span className="text-xs text-emerald-500 font-semibold">✓ Approved</span>
-                          )}
-                          {order.status === 'cancelled' && (
-                            <span className="text-xs text-red-400 font-semibold">Cancelled</span>
-                          )}
+                          {order.status === 'active' && <span className="text-sm text-emerald-500">✓ Approved</span>}
+                          {order.status === 'cancelled' && <span className="text-sm text-red-400">Cancelled</span>}
                         </td>
                       </tr>
 
@@ -353,24 +334,24 @@ export default function OrdersPage() {
                         <tr>
                           <td colSpan={9} className="bg-slate-50/70 px-5 py-4 border-b border-slate-100">
                             <div className="ml-12">
-                              <p className="text-xs font-semibold text-slate-500 mb-2.5">Installment Plan</p>
+                              <p className="text-sm font-medium text-slate-500 mb-3">Installment Plan</p>
                               <div className="space-y-2">
                                 {inst.map((item, idx) => (
-                                  <div key={item._id} className={`flex items-center gap-4 p-3 rounded-xl border ${getInstStatusColor(item.status)}`}>
-                                    <span className="text-xs font-semibold w-6 text-center">#{item.installmentNumber || idx + 1}</span>
-                                    <span className="text-sm font-semibold flex-1">৳{item.amount?.toLocaleString()}</span>
-                                    <span className="text-xs flex items-center gap-1">
-                                      <FiCalendar size={11} />
+                                  <div key={item._id} className={`flex items-center gap-4 p-3 rounded-xl border ${getInstColor(item.status)}`}>
+                                    <span className="text-sm font-medium w-6 text-center">#{item.installmentNumber || idx + 1}</span>
+                                    <span className="text-sm font-medium flex-1">৳{item.amount?.toLocaleString()}</span>
+                                    <span className="text-sm flex items-center gap-1">
+                                      <FiCalendar size={13} />
                                       Due: {new Date(item.dueDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                                     </span>
                                     {item.paidDate && (
-                                      <span className="text-xs flex items-center gap-1">
-                                        <FiCheck size={11} />
+                                      <span className="text-sm flex items-center gap-1">
+                                        <FiCheck size={13} />
                                         Paid: {new Date(item.paidDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} {new Date(item.paidDate).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}
                                       </span>
                                     )}
-                                    {item.transactionId && <span className="font-mono text-[10px] text-slate-500">TXN: {item.transactionId}</span>}
-                                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase border ${getInstStatusColor(item.status)}`}>
+                                    {item.transactionId && <span className="font-mono text-xs text-slate-500">TXN: {item.transactionId}</span>}
+                                    <span className={`px-2 py-0.5 rounded text-xs font-medium uppercase border ${getInstColor(item.status)}`}>
                                       {item.status}
                                     </span>
                                   </div>
@@ -378,7 +359,7 @@ export default function OrdersPage() {
                               </div>
                               {nextDue && (
                                 <div className="mt-3 p-3 bg-amber-50 rounded-xl border border-amber-200 text-sm text-amber-700">
-                                  <FiAlertCircle className="inline mr-1" size={13} />
+                                  <FiAlertCircle className="inline mr-1" size={14} />
                                   Next payment: <strong>৳{nextDue.amount?.toLocaleString()}</strong> due on{' '}
                                   <strong>{new Date(nextDue.dueDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</strong>
                                 </div>
