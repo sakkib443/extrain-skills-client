@@ -9,7 +9,7 @@ import {
   FiBookOpen, FiAward, FiShield, FiLoader, FiCopy, FiUpload
 } from "react-icons/fi";
 import { FaWhatsapp, FaStar } from "react-icons/fa";
-import { LuBookOpen, LuUsers, LuClock, LuCheckCircle } from "react-icons/lu";
+import { LuBookOpen, LuUsers, LuClock } from "react-icons/lu";
 
 const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000") + "/api";
 
