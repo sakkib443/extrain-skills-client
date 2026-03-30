@@ -92,9 +92,11 @@ const ProtectedRoute = ({ children, role, allowedRoles = [] }) => {
       if (normalizedRequiredRoles.length > 0 && !normalizedRequiredRoles.includes(normalizedUserRole)) {
         // Wrong role → redirect to their dashboard
         switch (userRole) {
+          case "trainingManager":
+            router.replace("/dashboard/training-manager");
+            break;
           case "superAdmin":
           case "admin":
-          case "trainingManager":
             router.replace("/dashboard/admin");
             break;
           case "mentor":
