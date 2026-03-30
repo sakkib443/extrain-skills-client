@@ -22,15 +22,18 @@ export default function BatchMaterialDetailPage({ params }) {
   const [showModal, setShowModal] = useState(false);
   const [editingClass, setEditingClass] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [materialModal, setMaterialModal] = useState(null);
-  const [materialForm, setMaterialForm] = useState({ title: '', fileUrl: '', fileType: 'pdf' });
   const [expandedClass, setExpandedClass] = useState(null);
+  const [error, setError] = useState('');
 
-  const [form, setForm] = useState({
+  // Full form state with all fields
+  const defaultForm = {
     title: '', topic: '', date: '', startTime: '20:00', endTime: '22:00',
     type: 'live', meetingLink: '', meetingPlatform: 'zoom',
-    venue: '', notes: '',
-  });
+    venue: '', notes: '', recordingUrl: '',
+    materials: [], // [{title, fileUrl, fileType}]
+  };
+  const [form, setForm] = useState(defaultForm);
+  const [newMaterial, setNewMaterial] = useState({ title: '', fileUrl: '', fileType: 'pdf' });
 
   useEffect(() => { fetchData(); }, [batchId]);
 
@@ -51,47 +54,100 @@ export default function BatchMaterialDetailPage({ params }) {
   const openCreate = () => {
     const nextNum = classes.length + 1;
     setForm({
+      ...defaultForm,
       title: `Class ${String(nextNum).padStart(2, '0')}`,
-      topic: '', date: '', startTime: batch?.classTime?.split(' - ')[0]?.trim() || '20:00',
-      endTime: batch?.classTime?.split(' - ')[1]?.trim() || '22:00',
-      type: 'live', meetingLink: '', meetingPlatform: 'zoom', venue: '', notes: '',
+      startTime: batch?.classTime?.split(' - ')[0]?.replace(/\s?(AM|PM)/i, '')?.trim() || '20:00',
+      endTime: batch?.classTime?.split(' - ')[1]?.replace(/\s?(AM|PM)/i, '')?.trim() || '22:00',
     });
     setEditingClass(null);
+    setError('');
     setShowModal(true);
   };
 
   const openEdit = (cls) => {
     setForm({
-      title: cls.title, topic: cls.topic,
+      title: cls.title || '', topic: cls.topic || '',
       date: cls.date ? new Date(cls.date).toISOString().split('T')[0] : '',
-      startTime: cls.startTime, endTime: cls.endTime,
-      type: cls.type, meetingLink: cls.meetingLink || '',
+      startTime: cls.startTime || '20:00', endTime: cls.endTime || '22:00',
+      type: cls.type || 'live', meetingLink: cls.meetingLink || '',
       meetingPlatform: cls.meetingPlatform || 'zoom',
       venue: cls.venue || '', notes: cls.notes || '',
+      recordingUrl: cls.recordingUrl || '',
+      materials: cls.materials || [],
     });
     setEditingClass(cls);
+    setError('');
     setShowModal(true);
   };
 
+  // Add material to form (inline)
+  const addMaterialToForm = () => {
+    if (!newMaterial.title || !newMaterial.fileUrl) return;
+    setForm({ ...form, materials: [...form.materials, { ...newMaterial }] });
+    setNewMaterial({ title: '', fileUrl: '', fileType: 'pdf' });
+  };
+
+  const removeMaterialFromForm = (idx) => {
+    const arr = [...form.materials];
+    arr.splice(idx, 1);
+    setForm({ ...form, materials: arr });
+  };
+
   const handleSave = async () => {
-    if (!form.title || !form.topic || !form.date) return;
+    if (!form.title || !form.topic || !form.date) {
+      setError('Title, Topic এবং Date আবশ্যক');
+      return;
+    }
     setSaving(true);
+    setError('');
     try {
       const headers = getHeaders();
       const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+      // Build body — courseId from batch
+      const courseId = batch?.courseId?._id || batch?.courseId || '';
       const body = {
-        ...form, batchId, mentorId: user._id,
-        courseId: batch?.courseId?._id || batch?.courseId || '',
+        title: form.title,
+        topic: form.topic,
+        date: form.date,
+        startTime: form.startTime,
+        endTime: form.endTime,
+        type: form.type,
+        meetingLink: form.meetingLink || undefined,
+        meetingPlatform: form.meetingPlatform || 'zoom',
+        venue: form.venue || undefined,
+        notes: form.notes || undefined,
+        recordingUrl: form.recordingUrl || undefined,
+        materials: form.materials,
+        batchId: batchId,
+        courseId: courseId,
+        mentorId: user._id,
       };
 
+      let res;
       if (editingClass) {
-        await fetch(`${API}/classes/${editingClass._id}`, { method: 'PATCH', headers, body: JSON.stringify(body) });
+        res = await fetch(`${API}/classes/${editingClass._id}`, {
+          method: 'PATCH', headers, body: JSON.stringify(body),
+        });
       } else {
-        await fetch(`${API}/classes`, { method: 'POST', headers, body: JSON.stringify(body) });
+        res = await fetch(`${API}/classes`, {
+          method: 'POST', headers, body: JSON.stringify(body),
+        });
       }
+
+      const data = await res.json();
+      if (!data.success) {
+        setError(data.message || 'Failed to save');
+        setSaving(false);
+        return;
+      }
+
       setShowModal(false);
       fetchData();
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error(err);
+      setError('Network error');
+    }
     finally { setSaving(false); }
   };
 
@@ -101,13 +157,17 @@ export default function BatchMaterialDetailPage({ params }) {
     fetchData();
   };
 
-  const handleAddMaterial = async () => {
-    if (!materialForm.title || !materialForm.fileUrl) return;
-    await fetch(`${API}/classes/${materialModal}/material`, {
-      method: 'POST', headers: getHeaders(), body: JSON.stringify(materialForm),
+  // Quick actions on existing classes (outside modal)
+  const handleQuickAddMaterial = async (classId) => {
+    const title = prompt('Material Title:');
+    if (!title) return;
+    const fileUrl = prompt('File/Link URL:');
+    if (!fileUrl) return;
+    const fileType = prompt('Type (pdf/ppt/doc/zip/link/video):', 'pdf') || 'pdf';
+    await fetch(`${API}/classes/${classId}/material`, {
+      method: 'POST', headers: getHeaders(),
+      body: JSON.stringify({ title, fileUrl, fileType }),
     });
-    setMaterialModal(null);
-    setMaterialForm({ title: '', fileUrl: '', fileType: 'pdf' });
     fetchData();
   };
 
@@ -117,29 +177,20 @@ export default function BatchMaterialDetailPage({ params }) {
     fetchData();
   };
 
-  const handleUploadRecording = async (classId) => {
-    const url = prompt('Enter recording/video URL:');
-    if (!url) return;
-    await fetch(`${API}/classes/${classId}/recording`, {
-      method: 'PATCH', headers: getHeaders(), body: JSON.stringify({ recordingUrl: url }),
-    });
-    fetchData();
-  };
-
   const handleSendToStudents = async (classId) => {
-    if (!confirm('Send this class material to all enrolled students? They will receive a notification.')) return;
+    if (!confirm('এই ক্লাসের মেটেরিয়াল সব enrolled students-কে পাঠাবেন? তারা নোটিফিকেশন পাবে।')) return;
     try {
       const res = await fetch(`${API}/classes/${classId}/send-to-students`, {
         method: 'PATCH', headers: getHeaders(),
       });
       const data = await res.json();
       if (data.success) {
-        alert('✅ Sent to students successfully!');
+        alert('✅ Students-দের কাছে পাঠানো হয়েছে!');
         fetchData();
       } else {
         alert('❌ ' + (data.message || 'Failed'));
       }
-    } catch (err) { alert('❌ Error sending'); }
+    } catch (err) { alert('❌ Error'); }
   };
 
   if (loading) {
@@ -164,32 +215,28 @@ export default function BatchMaterialDetailPage({ params }) {
           </div>
         </div>
         <button onClick={openCreate}
-          className="flex items-center gap-2 px-4 py-2.5 bg-teal-500 text-white rounded-lg text-sm font-semibold hover:bg-teal-600 transition shadow-sm shadow-teal-500/20">
+          className="flex items-center gap-2 px-5 py-2.5 bg-teal-500 text-white rounded-lg text-sm font-semibold hover:bg-teal-600 transition shadow-sm shadow-teal-500/20">
           <FiPlus size={14} /> Create Class Folder
         </button>
       </div>
 
-      {/* Batch Info Bar */}
+      {/* Batch Info */}
       {batch && (
         <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center gap-6 text-sm text-slate-600">
           <span className="flex items-center gap-1.5"><FiCalendar size={13} className="text-blue-500" />
-            {batch.startDate ? new Date(batch.startDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
-            {' → '}
-            {batch.endDate ? new Date(batch.endDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+            {batch.startDate ? new Date(batch.startDate).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '—'}
+            → {batch.endDate ? new Date(batch.endDate).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '—'}
           </span>
           {batch.classTime && <span className="flex items-center gap-1.5"><FiClock size={13} className="text-amber-500" /> {batch.classTime}</span>}
           {batch.classDays?.length > 0 && (
-            <div className="flex items-center gap-1">
+            <div className="flex gap-1">
               {batch.classDays.map(d => <span key={d} className="text-[9px] font-bold bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded">{d.slice(0,3)}</span>)}
             </div>
           )}
-          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${batch.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>
-            {batch.status}
-          </span>
         </div>
       )}
 
-      {/* Class Folders */}
+      {/* Class Folders List */}
       {classes.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-16 text-center">
           <FiFolder className="mx-auto text-slate-300 mb-4" size={40} />
@@ -231,14 +278,14 @@ export default function BatchMaterialDetailPage({ params }) {
                   <div className="flex items-center gap-3">
                     <div className="text-right hidden sm:block">
                       <p className="text-xs font-medium text-slate-600">
-                        {cls.date ? new Date(cls.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '—'}
+                        {cls.date ? new Date(cls.date).toLocaleDateString('en-GB', { day:'2-digit', month:'short' }) : '—'}
                       </p>
                       <p className="text-[10px] text-slate-400">{cls.startTime} - {cls.endTime}</p>
                     </div>
                     <div className="flex items-center gap-1 text-slate-400">
                       {cls.meetingLink && <FiLink size={12} className="text-blue-500" />}
                       {cls.recordingUrl && <FiVideo size={12} className="text-violet-500" />}
-                      {cls.materials?.length > 0 && <FiFileText size={12} className="text-teal-500" />}
+                      {cls.materials?.length > 0 && <span className="text-[10px] font-bold bg-teal-50 text-teal-600 px-1.5 rounded">{cls.materials.length}</span>}
                     </div>
                     <svg className={`w-4 h-4 text-slate-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -249,10 +296,9 @@ export default function BatchMaterialDetailPage({ params }) {
                 {/* Expanded Content */}
                 {isExpanded && (
                   <div className="border-t border-slate-100 px-5 py-4 space-y-4 bg-slate-50/30">
-                    {/* Class Info */}
                     <div className="flex flex-wrap gap-3 text-xs text-slate-500">
                       <span className="flex items-center gap-1"><FiCalendar size={11} className="text-blue-500" />
-                        {cls.date ? new Date(cls.date).toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }) : '—'}
+                        {cls.date ? new Date(cls.date).toLocaleDateString('en-GB', { weekday:'long', day:'2-digit', month:'long', year:'numeric' }) : '—'}
                       </span>
                       <span className="flex items-center gap-1"><FiClock size={11} className="text-amber-500" /> {cls.startTime} - {cls.endTime}</span>
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
@@ -260,7 +306,6 @@ export default function BatchMaterialDetailPage({ params }) {
                       }`}>{cls.type === 'live' ? '🔴 Live' : cls.type === 'offline' ? '📍 Offline' : '📹 Recorded'}</span>
                     </div>
 
-                    {/* Meeting Link */}
                     {cls.meetingLink && (
                       <a href={cls.meetingLink} target="_blank" rel="noreferrer"
                         className="inline-flex items-center gap-1.5 px-3 py-2 bg-blue-50 text-blue-700 rounded-lg text-xs font-medium hover:bg-blue-100 transition border border-blue-200">
@@ -268,20 +313,15 @@ export default function BatchMaterialDetailPage({ params }) {
                       </a>
                     )}
 
-                    {/* Venue */}
-                    {cls.venue && (
-                      <p className="text-xs text-slate-600 flex items-center gap-1.5"><FiMapPin size={12} className="text-slate-400" /> {cls.venue}</p>
-                    )}
+                    {cls.venue && <p className="text-xs text-slate-600 flex items-center gap-1.5"><FiMapPin size={12} /> {cls.venue}</p>}
 
-                    {/* Recording */}
                     {cls.recordingUrl && (
                       <a href={cls.recordingUrl} target="_blank" rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 bg-violet-50 text-violet-700 rounded-lg text-xs font-medium hover:bg-violet-100 transition border border-violet-200">
+                        className="inline-flex items-center gap-1.5 px-3 py-2 bg-violet-50 text-violet-700 rounded-lg text-xs font-medium hover:bg-violet-100 transition border border-violet-200 ml-2">
                         <FiVideo size={11} /> Class Recording <FiExternalLink size={10} />
                       </a>
                     )}
 
-                    {/* Notes */}
                     {cls.notes && (
                       <div className="bg-white rounded-lg border border-slate-200 p-3">
                         <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Notes / Instructions</p>
@@ -289,11 +329,8 @@ export default function BatchMaterialDetailPage({ params }) {
                       </div>
                     )}
 
-                    {/* Materials */}
                     <div>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">
-                        Materials ({cls.materials?.length || 0})
-                      </p>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Materials ({cls.materials?.length || 0})</p>
                       {cls.materials?.length > 0 ? (
                         <div className="flex flex-wrap gap-2">
                           {cls.materials.map((m, i) => (
@@ -306,26 +343,16 @@ export default function BatchMaterialDetailPage({ params }) {
                             </div>
                           ))}
                         </div>
-                      ) : (
-                        <p className="text-xs text-slate-400 italic">No materials added yet.</p>
-                      )}
+                      ) : <p className="text-xs text-slate-400 italic">No materials added yet.</p>}
                     </div>
 
-                    {/* Actions */}
                     <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-200">
-                      <button onClick={() => openEdit(cls)}
-                        className="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50 transition">
+                      <button onClick={() => openEdit(cls)} className="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50 transition">
                         <FiEdit3 size={12} /> Edit
                       </button>
-                      <button onClick={() => { setMaterialModal(cls._id); setMaterialForm({ title: '', fileUrl: '', fileType: 'pdf' }); }}
-                        className="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-teal-50 hover:text-teal-700 transition">
-                        <FiFileText size={12} /> Add Material
+                      <button onClick={() => handleQuickAddMaterial(cls._id)} className="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-teal-50 hover:text-teal-700 transition">
+                        <FiFileText size={12} /> Quick Add Material
                       </button>
-                      <button onClick={() => handleUploadRecording(cls._id)}
-                        className="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-violet-50 hover:text-violet-700 transition">
-                        <FiUpload size={12} /> {cls.recordingUrl ? 'Update' : 'Add'} Recording
-                      </button>
-
                       {!cls.sentToStudents ? (
                         <button onClick={() => handleSendToStudents(cls._id)}
                           className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-teal-500 to-emerald-600 text-white rounded-lg text-xs font-bold hover:shadow-md transition shadow-sm">
@@ -333,10 +360,9 @@ export default function BatchMaterialDetailPage({ params }) {
                         </button>
                       ) : (
                         <span className="flex items-center gap-1.5 px-3 py-2 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-medium border border-emerald-200">
-                          <FiCheck size={12} /> Sent {cls.sentAt ? `on ${new Date(cls.sentAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}` : ''}
+                          <FiCheck size={12} /> Sent {cls.sentAt ? new Date(cls.sentAt).toLocaleDateString('en-GB', { day:'2-digit', month:'short' }) : ''}
                         </span>
                       )}
-
                       <button onClick={() => handleDelete(cls._id)}
                         className="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-rose-500 hover:bg-rose-50 transition ml-auto">
                         <FiTrash2 size={12} /> Delete
@@ -350,130 +376,176 @@ export default function BatchMaterialDetailPage({ params }) {
         </div>
       )}
 
-      {/* Create/Edit Modal */}
+      {/* ═══════ CREATE / EDIT MODAL — ALL FIELDS ═══════ */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-              <h3 className="text-lg font-bold text-slate-800">{editingClass ? 'Edit Class Folder' : 'Create Class Folder'}</h3>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white z-10 rounded-t-2xl">
+              <h3 className="text-lg font-bold text-slate-800">
+                {editingClass ? '✏️ Edit Class Folder' : '📁 Create Class Folder'}
+              </h3>
               <button onClick={() => setShowModal(false)} className="p-2 hover:bg-slate-100 rounded-lg"><FiX size={18} /></button>
             </div>
-            <div className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase">Class Title *</label>
-                  <input type="text" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })}
-                    placeholder="e.g. Class 01" className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
-                </div>
-                <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase">Date *</label>
-                  <input type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })}
-                    className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
-                </div>
-              </div>
-              <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">Topic / What will be taught *</label>
-                <input type="text" value={form.topic} onChange={e => setForm({ ...form, topic: e.target.value })}
-                  placeholder="e.g. HTML & CSS Basics, Flexbox, Grid..." className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
-              </div>
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase">Start Time</label>
-                  <input type="time" value={form.startTime} onChange={e => setForm({ ...form, startTime: e.target.value })}
-                    className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
-                </div>
-                <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase">End Time</label>
-                  <input type="time" value={form.endTime} onChange={e => setForm({ ...form, endTime: e.target.value })}
-                    className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
-                </div>
-                <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase">Type</label>
-                  <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}
-                    className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400">
-                    <option value="live">Live Online</option>
-                    <option value="offline">Offline</option>
-                    <option value="recorded">Recorded</option>
-                  </select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase">Meeting Link (optional)</label>
-                  <input type="url" value={form.meetingLink} onChange={e => setForm({ ...form, meetingLink: e.target.value })}
-                    placeholder="https://zoom.us/j/..." className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
-                </div>
-                <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase">Platform</label>
-                  <select value={form.meetingPlatform} onChange={e => setForm({ ...form, meetingPlatform: e.target.value })}
-                    className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400">
-                    <option value="zoom">Zoom</option>
-                    <option value="meet">Google Meet</option>
-                    <option value="teams">MS Teams</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">Venue (for offline)</label>
-                <input type="text" value={form.venue} onChange={e => setForm({ ...form, venue: e.target.value })}
-                  placeholder="Room 301, BdCalling HQ" className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
-              </div>
-              <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">Notes / Requirements</label>
-                <textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} rows={3}
-                  placeholder="Prerequisites, tools needed, preparation instructions..." className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400 resize-none" />
-              </div>
-            </div>
-            <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100">
-              <button onClick={() => setShowModal(false)} className="px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
-              <button onClick={handleSave} disabled={saving}
-                className="flex items-center gap-2 px-6 py-2.5 bg-teal-500 text-white rounded-lg text-sm font-bold hover:bg-teal-600 disabled:opacity-50 transition">
-                {saving ? <FiLoader className="animate-spin" size={14} /> : <FiSave size={14} />}
-                {editingClass ? 'Update' : 'Create'} Class Folder
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* Add Material Modal */}
-      {materialModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-              <h3 className="text-lg font-bold text-slate-800">Add Material</h3>
-              <button onClick={() => setMaterialModal(null)} className="p-2 hover:bg-slate-100 rounded-lg"><FiX size={18} /></button>
+            <div className="p-6 space-y-5">
+              {error && (
+                <div className="px-4 py-2.5 bg-rose-50 border border-rose-200 rounded-lg text-sm text-rose-700 font-medium">❌ {error}</div>
+              )}
+
+              {/* Section 1: Basic Info */}
+              <div>
+                <h4 className="text-xs font-bold text-teal-600 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                  <FiFolder size={12} /> Basic Information
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-bold text-slate-500 mb-1 block">Class Title *</label>
+                    <input type="text" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })}
+                      placeholder="e.g. Class 01 - Introduction" className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-400/20" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-500 mb-1 block">Date *</label>
+                    <input type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })}
+                      className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-400/20" />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <label className="text-xs font-bold text-slate-500 mb-1 block">Topics / What will be taught *</label>
+                  <textarea value={form.topic} onChange={e => setForm({ ...form, topic: e.target.value })} rows={2}
+                    placeholder="e.g. HTML Structure, CSS Selectors, Flexbox Layout, Responsive Design..."
+                    className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-400/20 resize-none" />
+                </div>
+              </div>
+
+              {/* Section 2: Schedule */}
+              <div>
+                <h4 className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                  <FiClock size={12} /> Schedule & Type
+                </h4>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-xs font-bold text-slate-500 mb-1 block">Start Time</label>
+                    <input type="time" value={form.startTime} onChange={e => setForm({ ...form, startTime: e.target.value })}
+                      className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-500 mb-1 block">End Time</label>
+                    <input type="time" value={form.endTime} onChange={e => setForm({ ...form, endTime: e.target.value })}
+                      className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-500 mb-1 block">Class Type</label>
+                    <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}
+                      className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400">
+                      <option value="live">🔴 Live Online</option>
+                      <option value="offline">📍 Offline</option>
+                      <option value="recorded">📹 Pre-Recorded</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 3: Meeting & Venue */}
+              <div>
+                <h4 className="text-xs font-bold text-violet-600 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                  <FiLink size={12} /> Meeting Link & Venue (optional)
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-bold text-slate-500 mb-1 block">Meeting / Zoom Link</label>
+                    <input type="url" value={form.meetingLink} onChange={e => setForm({ ...form, meetingLink: e.target.value })}
+                      placeholder="https://zoom.us/j/..." className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-500 mb-1 block">Platform</label>
+                    <select value={form.meetingPlatform} onChange={e => setForm({ ...form, meetingPlatform: e.target.value })}
+                      className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400">
+                      <option value="zoom">Zoom</option>
+                      <option value="meet">Google Meet</option>
+                      <option value="teams">MS Teams</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <label className="text-xs font-bold text-slate-500 mb-1 block">Venue (for offline class)</label>
+                  <input type="text" value={form.venue} onChange={e => setForm({ ...form, venue: e.target.value })}
+                    placeholder="Room 301, BdCalling Academy HQ" className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
+                </div>
+              </div>
+
+              {/* Section 4: Recording */}
+              <div>
+                <h4 className="text-xs font-bold text-red-500 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                  <FiVideo size={12} /> Class Recording (optional)
+                </h4>
+                <input type="url" value={form.recordingUrl} onChange={e => setForm({ ...form, recordingUrl: e.target.value })}
+                  placeholder="https://youtube.com/watch?v=... or drive.google.com link"
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
+              </div>
+
+              {/* Section 5: Materials */}
+              <div>
+                <h4 className="text-xs font-bold text-amber-600 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                  <FiFileText size={12} /> Materials & Documents (optional)
+                </h4>
+
+                {/* Existing materials */}
+                {form.materials.length > 0 && (
+                  <div className="space-y-2 mb-3">
+                    {form.materials.map((m, i) => (
+                      <div key={i} className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-lg border border-slate-200">
+                        <FiFileText size={12} className="text-teal-500" />
+                        <span className="text-xs text-slate-700 font-medium flex-1">{m.title}</span>
+                        <span className="text-[8px] bg-slate-200 text-slate-500 px-1.5 py-0.5 rounded uppercase font-bold">{m.fileType}</span>
+                        <a href={m.fileUrl} target="_blank" rel="noreferrer" className="text-blue-500 hover:text-blue-700"><FiExternalLink size={11} /></a>
+                        <button onClick={() => removeMaterialFromForm(i)} className="text-rose-400 hover:text-rose-600"><FiTrash2 size={11} /></button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Add new material */}
+                <div className="bg-slate-50 rounded-lg border border-dashed border-slate-300 p-4">
+                  <div className="grid grid-cols-3 gap-3">
+                    <input type="text" value={newMaterial.title} onChange={e => setNewMaterial({ ...newMaterial, title: e.target.value })}
+                      placeholder="Title (e.g. Slides)" className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-teal-400 bg-white" />
+                    <input type="url" value={newMaterial.fileUrl} onChange={e => setNewMaterial({ ...newMaterial, fileUrl: e.target.value })}
+                      placeholder="URL (drive, github, etc)" className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-teal-400 bg-white" />
+                    <div className="flex gap-2">
+                      <select value={newMaterial.fileType} onChange={e => setNewMaterial({ ...newMaterial, fileType: e.target.value })}
+                        className="flex-1 px-2 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-teal-400 bg-white">
+                        <option value="pdf">PDF</option><option value="ppt">PPT</option><option value="doc">DOC</option>
+                        <option value="zip">ZIP</option><option value="link">Link</option><option value="video">Video</option>
+                      </select>
+                      <button onClick={addMaterialToForm}
+                        className="px-3 py-2 bg-teal-500 text-white rounded-lg text-xs font-bold hover:bg-teal-600 transition flex-shrink-0">
+                        <FiPlus size={12} />
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-2">Add files/links as materials — Google Drive, GitHub, YouTube, etc.</p>
+                </div>
+              </div>
+
+              {/* Section 6: Notes */}
+              <div>
+                <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                  📝 Notes / Instructions (optional)
+                </h4>
+                <textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} rows={3}
+                  placeholder="Prerequisites, homework, preparation, guidelines, additional instructions..."
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-400/20 resize-none" />
+              </div>
             </div>
-            <div className="p-6 space-y-4">
-              <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">Title *</label>
-                <input type="text" value={materialForm.title} onChange={e => setMaterialForm({ ...materialForm, title: e.target.value })}
-                  placeholder="e.g. Lecture Slides, Assignment, Code Files" className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
-              </div>
-              <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">File URL *</label>
-                <input type="url" value={materialForm.fileUrl} onChange={e => setMaterialForm({ ...materialForm, fileUrl: e.target.value })}
-                  placeholder="https://drive.google.com/..." className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
-              </div>
-              <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">Type</label>
-                <select value={materialForm.fileType} onChange={e => setMaterialForm({ ...materialForm, fileType: e.target.value })}
-                  className="w-full mt-1 px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400">
-                  <option value="pdf">PDF</option>
-                  <option value="ppt">PPT/Slides</option>
-                  <option value="doc">Document</option>
-                  <option value="zip">ZIP</option>
-                  <option value="link">Link</option>
-                  <option value="video">Video</option>
-                </select>
-              </div>
-            </div>
-            <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100">
-              <button onClick={() => setMaterialModal(null)} className="px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
-              <button onClick={handleAddMaterial}
-                className="flex items-center gap-2 px-5 py-2.5 bg-teal-500 text-white rounded-lg text-sm font-bold hover:bg-teal-600 transition">
-                <FiPlus size={14} /> Add Material
+
+            {/* Footer */}
+            <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 sticky bottom-0 bg-white rounded-b-2xl">
+              <button onClick={() => setShowModal(false)} className="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancel</button>
+              <button onClick={handleSave} disabled={saving}
+                className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-white rounded-lg text-sm font-bold hover:shadow-lg disabled:opacity-50 transition shadow-sm">
+                {saving ? <FiLoader className="animate-spin" size={14} /> : <FiSave size={14} />}
+                {editingClass ? 'Update Class Folder' : 'Create Class Folder'}
               </button>
             </div>
           </div>
