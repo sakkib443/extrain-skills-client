@@ -13,7 +13,7 @@ export default function MentorDashboard() {
   const [mentorName, setMentorName] = useState('Mentor');
   const [loading, setLoading] = useState(true);
   const [batches, setBatches] = useState([]);
-  const [enrollments, setEnrollments] = useState([]);
+  const [students, setStudents] = useState([]);
 
   useEffect(() => {
     const user = localStorage.getItem('user');
@@ -30,12 +30,12 @@ export default function MentorDashboard() {
     try {
       const token = localStorage.getItem('token');
       const headers = { Authorization: `Bearer ${token}` };
-      const [batchRes, enrollRes] = await Promise.all([
+      const [batchRes, studentRes] = await Promise.all([
         fetch(`${API}/batches/my-batches`, { headers }).then(r => r.json()),
-        fetch(`${API}/enrollments/all`, { headers }).then(r => r.json()),
+        fetch(`${API}/enrollments/mentor-students`, { headers }).then(r => r.json()),
       ]);
       setBatches(batchRes.data || []);
-      setEnrollments(enrollRes.data || []);
+      setStudents(studentRes.data || []);
     } catch (err) {
       console.error('Error:', err);
     } finally {
@@ -43,20 +43,19 @@ export default function MentorDashboard() {
     }
   };
 
-  // Calculate real stats
+  // Real stats
   const activeBatches = batches.filter(b => b.status === 'active');
   const upcomingBatches = batches.filter(b => b.status === 'upcoming');
-  const batchIds = batches.map(b => b._id);
 
   // Real student count per batch
   const getStudentCount = (batchId) => {
-    return enrollments.filter(e => {
+    return students.filter(e => {
       const eBatch = typeof e.batchId === 'object' ? e.batchId?._id : e.batchId;
       return eBatch === batchId;
     }).length;
   };
 
-  const totalStudents = batchIds.reduce((sum, id) => sum + getStudentCount(id), 0);
+  const totalStudents = students.length;
 
   // Today's classes
   const todayName = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()];
@@ -190,7 +189,7 @@ export default function MentorDashboard() {
         </div>
       </div>
 
-      {/* All Batches Table with Real Data */}
+      {/* Batches Table */}
       {!loading && batches.length > 0 && (
         <div className="bg-white rounded-xl border border-slate-200">
           <div className="p-5 border-b border-slate-100">
@@ -220,7 +219,7 @@ export default function MentorDashboard() {
                       <td className="px-5 py-3 text-slate-600">{b.courseId?.title || b.courseName}</td>
                       <td className="px-5 py-3 text-center">
                         <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
-                          <FiUsers size={12} className="text-teal-500" /> {sc}/{b.maxStudents || 50}
+                          <FiUsers size={12} className="text-teal-500" /> {sc}
                         </span>
                       </td>
                       <td className="px-5 py-3 text-center">

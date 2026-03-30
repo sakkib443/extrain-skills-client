@@ -1,15 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import {
-  FiCalendar, FiUsers, FiClock, FiBook, FiLoader,
-} from 'react-icons/fi';
+import { FiCalendar, FiUsers, FiClock, FiBook, FiLoader } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
 export default function MyBatchesPage() {
   const [batches, setBatches] = useState([]);
-  const [enrollments, setEnrollments] = useState([]);
+  const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
 
@@ -21,12 +19,12 @@ export default function MyBatchesPage() {
     try {
       const token = localStorage.getItem('token');
       const headers = { Authorization: `Bearer ${token}` };
-      const [batchRes, enrollRes] = await Promise.all([
+      const [batchRes, studentRes] = await Promise.all([
         fetch(`${API}/batches/my-batches`, { headers }).then(r => r.json()),
-        fetch(`${API}/enrollments/all`, { headers }).then(r => r.json()),
+        fetch(`${API}/enrollments/mentor-students`, { headers }).then(r => r.json()),
       ]);
       setBatches(batchRes.data || []);
-      setEnrollments(enrollRes.data || []);
+      setStudents(studentRes.data || []);
     } catch (err) {
       console.error('Error:', err);
     } finally {
@@ -35,7 +33,7 @@ export default function MyBatchesPage() {
   };
 
   const getStudentCount = (batchId) => {
-    return enrollments.filter(e => {
+    return students.filter(e => {
       const eBatch = typeof e.batchId === 'object' ? e.batchId?._id : e.batchId;
       return eBatch === batchId;
     }).length;
@@ -50,9 +48,7 @@ export default function MyBatchesPage() {
   };
 
   const statusDot = {
-    active: 'bg-emerald-500',
-    upcoming: 'bg-blue-500',
-    completed: 'bg-slate-400',
+    active: 'bg-emerald-500', upcoming: 'bg-blue-500', completed: 'bg-slate-400',
   };
 
   if (loading) {
@@ -65,7 +61,6 @@ export default function MyBatchesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-slate-800 outfit">My Batches</h1>
         <p className="text-sm text-slate-500 mt-0.5">Your assigned batches and class schedules</p>
@@ -81,7 +76,6 @@ export default function MyBatchesPage() {
         ))}
       </div>
 
-      {/* Batches */}
       {filtered.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-16 text-center">
           <FiBook className="mx-auto text-slate-300 mb-4" size={40} />
@@ -94,7 +88,6 @@ export default function MyBatchesPage() {
             const studentCount = getStudentCount(batch._id);
             return (
               <div key={batch._id} className="bg-white rounded-xl border border-slate-200 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 overflow-hidden group">
-                {/* Card Header */}
                 <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className={`w-2.5 h-2.5 rounded-full ${statusDot[batch.status] || 'bg-slate-400'}`} />
@@ -106,7 +99,6 @@ export default function MyBatchesPage() {
                   <code className="text-[10px] text-slate-400 font-mono">{batch.id}</code>
                 </div>
 
-                {/* Card Body */}
                 <div className="p-5 space-y-3">
                   <div>
                     <h3 className="text-sm font-bold text-slate-800 group-hover:text-teal-600 transition">
@@ -115,7 +107,6 @@ export default function MyBatchesPage() {
                     <p className="text-xs text-slate-500 mt-0.5">{batch.courseId?.title || batch.courseName}</p>
                   </div>
 
-                  {/* Schedule */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 text-xs text-slate-500">
                       <FiCalendar size={12} className="text-blue-500" />
@@ -149,12 +140,13 @@ export default function MyBatchesPage() {
                     <div className="flex items-center gap-1.5 text-xs text-slate-600">
                       <FiUsers size={12} className="text-teal-500" />
                       <span className="font-bold text-teal-700">{studentCount}</span>
-                      <span className="text-slate-400">/ {batch.maxStudents || 50} students</span>
+                      <span className="text-slate-400">students enrolled</span>
                     </div>
-                    {/* Progress bar */}
-                    <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-teal-500 rounded-full transition-all" style={{ width: `${Math.min(100, (studentCount / (batch.maxStudents || 50)) * 100)}%` }} />
-                    </div>
+                    {batch.maxStudents && (
+                      <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-teal-500 rounded-full transition-all" style={{ width: `${Math.min(100, (studentCount / batch.maxStudents) * 100)}%` }} />
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

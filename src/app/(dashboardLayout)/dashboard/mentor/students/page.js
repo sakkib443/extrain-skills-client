@@ -8,7 +8,7 @@ const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api
 export default function MentorStudentsPage() {
   const [loading, setLoading] = useState(true);
   const [batches, setBatches] = useState([]);
-  const [enrollments, setEnrollments] = useState([]);
+  const [students, setStudents] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBatch, setSelectedBatch] = useState('all');
 
@@ -20,12 +20,10 @@ export default function MentorStudentsPage() {
     try {
       const token = localStorage.getItem('token');
       const headers = { Authorization: `Bearer ${token}` };
-      const [batchRes, enrollRes] = await Promise.all([
-        fetch(`${API}/batches/my-batches`, { headers }).then(r => r.json()),
-        fetch(`${API}/enrollments/all`, { headers }).then(r => r.json()),
-      ]);
-      setBatches(batchRes.data || []);
-      setEnrollments(enrollRes.data || []);
+      const res = await fetch(`${API}/enrollments/mentor-students`, { headers });
+      const data = await res.json();
+      setStudents(data.data || []);
+      setBatches(data.batches || []);
     } catch (err) {
       console.error('Error:', err);
     } finally {
@@ -33,22 +31,21 @@ export default function MentorStudentsPage() {
     }
   };
 
-  // Get batch IDs
-  const batchIds = batches.map(b => b._id);
-
-  // Filter students that belong to mentor's batches
-  const myStudents = enrollments.filter(e => {
-    const eBatch = typeof e.batchId === 'object' ? e.batchId?._id : e.batchId;
-    return batchIds.includes(eBatch);
-  });
+  // Get student count per batch
+  const getStudentCount = (batchId) => {
+    return students.filter(e => {
+      const eBatch = typeof e.batchId === 'object' ? e.batchId?._id : e.batchId;
+      return eBatch === batchId;
+    }).length;
+  };
 
   // Apply filters
-  const filteredStudents = myStudents.filter(e => {
+  const filteredStudents = students.filter(e => {
     const student = e.studentId || {};
     const name = `${student.firstName || ''} ${student.lastName || ''} ${student.name || ''}`.toLowerCase();
     const email = (student.email || '').toLowerCase();
     const matchSearch = name.includes(searchQuery.toLowerCase()) || email.includes(searchQuery.toLowerCase());
-    
+
     const eBatchId = typeof e.batchId === 'object' ? e.batchId?._id : e.batchId;
     const matchBatch = selectedBatch === 'all' || eBatchId === selectedBatch;
 
@@ -69,9 +66,9 @@ export default function MentorStudentsPage() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 outfit">My Students</h1>
-          <p className="text-slate-500 text-sm">{myStudents.length} students across {batches.length} batches</p>
+          <p className="text-slate-500 text-sm">{students.length} students across {batches.length} batches</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <div className="relative">
             <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
             <input
@@ -87,14 +84,13 @@ export default function MentorStudentsPage() {
             onChange={(e) => setSelectedBatch(e.target.value)}
             className="px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-teal-400 outline-none bg-white"
           >
-            <option value="all">All Batches ({myStudents.length})</option>
+            <option value="all">All Batches ({students.length})</option>
             {batches.map(b => {
-              const count = enrollments.filter(e => {
-                const eid = typeof e.batchId === 'object' ? e.batchId?._id : e.batchId;
-                return eid === b._id;
-              }).length;
+              const count = getStudentCount(b._id);
               return (
-                <option key={b._id} value={b._id}>{b.id} — {b.courseName} ({count})</option>
+                <option key={b._id} value={b._id}>
+                  {b.id || b.name} — {b.courseName || b.courseId?.title || ''} ({count})
+                </option>
               );
             })}
           </select>
@@ -109,7 +105,7 @@ export default function MentorStudentsPage() {
               <FiUsers className="text-lg text-teal-600" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-slate-800">{myStudents.length}</p>
+              <p className="text-2xl font-bold text-slate-800">{students.length}</p>
               <p className="text-xs text-slate-500">Total Students</p>
             </div>
           </div>
@@ -121,7 +117,7 @@ export default function MentorStudentsPage() {
             </div>
             <div>
               <p className="text-2xl font-bold text-slate-800">{batches.length}</p>
-              <p className="text-xs text-slate-500">Active Batches</p>
+              <p className="text-xs text-slate-500">My Batches</p>
             </div>
           </div>
         </div>
@@ -131,7 +127,7 @@ export default function MentorStudentsPage() {
               <FiCalendar className="text-lg text-amber-600" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-slate-800">{myStudents.filter(e => e.status === 'active').length}</p>
+              <p className="text-2xl font-bold text-slate-800">{students.filter(e => e.status === 'active').length}</p>
               <p className="text-xs text-slate-500">Active Enrollments</p>
             </div>
           </div>
@@ -145,9 +141,9 @@ export default function MentorStudentsPage() {
             <FiUsers className="mx-auto text-slate-300 mb-4" size={40} />
             <h3 className="text-lg font-bold text-slate-700 mb-1">No Students Found</h3>
             <p className="text-sm text-slate-500">
-              {myStudents.length === 0 
-                ? 'No students are enrolled in your batches yet.' 
-                : 'No students match your search.'}
+              {students.length === 0
+                ? 'No students are enrolled in your batches yet.'
+                : 'No students match your search or filter.'}
             </p>
           </div>
         ) : (
@@ -182,7 +178,6 @@ export default function MentorStudentsPage() {
                           </div>
                           <div>
                             <p className="text-sm font-semibold text-slate-800">{studentName}</p>
-                            <p className="text-[11px] text-slate-400">{student.id || ''}</p>
                           </div>
                         </div>
                       </td>
@@ -202,9 +197,12 @@ export default function MentorStudentsPage() {
                       </td>
                       <td className="px-5 py-3">
                         <span className="text-xs font-semibold text-slate-700">{batch?.id || '—'}</span>
+                        {batch?.courseName && (
+                          <p className="text-[10px] text-slate-400">{batch.courseName}</p>
+                        )}
                       </td>
                       <td className="px-5 py-3">
-                        <span className="text-xs text-slate-600">{course?.title || enrollment.courseName || '—'}</span>
+                        <span className="text-xs text-slate-600">{course?.title || '—'}</span>
                       </td>
                       <td className="px-5 py-3 text-center">
                         <span className={`px-2 py-1 text-[10px] font-bold uppercase rounded ${
