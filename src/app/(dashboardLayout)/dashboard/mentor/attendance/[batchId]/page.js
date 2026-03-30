@@ -1,14 +1,23 @@
 'use client';
 
-import React, { useState, useEffect, use } from 'react';
+import React, { useState, useEffect, use, useRef } from 'react';
 import Link from 'next/link';
 import {
   FiArrowLeft, FiLoader, FiCheck, FiX, FiClock, FiSave,
   FiCalendar, FiUsers, FiCheckSquare, FiAlertCircle,
-  FiChevronLeft, FiChevronRight,
+  FiChevronLeft, FiChevronRight, FiBell, FiSend, FiMail,
+  FiGrid, FiList,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
+
+const NOTIFICATION_TEMPLATES = [
+  { id: 'absent_warning', label: '⚠️ Absent Warning', title: 'ক্লাসে অনুপস্থিতি সম্পর্কে নোটিশ', message: 'আপনি গত কয়েকটি ক্লাসে অনুপস্থিত ছিলেন। নিয়মিত ক্লাসে উপস্থিত থাকা আপনার কোর্স সম্পন্ন করার জন্য অত্যন্ত গুরুত্বপূর্ণ। অনুগ্রহ করে পরবর্তী ক্লাস থেকে নিয়মিত উপস্থিত থাকুন।' },
+  { id: 'dropout_risk', label: '🚨 Dropout Risk', title: 'জরুরি: কোর্স থেকে বাদ পড়ার ঝুঁকি', message: 'আপনি পরপর একাধিক ক্লাস মিস করেছেন। এভাবে চলতে থাকলে কোর্স সম্পন্ন করা কঠিন হয়ে যাবে। আপনার কোনো সমস্যা থাকলে মেন্টরের সাথে যোগাযোগ করুন।' },
+  { id: 'reminder', label: '📢 Class Reminder', title: 'ক্লাসের রিমাইন্ডার', message: 'আপনাকে জানানো যাচ্ছে যে আপনার পরবর্তী ক্লাস শীঘ্রই অনুষ্ঠিত হবে। অনুগ্রহ করে সময়মত উপস্থিত হন।' },
+  { id: 'appreciation', label: '🌟 Appreciation', title: 'চমৎকার উপস্থিতি!', message: 'আপনার নিয়মিত উপস্থিতির জন্য ধন্যবাদ। আপনার এই ধারাবাহিকতা বজায় রাখুন।' },
+  { id: 'custom', label: '✏️ Custom', title: '', message: '' },
+];
 
 export default function AttendanceSheetPage({ params }) {
   const { batchId } = use(params);
@@ -21,11 +30,20 @@ export default function AttendanceSheetPage({ params }) {
   const [records, setRecords] = useState([]);
   const [existingAttendance, setExistingAttendance] = useState(null);
   const [history, setHistory] = useState([]);
-  const [showHistory, setShowHistory] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'take'
+
+  // Notification
+  const [notifyModal, setNotifyModal] = useState(null);
+  const [selectedTemplate, setSelectedTemplate] = useState('absent_warning');
+  const [customTitle, setCustomTitle] = useState('');
+  const [customMessage, setCustomMessage] = useState('');
+  const [sending, setSending] = useState(false);
+
+  const tableRef = useRef(null);
 
   useEffect(() => { fetchBatchData(); }, [batchId]);
-  useEffect(() => { if (enrolledStudents.length > 0) fetchAttendance(); }, [selectedDate, enrolledStudents]);
+  useEffect(() => { if (enrolledStudents.length > 0 && viewMode === 'take') fetchAttendance(); }, [selectedDate, enrolledStudents, viewMode]);
 
   const fetchBatchData = async () => {
     try {
@@ -37,13 +55,13 @@ export default function AttendanceSheetPage({ params }) {
         fetch(`${API}/attendance/history/${batchId}`, { headers }).then(r => r.json()),
       ]);
       const found = (batchRes.data || []).find(b => b._id === batchId);
-      setBatch(found || null);
+      setBatch(found);
       const batchStudents = (studentsRes.data || []).filter(e => {
         const eBatch = typeof e.batchId === 'object' ? e.batchId?._id : e.batchId;
         return eBatch === batchId;
       });
       setEnrolledStudents(batchStudents);
-      setHistory(historyRes.data || []);
+      setHistory((historyRes.data || []).sort((a, b) => new Date(a.date) - new Date(b.date)));
     } catch (err) { console.error(err); }
     finally { setLoading(false); }
   };
@@ -51,353 +69,417 @@ export default function AttendanceSheetPage({ params }) {
   const fetchAttendance = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`${API}/attendance?batchId=${batchId}&date=${selectedDate}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`${API}/attendance?batchId=${batchId}&date=${selectedDate}`, { headers: { Authorization: `Bearer ${token}` } });
       const data = await res.json();
       if (data.data) {
         setExistingAttendance(data.data);
         setClassTitle(data.data.classTitle || '');
-        // Map existing records
         const recs = enrolledStudents.map(s => {
           const sid = s.studentId?._id || s.studentId;
-          const found = data.data.records.find(r => {
-            const rid = r.studentId?._id || r.studentId;
-            return rid === sid;
-          });
-          return {
-            studentId: sid,
-            studentName: `${s.studentId?.firstName || s.studentId?.name || 'Student'} ${s.studentId?.lastName || ''}`.trim(),
-            email: s.studentId?.email || '',
-            phone: s.studentId?.phoneNumber || '',
-            status: found?.status || 'absent',
-            note: found?.note || '',
-          };
+          const found = data.data.records.find(r => (r.studentId?._id || r.studentId) === sid);
+          return { studentId: sid, studentName: `${s.studentId?.firstName || s.studentId?.name || ''} ${s.studentId?.lastName || ''}`.trim(), email: s.studentId?.email || '', phone: s.studentId?.phoneNumber || '', status: found?.status || 'absent', note: found?.note || '' };
         });
         setRecords(recs);
       } else {
-        setExistingAttendance(null);
-        setClassTitle('');
-        // Init fresh records — all absent
-        const recs = enrolledStudents.map(s => ({
-          studentId: s.studentId?._id || s.studentId,
-          studentName: `${s.studentId?.firstName || s.studentId?.name || 'Student'} ${s.studentId?.lastName || ''}`.trim(),
-          email: s.studentId?.email || '',
-          phone: s.studentId?.phoneNumber || '',
-          status: 'absent',
-          note: '',
-        }));
-        setRecords(recs);
+        setExistingAttendance(null); setClassTitle('');
+        setRecords(enrolledStudents.map(s => ({ studentId: s.studentId?._id || s.studentId, studentName: `${s.studentId?.firstName || s.studentId?.name || ''} ${s.studentId?.lastName || ''}`.trim(), email: s.studentId?.email || '', phone: s.studentId?.phoneNumber || '', status: 'absent', note: '' })));
       }
       setSaved(false);
     } catch (err) { console.error(err); }
   };
 
-  const toggleStatus = (idx) => {
-    const cycle = ['present', 'absent', 'late', 'excused'];
-    const current = records[idx].status;
-    const next = cycle[(cycle.indexOf(current) + 1) % cycle.length];
-    const updated = [...records];
-    updated[idx] = { ...updated[idx], status: next };
-    setRecords(updated);
-    setSaved(false);
+  // Grid helpers
+  const allDates = history.map(h => new Date(h.date));
+  const studentList = enrolledStudents.map(s => ({
+    id: s.studentId?._id || s.studentId,
+    name: `${s.studentId?.firstName || s.studentId?.name || ''} ${s.studentId?.lastName || ''}`.trim(),
+    email: s.studentId?.email || '',
+    phone: s.studentId?.phoneNumber || '',
+  }));
+
+  const getStatusForGrid = (studentId, dateIdx) => {
+    const h = history[dateIdx];
+    if (!h) return null;
+    const rec = h.records.find(r => (r.studentId?._id || r.studentId) === studentId);
+    return rec?.status || null;
   };
 
-  const setAllPresent = () => {
-    setRecords(records.map(r => ({ ...r, status: 'present' })));
-    setSaved(false);
-  };
-
-  const setAllAbsent = () => {
-    setRecords(records.map(r => ({ ...r, status: 'absent' })));
-    setSaved(false);
+  const getStudentTotals = (studentId) => {
+    let present = 0, absent = 0, late = 0;
+    history.forEach(h => {
+      const rec = h.records.find(r => (r.studentId?._id || r.studentId) === studentId);
+      if (rec) {
+        if (rec.status === 'present') present++;
+        else if (rec.status === 'late') late++;
+        else absent++;
+      } else absent++;
+    });
+    return { present, absent, late, total: history.length, rate: history.length > 0 ? Math.round(((present + late) / history.length) * 100) : 0 };
   };
 
   const handleSave = async () => {
     setSaving(true);
     try {
       const token = localStorage.getItem('token');
-      const body = {
-        batchId,
-        date: selectedDate,
-        classTitle,
-        records: records.map(r => ({
-          studentId: r.studentId,
-          status: r.status,
-          note: r.note,
-        })),
-      };
       const res = await fetch(`${API}/attendance`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ batchId, date: selectedDate, classTitle, records: records.map(r => ({ studentId: r.studentId, status: r.status, note: r.note })) }),
       });
       const data = await res.json();
       if (data.success) {
         setSaved(true);
-        // refresh history
-        const hRes = await fetch(`${API}/attendance/history/${batchId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const hRes = await fetch(`${API}/attendance/history/${batchId}`, { headers: { Authorization: `Bearer ${token}` } });
         const hData = await hRes.json();
-        setHistory(hData.data || []);
-      } else {
-        alert('❌ ' + (data.message || 'Failed'));
-      }
-    } catch (err) { alert('❌ Error'); }
+        setHistory((hData.data || []).sort((a, b) => new Date(a.date) - new Date(b.date)));
+      } else alert('❌ ' + (data.message || 'Failed'));
+    } catch { alert('❌ Error'); }
     setSaving(false);
   };
 
-  const changeDate = (offset) => {
-    const d = new Date(selectedDate);
-    d.setDate(d.getDate() + offset);
-    setSelectedDate(d.toISOString().split('T')[0]);
+  const changeDate = (d) => { const dt = new Date(selectedDate); dt.setDate(dt.getDate() + d); setSelectedDate(dt.toISOString().split('T')[0]); };
+
+  const handleSendNotification = async () => {
+    const tpl = NOTIFICATION_TEMPLATES.find(t => t.id === selectedTemplate);
+    const title = selectedTemplate === 'custom' ? customTitle : tpl?.title;
+    const message = selectedTemplate === 'custom' ? customMessage : tpl?.message;
+    if (!title || !message) return alert('Title ও message দিন');
+    setSending(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API}/notifications/send`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ userIds: [notifyModal.id || notifyModal.studentId], title, message, type: 'warning' }) });
+      const data = await res.json();
+      if (data.success) { alert('✅ Notification পাঠানো হয়েছে!'); setNotifyModal(null); } else alert('❌ ' + (data.message || 'Failed'));
+    } catch { alert('❌ Error'); }
+    setSending(false);
   };
 
-  const statusConfig = {
-    present: { label: 'P', color: 'bg-emerald-500 text-white', ring: 'ring-emerald-200' },
-    absent: { label: 'A', color: 'bg-rose-500 text-white', ring: 'ring-rose-200' },
-    late: { label: 'L', color: 'bg-amber-500 text-white', ring: 'ring-amber-200' },
-    excused: { label: 'E', color: 'bg-blue-500 text-white', ring: 'ring-blue-200' },
+  const statusCell = (status) => {
+    if (!status) return <span className="text-slate-300 text-[10px]">—</span>;
+    const cfg = {
+      present: { bg: 'bg-emerald-600', text: 'text-white', label: 'Present' },
+      absent: { bg: 'bg-red-500', text: 'text-white', label: 'Absent' },
+      late: { bg: 'bg-amber-500', text: 'text-white', label: 'Late' },
+      excused: { bg: 'bg-blue-500', text: 'text-white', label: 'Excused' },
+    };
+    const c = cfg[status] || cfg.absent;
+    return <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${c.bg} ${c.text} min-w-[52px] text-center`}>{c.label}</span>;
   };
 
-  const presentCount = records.filter(r => r.status === 'present').length;
-  const absentCount = records.filter(r => r.status === 'absent').length;
-  const lateCount = records.filter(r => r.status === 'late').length;
-  const excusedCount = records.filter(r => r.status === 'excused').length;
-  const totalStudents = records.length;
-  const attendancePct = totalStudents > 0 ? Math.round(((presentCount + lateCount) / totalStudents) * 100) : 0;
+  const formatDateShort = (d) => {
+    const dt = new Date(d);
+    return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' });
+  };
 
-  if (loading) {
-    return <div className="flex items-center justify-center min-h-[60vh]"><FiLoader className="animate-spin text-teal-500" size={28} /></div>;
-  }
+  if (loading) return <div className="flex items-center justify-center min-h-[60vh]"><FiLoader className="animate-spin text-teal-500" size={28} /></div>;
 
   return (
-    <div className="space-y-5 max-w-6xl mx-auto">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link href="/dashboard/mentor/attendance"
-            className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition">
-            <FiArrowLeft size={16} />
-          </Link>
+          <Link href="/dashboard/mentor/attendance" className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition"><FiArrowLeft size={16} /></Link>
           <div>
-            <h1 className="text-xl font-bold text-slate-800 outfit flex items-center gap-2">
-              <FiCheckSquare size={18} className="text-teal-500" /> Attendance Sheet
-            </h1>
-            <p className="text-sm text-slate-500">{batch?.name || batch?.courseName} <code className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded">{batch?.id}</code></p>
+            <h1 className="text-xl font-bold text-slate-800 outfit flex items-center gap-2"><FiCheckSquare size={18} className="text-teal-500" /> Attendance</h1>
+            <p className="text-sm text-slate-500">{batch?.name || batch?.courseName} <code className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded ml-1">{batch?.id}</code> • <span className="text-teal-600 font-medium">{studentList.length} students</span> • <span className="text-blue-600 font-medium">{history.length} classes</span></p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => setShowHistory(!showHistory)}
-            className={`px-4 py-2.5 text-sm font-medium rounded-lg border transition ${showHistory ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}>
-            <FiCalendar className="inline mr-1.5" size={13} /> History ({history.length})
-          </button>
-        </div>
-      </div>
-
-      {/* Date Selector */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={() => changeDate(-1)} className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition">
-              <FiChevronLeft size={16} />
-            </button>
-            <div className="text-center">
-              <input type="date" value={selectedDate} onChange={e => setSelectedDate(e.target.value)}
-                className="text-lg font-bold text-slate-800 outline-none border-none bg-transparent text-center cursor-pointer" />
-              <p className="text-xs text-slate-400">
-                {new Date(selectedDate).toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
-              </p>
-            </div>
-            <button onClick={() => changeDate(1)} className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition">
-              <FiChevronRight size={16} />
-            </button>
-          </div>
-          <div className="hidden md:flex items-center gap-3">
-            <input type="text" value={classTitle} onChange={e => setClassTitle(e.target.value)}
-              placeholder="Class Title (optional)" className="px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400 w-48" />
-            {existingAttendance && (
-              <span className="text-[10px] font-bold bg-emerald-50 text-emerald-600 px-2 py-1 rounded border border-emerald-200">
-                ✓ Saved
-              </span>
-            )}
+          <div className="flex bg-slate-100 rounded-xl p-1">
+            <button onClick={() => setViewMode('grid')} className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${viewMode === 'grid' ? 'bg-white text-teal-600 shadow-sm' : 'text-slate-500'}`}><FiGrid size={12} /> Grid View</button>
+            <button onClick={() => setViewMode('take')} className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${viewMode === 'take' ? 'bg-white text-teal-600 shadow-sm' : 'text-slate-500'}`}><FiList size={12} /> Take Attendance</button>
           </div>
         </div>
       </div>
 
-      {/* Stats Bar */}
-      <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-        <div className="bg-white rounded-xl border border-slate-200 p-3 text-center shadow-sm">
-          <p className="text-2xl font-bold text-slate-800">{totalStudents}</p>
-          <p className="text-[10px] text-slate-400 uppercase font-bold">Total</p>
-        </div>
-        <div className="bg-emerald-50 rounded-xl border border-emerald-200 p-3 text-center">
-          <p className="text-2xl font-bold text-emerald-600">{presentCount}</p>
-          <p className="text-[10px] text-emerald-500 uppercase font-bold">Present</p>
-        </div>
-        <div className="bg-rose-50 rounded-xl border border-rose-200 p-3 text-center">
-          <p className="text-2xl font-bold text-rose-500">{absentCount}</p>
-          <p className="text-[10px] text-rose-400 uppercase font-bold">Absent</p>
-        </div>
-        <div className="bg-amber-50 rounded-xl border border-amber-200 p-3 text-center">
-          <p className="text-2xl font-bold text-amber-600">{lateCount}</p>
-          <p className="text-[10px] text-amber-500 uppercase font-bold">Late</p>
-        </div>
-        <div className="bg-blue-50 rounded-xl border border-blue-200 p-3 text-center">
-          <p className="text-2xl font-bold text-blue-600">{excusedCount}</p>
-          <p className="text-[10px] text-blue-500 uppercase font-bold">Excused</p>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-3 text-center shadow-sm">
-          <p className={`text-2xl font-bold ${attendancePct >= 75 ? 'text-emerald-600' : attendancePct >= 50 ? 'text-amber-600' : 'text-rose-500'}`}>
-            {attendancePct}%
-          </p>
-          <p className="text-[10px] text-slate-400 uppercase font-bold">Rate</p>
-        </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="flex flex-wrap items-center gap-2">
-        <button onClick={setAllPresent}
-          className="px-3 py-2 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-lg text-xs font-bold hover:bg-emerald-100 transition">
-          ✓ All Present
-        </button>
-        <button onClick={setAllAbsent}
-          className="px-3 py-2 bg-rose-50 text-rose-500 border border-rose-200 rounded-lg text-xs font-bold hover:bg-rose-100 transition">
-          ✗ All Absent
-        </button>
-        <div className="flex items-center gap-2 ml-auto text-[10px] text-slate-400">
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-emerald-500" /> Present</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-rose-500" /> Absent</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-amber-500" /> Late</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-blue-500" /> Excused</span>
-          <span className="text-slate-300 ml-1">Click to cycle</span>
-        </div>
-      </div>
-
-      {/* Attendance Sheet */}
-      {records.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
-          <FiAlertCircle className="mx-auto text-slate-300 mb-3" size={36} />
-          <h3 className="font-medium text-slate-600">No Students Enrolled</h3>
-          <p className="text-sm text-slate-400 mt-1">This batch has no enrolled students yet.</p>
-        </div>
-      ) : (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-100">
-                  <th className="text-left px-5 py-3 text-sm font-medium text-slate-500 w-12">#</th>
-                  <th className="text-left px-5 py-3 text-sm font-medium text-slate-500">Student</th>
-                  <th className="text-center px-5 py-3 text-sm font-medium text-slate-500 w-20">Status</th>
-                  <th className="text-left px-5 py-3 text-sm font-medium text-slate-500 w-44">Note</th>
-                </tr>
-              </thead>
-              <tbody>
-                {records.map((rec, idx) => {
-                  const sc = statusConfig[rec.status];
-                  return (
-                    <tr key={rec.studentId} className={`border-b border-slate-50 transition ${
-                      rec.status === 'present' ? 'bg-emerald-50/20' :
-                      rec.status === 'absent' ? 'bg-rose-50/20' :
-                      rec.status === 'late' ? 'bg-amber-50/20' : 'bg-blue-50/20'
-                    } hover:bg-slate-50/50`}>
-                      <td className="px-5 py-3">
-                        <span className="text-xs font-bold text-slate-400">{String(idx + 1).padStart(2, '0')}</span>
-                      </td>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
-                            {rec.studentName.charAt(0).toUpperCase()}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-slate-700 truncate">{rec.studentName}</p>
-                            <p className="text-[10px] text-slate-400 truncate">{rec.email || rec.phone}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3 text-center">
-                        <button onClick={() => toggleStatus(idx)}
-                          className={`w-10 h-10 rounded-xl ${sc.color} font-bold text-base shadow-sm hover:scale-110 ring-2 ${sc.ring} transition-all duration-150`}>
-                          {sc.label}
-                        </button>
-                      </td>
-                      <td className="px-5 py-3">
-                        <input type="text" value={rec.note} placeholder="—"
-                          onChange={e => {
-                            const updated = [...records];
-                            updated[idx] = { ...updated[idx], note: e.target.value };
-                            setRecords(updated);
-                          }}
-                          className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs outline-none focus:border-teal-400 bg-white/80" />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* Save Button — Sticky */}
-      {records.length > 0 && (
-        <div className="sticky bottom-4 flex justify-center z-10">
-          <button onClick={handleSave} disabled={saving}
-            className={`flex items-center gap-2 px-10 py-3.5 rounded-2xl text-sm font-bold shadow-2xl transition-all duration-300 ${
-              saved
-                ? 'bg-emerald-500 text-white shadow-emerald-500/30'
-                : 'bg-gradient-to-r from-teal-500 to-emerald-600 text-white hover:shadow-teal-500/40 hover:-translate-y-0.5'
-            } disabled:opacity-50`}>
-            {saving ? <FiLoader className="animate-spin" size={16} /> :
-             saved ? <FiCheck size={16} /> : <FiSave size={16} />}
-            {saving ? 'Saving...' : saved ? 'Attendance Saved ✓' : 'Save Attendance'}
-          </button>
-        </div>
-      )}
-
-      {/* History Panel */}
-      {showHistory && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100">
-            <h3 className="text-sm font-bold text-slate-700">📅 Attendance History</h3>
-          </div>
+      {/* ═══════════════════════════════════════════════════════════════
+          GRID VIEW — Spreadsheet Style (Students × Dates)
+         ═══════════════════════════════════════════════════════════════ */}
+      {viewMode === 'grid' && (
+        <>
           {history.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-400">No attendance records yet.</div>
+            <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
+              <FiCalendar className="mx-auto text-slate-300 mb-3" size={36} />
+              <h3 className="font-medium text-slate-600">No Attendance Records Yet</h3>
+              <p className="text-sm text-slate-400 mt-1">Switch to "Take Attendance" to start recording.</p>
+            </div>
           ) : (
-            <div className="divide-y divide-slate-50">
-              {history.map(h => {
-                const pCount = h.records.filter(r => r.status === 'present').length;
-                const total = h.records.length;
-                const pct = total > 0 ? Math.round((pCount / total) * 100) : 0;
-                return (
-                  <button key={h._id}
-                    onClick={() => setSelectedDate(new Date(h.date).toISOString().split('T')[0])}
-                    className="w-full flex items-center justify-between px-5 py-3 hover:bg-slate-50 transition text-left">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${
-                        pct >= 75 ? 'bg-emerald-50 text-emerald-600' :
-                        pct >= 50 ? 'bg-amber-50 text-amber-600' : 'bg-rose-50 text-rose-500'
-                      }`}>
-                        {pct}%
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-slate-700">
-                          {new Date(h.date).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
-                        </p>
-                        <p className="text-[10px] text-slate-400">{h.classTitle || ''} • {pCount}/{total} present</p>
-                      </div>
-                    </div>
-                    <div className="flex gap-1.5">
-                      <span className="text-[10px] font-bold text-emerald-500 bg-emerald-50 px-1.5 py-0.5 rounded">{pCount}P</span>
-                      <span className="text-[10px] font-bold text-rose-400 bg-rose-50 px-1.5 py-0.5 rounded">{total - pCount}A</span>
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="overflow-x-auto" ref={tableRef}>
+                <table className="w-full border-collapse" style={{ minWidth: Math.max(800, 320 + allDates.length * 80) }}>
+                  <thead>
+                    {/* Top header — Dates */}
+                    <tr className="bg-slate-800 text-white">
+                      <th className="sticky left-0 z-20 bg-slate-800 text-left px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider border-r border-slate-700 w-10">#</th>
+                      <th className="sticky left-[40px] z-20 bg-slate-800 text-left px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider border-r border-slate-700 min-w-[160px]">Student</th>
+                      <th className="sticky left-[200px] z-20 bg-slate-800 text-center px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider border-r border-slate-700 w-[80px]">Phone</th>
+                      {allDates.map((d, i) => (
+                        <th key={i} className="text-center px-1 py-2.5 text-[10px] font-bold uppercase border-r border-slate-700 min-w-[72px] whitespace-nowrap">
+                          <div>{d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</div>
+                          <div className="text-[8px] font-normal text-slate-400">{d.toLocaleDateString('en-GB', { year: '2-digit' })}</div>
+                        </th>
+                      ))}
+                      <th className="text-center px-2 py-2.5 text-[10px] font-bold uppercase bg-emerald-700 border-r border-emerald-600 min-w-[50px]">P</th>
+                      <th className="text-center px-2 py-2.5 text-[10px] font-bold uppercase bg-red-700 border-r border-red-600 min-w-[50px]">A</th>
+                      <th className="text-center px-2 py-2.5 text-[10px] font-bold uppercase bg-amber-700 border-r border-amber-600 min-w-[50px]">L</th>
+                      <th className="text-center px-2 py-2.5 text-[10px] font-bold uppercase bg-blue-700 min-w-[50px]">%</th>
+                      <th className="text-center px-2 py-2.5 text-[10px] font-bold uppercase bg-slate-700 min-w-[60px]">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {studentList.map((student, sIdx) => {
+                      const totals = getStudentTotals(student.id);
+                      const isAtRisk = totals.rate < 60;
+                      return (
+                        <tr key={student.id} className={`border-b border-slate-100 transition hover:bg-slate-50/50 ${sIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'} ${isAtRisk ? '!bg-rose-50/40' : ''}`}>
+                          {/* # */}
+                          <td className="sticky left-0 z-10 bg-inherit px-3 py-2 text-[11px] font-bold text-slate-400 border-r border-slate-100">{sIdx + 1}</td>
+                          {/* Name */}
+                          <td className="sticky left-[40px] z-10 bg-inherit px-3 py-2 border-r border-slate-100">
+                            <div className="flex items-center gap-2">
+                              <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 ${isAtRisk ? 'bg-rose-500' : 'bg-teal-500'}`}>
+                                {student.name.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-slate-700 truncate max-w-[120px]">{student.name}</p>
+                                {isAtRisk && <span className="text-[7px] font-bold text-rose-500 bg-rose-100 px-1 rounded">AT RISK</span>}
+                              </div>
+                            </div>
+                          </td>
+                          {/* Phone */}
+                          <td className="sticky left-[200px] z-10 bg-inherit px-2 py-2 text-[10px] text-slate-500 border-r border-slate-100 text-center truncate max-w-[80px]">{student.phone || '—'}</td>
+                          {/* Date cells */}
+                          {allDates.map((d, dIdx) => {
+                            const status = getStatusForGrid(student.id, dIdx);
+                            return (
+                              <td key={dIdx} className="text-center px-1 py-1.5 border-r border-slate-50">
+                                {statusCell(status)}
+                              </td>
+                            );
+                          })}
+                          {/* Totals */}
+                          <td className="text-center px-2 py-2 bg-emerald-50/50 border-r border-emerald-100">
+                            <span className="text-xs font-bold text-emerald-700">{totals.present}</span>
+                          </td>
+                          <td className="text-center px-2 py-2 bg-rose-50/50 border-r border-rose-100">
+                            <span className="text-xs font-bold text-rose-600">{totals.absent}</span>
+                          </td>
+                          <td className="text-center px-2 py-2 bg-amber-50/50 border-r border-amber-100">
+                            <span className="text-xs font-bold text-amber-600">{totals.late}</span>
+                          </td>
+                          <td className="text-center px-2 py-2">
+                            <div className="flex flex-col items-center">
+                              <span className={`text-xs font-bold ${totals.rate >= 75 ? 'text-emerald-600' : totals.rate >= 50 ? 'text-amber-600' : 'text-rose-500'}`}>{totals.rate}%</span>
+                              <div className="w-10 h-1 rounded-full bg-slate-200 mt-0.5 overflow-hidden">
+                                <div className={`h-full rounded-full ${totals.rate >= 75 ? 'bg-emerald-500' : totals.rate >= 50 ? 'bg-amber-500' : 'bg-rose-500'}`} style={{ width: `${totals.rate}%` }} />
+                              </div>
+                            </div>
+                          </td>
+                          {/* Notify */}
+                          <td className="text-center px-2 py-2">
+                            <button onClick={() => { setNotifyModal(student); setSelectedTemplate(isAtRisk ? 'dropout_risk' : 'absent_warning'); }}
+                              className={`px-2 py-1 rounded text-[9px] font-bold border transition ${isAtRisk ? 'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-teal-50'}`}>
+                              <FiBell size={9} className="inline mr-0.5" />Notify
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {/* Legend */}
+              <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50 border-t border-slate-100 text-[10px] text-slate-400">
+                <div className="flex gap-3">
+                  <span className="flex items-center gap-1">{statusCell('present')} Present</span>
+                  <span className="flex items-center gap-1">{statusCell('absent')} Absent</span>
+                  <span className="flex items-center gap-1">{statusCell('late')} Late</span>
+                  <span className="flex items-center gap-1">{statusCell('excused')} Excused</span>
+                </div>
+                <span>{studentList.length} students × {history.length} classes</span>
+              </div>
             </div>
           )}
+        </>
+      )}
+
+      {/* ═══════════════════════════════════════════════════════════════
+          TAKE ATTENDANCE VIEW — Single Day
+         ═══════════════════════════════════════════════════════════════ */}
+      {viewMode === 'take' && (
+        <>
+          {/* Date + Stats */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div className="flex items-center gap-3">
+                <button onClick={() => changeDate(-1)} className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition"><FiChevronLeft size={16} /></button>
+                <div className="flex-1 text-center">
+                  <input type="date" value={selectedDate} onChange={e => setSelectedDate(e.target.value)} className="text-base font-bold text-slate-800 outline-none bg-transparent text-center cursor-pointer w-full" />
+                  <p className="text-[11px] text-slate-400 mt-0.5">{new Date(selectedDate).toLocaleDateString('bn-BD', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}</p>
+                </div>
+                <button onClick={() => changeDate(1)} className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition"><FiChevronRight size={16} /></button>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <input type="text" value={classTitle} onChange={e => setClassTitle(e.target.value)} placeholder="Class title (optional)" className="flex-1 px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
+                {existingAttendance && <span className="text-[10px] font-bold bg-emerald-50 text-emerald-600 px-2 py-2 rounded-lg border border-emerald-200 flex items-center gap-1"><FiCheck size={10} /> Saved</span>}
+              </div>
+            </div>
+            <div className="lg:col-span-7 grid grid-cols-3 md:grid-cols-6 gap-2">
+              {[
+                { label: 'Total', value: records.length, color: 'text-slate-700', bg: 'bg-white border-slate-200' },
+                { label: 'Present', value: records.filter(r => r.status === 'present').length, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
+                { label: 'Absent', value: records.filter(r => r.status === 'absent').length, color: 'text-rose-500', bg: 'bg-rose-50 border-rose-200' },
+                { label: 'Late', value: records.filter(r => r.status === 'late').length, color: 'text-amber-600', bg: 'bg-amber-50 border-amber-200' },
+                { label: 'Excused', value: records.filter(r => r.status === 'excused').length, color: 'text-blue-600', bg: 'bg-blue-50 border-blue-200' },
+                { label: 'Rate', value: `${records.length > 0 ? Math.round(((records.filter(r => r.status === 'present' || r.status === 'late').length) / records.length) * 100) : 0}%`, color: 'text-teal-600', bg: 'bg-teal-50 border-teal-200' },
+              ].map(s => (
+                <div key={s.label} className={`rounded-xl border p-3 text-center shadow-sm ${s.bg}`}>
+                  <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
+                  <p className="text-[9px] uppercase font-bold text-slate-400">{s.label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Quick Actions */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={() => { setRecords(records.map(r => ({ ...r, status: 'present' }))); setSaved(false); }} className="px-3 py-2 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-lg text-xs font-bold hover:bg-emerald-100 transition">✓ All Present</button>
+            <button onClick={() => { setRecords(records.map(r => ({ ...r, status: 'absent' }))); setSaved(false); }} className="px-3 py-2 bg-rose-50 text-rose-500 border border-rose-200 rounded-lg text-xs font-bold hover:bg-rose-100 transition">✗ All Absent</button>
+          </div>
+
+          {/* Table */}
+          {records.length > 0 && (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-slate-800 text-white">
+                      <th className="text-left px-4 py-3 text-[10px] font-bold uppercase w-10">#</th>
+                      <th className="text-left px-4 py-3 text-[10px] font-bold uppercase">Student</th>
+                      <th className="text-center px-4 py-3 text-[10px] font-bold uppercase w-24">Attended</th>
+                      <th className="text-center px-4 py-3 text-[10px] font-bold uppercase w-16">Rate</th>
+                      <th className="text-center px-4 py-3 text-[10px] font-bold uppercase w-20">Last 2</th>
+                      <th className="text-center px-4 py-3 text-[10px] font-bold uppercase text-emerald-300 w-32">Today</th>
+                      <th className="text-left px-4 py-3 text-[10px] font-bold uppercase w-36">Note</th>
+                      <th className="text-center px-4 py-3 text-[10px] font-bold uppercase w-16">Notify</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {records.map((rec, idx) => {
+                      const totals = getStudentTotals(rec.studentId);
+                      const isAtRisk = totals.rate > 0 && totals.rate < 60;
+                      const sc = { present: 'bg-emerald-50 text-emerald-700 border-emerald-300', absent: 'bg-rose-50 text-rose-600 border-rose-300', late: 'bg-amber-50 text-amber-700 border-amber-300', excused: 'bg-blue-50 text-blue-600 border-blue-300' };
+                      // Last 2 from history
+                      const last2 = [];
+                      const sortedDesc = [...history].sort((a, b) => new Date(b.date) - new Date(a.date));
+                      for (let i = 0; i < Math.min(2, sortedDesc.length); i++) {
+                        const r = sortedDesc[i].records.find(r => (r.studentId?._id || r.studentId) === rec.studentId);
+                        last2.push(r?.status || 'absent');
+                      }
+
+                      return (
+                        <tr key={rec.studentId} className={`border-b border-slate-50 transition hover:bg-slate-50/50 ${idx % 2 === 0 ? '' : 'bg-slate-50/30'} ${isAtRisk ? '!bg-rose-50/30' : ''}`}>
+                          <td className="px-4 py-2.5"><span className="text-[11px] font-bold text-slate-400">{String(idx + 1).padStart(2, '0')}</span></td>
+                          <td className="px-4 py-2.5">
+                            <div className="flex items-center gap-2.5">
+                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-[11px] font-bold flex-shrink-0 ${isAtRisk ? 'bg-rose-500' : 'bg-teal-500'}`}>{rec.studentName.charAt(0).toUpperCase()}</div>
+                              <div>
+                                <div className="flex items-center gap-1">
+                                  <p className="text-xs font-semibold text-slate-700 truncate max-w-[140px]">{rec.studentName}</p>
+                                  {isAtRisk && <span className="text-[7px] font-bold text-rose-500 bg-rose-100 px-1 rounded border border-rose-200">⚠ RISK</span>}
+                                </div>
+                                <p className="text-[9px] text-slate-400">{rec.email || rec.phone}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-2.5 text-center"><span className="text-xs font-bold text-slate-700">{totals.present + totals.late}</span><span className="text-[10px] text-slate-400">/{totals.total}</span></td>
+                          <td className="px-4 py-2.5 text-center">
+                            <span className={`text-xs font-bold ${totals.rate >= 75 ? 'text-emerald-600' : totals.rate >= 50 ? 'text-amber-600' : 'text-rose-500'}`}>{totals.rate}%</span>
+                          </td>
+                          <td className="px-4 py-2.5 text-center">
+                            <div className="flex justify-center gap-1">{last2.map((s, i) => <span key={i}>{statusCell(s)}</span>)}</div>
+                          </td>
+                          <td className="px-4 py-2.5 text-center">
+                            <select value={rec.status} onChange={e => { const u = [...records]; u[idx] = { ...u[idx], status: e.target.value }; setRecords(u); setSaved(false); }}
+                              className={`appearance-none px-3 py-2 rounded-xl text-xs font-bold border-2 cursor-pointer outline-none w-full ${sc[rec.status]}`}>
+                              <option value="present">✅ Present</option>
+                              <option value="absent">❌ Absent</option>
+                              <option value="late">⏰ Late</option>
+                              <option value="excused">📋 Excused</option>
+                            </select>
+                          </td>
+                          <td className="px-4 py-2.5"><input type="text" value={rec.note} placeholder="—" onChange={e => { const u = [...records]; u[idx] = { ...u[idx], note: e.target.value }; setRecords(u); setSaved(false); }} className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-[10px] outline-none focus:border-teal-400" /></td>
+                          <td className="px-4 py-2.5 text-center">
+                            <button onClick={() => { setNotifyModal(rec); setSelectedTemplate(isAtRisk ? 'dropout_risk' : 'absent_warning'); }} className={`p-1.5 rounded-lg border transition ${isAtRisk ? 'bg-rose-50 text-rose-500 border-rose-200' : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-teal-500'}`}><FiBell size={12} /></button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Save */}
+          {records.length > 0 && (
+            <div className="sticky bottom-4 flex justify-center z-10">
+              <button onClick={handleSave} disabled={saving} className={`flex items-center gap-2 px-12 py-4 rounded-2xl text-sm font-bold shadow-2xl transition-all ${saved ? 'bg-emerald-500 text-white shadow-emerald-500/30' : 'bg-gradient-to-r from-teal-500 to-emerald-600 text-white hover:shadow-teal-500/40 hover:-translate-y-0.5'} disabled:opacity-50`}>
+                {saving ? <FiLoader className="animate-spin" size={16} /> : saved ? <FiCheck size={16} /> : <FiSave size={16} />}
+                {saving ? 'Saving...' : saved ? 'Attendance Saved ✓' : 'Save Attendance'}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* ═══════ NOTIFICATION MODAL ═══════ */}
+      {notifyModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <h3 className="text-base font-bold text-slate-800 flex items-center gap-2"><FiMail className="text-violet-500" size={18} /> Send Notification</h3>
+              <button onClick={() => setNotifyModal(null)} className="p-2 hover:bg-slate-100 rounded-lg"><FiX size={18} /></button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="bg-slate-50 rounded-xl p-3 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-white font-bold">{(notifyModal.studentName || notifyModal.name || '?').charAt(0).toUpperCase()}</div>
+                <div>
+                  <p className="text-sm font-bold text-slate-700">{notifyModal.studentName || notifyModal.name}</p>
+                  <p className="text-[10px] text-slate-400">{notifyModal.email}</p>
+                </div>
+                {(() => { const st = getStudentTotals(notifyModal.studentId || notifyModal.id); return (
+                  <div className="ml-auto text-right">
+                    <p className={`text-sm font-bold ${st.rate >= 75 ? 'text-emerald-600' : st.rate >= 50 ? 'text-amber-600' : 'text-rose-500'}`}>{st.rate}%</p>
+                    <p className="text-[10px] text-slate-400">{st.present + st.late}/{st.total} classes</p>
+                  </div>
+                ); })()}
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-500 mb-1.5 block">Notification Template</label>
+                <select value={selectedTemplate} onChange={e => setSelectedTemplate(e.target.value)} className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-teal-400">
+                  {NOTIFICATION_TEMPLATES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+                </select>
+              </div>
+              {selectedTemplate === 'custom' ? (
+                <>
+                  <input type="text" value={customTitle} onChange={e => setCustomTitle(e.target.value)} placeholder="Title..." className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-teal-400" />
+                  <textarea value={customMessage} onChange={e => setCustomMessage(e.target.value)} rows={3} placeholder="Message..." className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:border-teal-400 resize-none" />
+                </>
+              ) : (
+                <div className="bg-violet-50 rounded-xl border border-violet-200 p-4">
+                  <p className="text-xs font-bold text-violet-600 mb-1">{NOTIFICATION_TEMPLATES.find(t => t.id === selectedTemplate)?.title}</p>
+                  <p className="text-xs text-violet-700 leading-relaxed">{NOTIFICATION_TEMPLATES.find(t => t.id === selectedTemplate)?.message}</p>
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
+              <button onClick={() => setNotifyModal(null)} className="px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+              <button onClick={handleSendNotification} disabled={sending} className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg disabled:opacity-50 transition">
+                {sending ? <FiLoader className="animate-spin" size={14} /> : <FiSend size={14} />} Send
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
