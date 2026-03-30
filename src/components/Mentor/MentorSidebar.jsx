@@ -82,6 +82,7 @@ const MentorSidebar = () => {
             { title: 'All Courses', href: '/dashboard/mentor/course' },
           ],
         },
+        { title: 'Attendance', href: '/dashboard/mentor/attendance', icon: FiUsers },
         { title: 'Schedule', href: '/dashboard/mentor/schedule', icon: FiClock },
       ],
     },
