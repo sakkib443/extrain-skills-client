@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   FiPlus, FiLoader, FiTrash2, FiEdit2, FiUsers,
-  FiCalendar, FiSearch, FiFilter, FiBook, FiHash,
+  FiCalendar, FiSearch, FiFilter, FiBook, FiHash, FiClock, FiCheck, FiUser,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
@@ -18,6 +18,9 @@ export default function AllBatchesPage() {
   const [editModal, setEditModal] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [saving, setSaving] = useState(false);
+  const [mentors, setMentors] = useState([]);
+
+  const WEEKDAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
   // Assign batch modal
   const [assignModal, setAssignModal] = useState(false);
@@ -33,17 +36,20 @@ export default function AllBatchesPage() {
     setLoading(true);
     const token = localStorage.getItem('token');
     try {
-      const [batchRes, enrollRes] = await Promise.all([
+      const [batchRes, enrollRes, mentorRes] = await Promise.all([
         fetch(`${API}/batches`, { headers: { Authorization: `Bearer ${token}` } }),
         fetch(`${API}/enrollments/all`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API}/mentors`, { headers: { Authorization: `Bearer ${token}` } }),
       ]);
       const batchData = await batchRes.json();
       const enrollData = await enrollRes.json();
+      const mentorData = await mentorRes.json();
 
       setBatches(batchData.data || []);
       const allEnroll = enrollData.data || [];
       setEnrollments(allEnroll);
       setUnassigned(allEnroll.filter(e => !e.batchId && e.status === 'active'));
+      setMentors(Array.isArray(mentorData) ? mentorData : (mentorData.data || []));
     } catch (err) {
       console.error('Error loading data:', err);
     } finally {
@@ -299,6 +305,9 @@ export default function AllBatchesPage() {
                               maxStudents: batch.maxStudents || 50,
                               startDate: batch.startDate?.split('T')[0] || '',
                               endDate: batch.endDate?.split('T')[0] || '',
+                              mentorId: (typeof batch.mentorId === 'object' ? batch.mentorId?._id : batch.mentorId) || '',
+                              classTime: batch.classTime || '',
+                              classDays: batch.classDays || [],
                             });
                           }}
                           className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition"
@@ -326,13 +335,24 @@ export default function AllBatchesPage() {
       {/* Edit Modal */}
       {editModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setEditModal(null)}>
-          <div className="bg-white rounded-2xl w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold text-slate-800 mb-4">Edit Batch: {editModal.id}</h2>
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">Batch Name</label>
                 <input value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:border-teal-400 outline-none" />
+              </div>
+              {/* Mentor */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Mentor</label>
+                <select value={editForm.mentorId || ''} onChange={e => setEditForm({ ...editForm, mentorId: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:border-violet-400 outline-none bg-white">
+                  <option value="">No Mentor</option>
+                  {mentors.map(m => (
+                    <option key={m._id} value={m._id}>{m.name} — {m.designation || m.subject || ''}</option>
+                  ))}
+                </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -360,6 +380,39 @@ export default function AllBatchesPage() {
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Max Students</label>
                   <input type="number" value={editForm.maxStudents} onChange={e => setEditForm({ ...editForm, maxStudents: parseInt(e.target.value) })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:border-teal-400 outline-none" />
+                </div>
+              </div>
+              {/* Class Time */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Class Time</label>
+                <input value={editForm.classTime || ''} onChange={e => setEditForm({ ...editForm, classTime: e.target.value })}
+                  placeholder="e.g., 09:00 PM - 11:00 PM"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:border-amber-400 outline-none" />
+              </div>
+              {/* Class Days */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Class Days</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {WEEKDAYS.map(day => {
+                    const isSelected = (editForm.classDays || []).includes(day);
+                    return (
+                      <button key={day} type="button"
+                        onClick={() => setEditForm(prev => ({
+                          ...prev,
+                          classDays: isSelected
+                            ? (prev.classDays || []).filter(d => d !== day)
+                            : [...(prev.classDays || []), day],
+                        }))}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition border ${
+                          isSelected
+                            ? 'bg-amber-500 text-white border-amber-500'
+                            : 'bg-white text-slate-500 border-slate-200 hover:border-amber-300'
+                        }`}>
+                        {isSelected && <FiCheck size={10} className="inline mr-0.5" />}
+                        {day.slice(0, 3)}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
