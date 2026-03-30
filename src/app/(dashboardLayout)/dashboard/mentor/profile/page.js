@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { FiUser, FiMail, FiPhone, FiSave, FiLoader, FiLock, FiCamera, FiBook, FiAward } from 'react-icons/fi';
+import {
+  FiUser, FiMail, FiPhone, FiSave, FiLoader, FiLock, FiBook, FiAward,
+  FiEdit3, FiX, FiBriefcase, FiMapPin, FiFileText, FiPlus, FiTrash2,
+} from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
@@ -9,9 +12,14 @@ export default function MentorProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [mentor, setMentor] = useState(null);
-  const [user, setUser] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({});
+  const [saveMsg, setSaveMsg] = useState('');
+
+  // Password
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [pwMsg, setPwMsg] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
 
   useEffect(() => {
     fetchProfile();
@@ -20,26 +28,57 @@ export default function MentorProfilePage() {
   const fetchProfile = async () => {
     try {
       const token = localStorage.getItem('token');
-      const meRes = await fetch(`${API}/auth/me`, {
+      const res = await fetch(`${API}/mentors/me`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const meData = await meRes.json();
-      if (meData.success) {
-        setUser(meData.data);
-        // Try to find mentor profile
-        const mentorRes = await fetch(`${API}/mentors`, { headers: { Authorization: `Bearer ${token}` } });
-        const mentorData = await mentorRes.json();
-        const mentors = Array.isArray(mentorData) ? mentorData : (mentorData.data || []);
-        const myMentor = mentors.find(m => {
-          const uid = typeof m.userId === 'object' ? m.userId?._id : m.userId;
-          return uid === meData.data?._id;
-        });
-        if (myMentor) setMentor(myMentor);
+      const data = await res.json();
+      if (data.success && data.data) {
+        setMentor(data.data);
+        setForm(data.data);
       }
     } catch (err) {
       console.error('Error:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    setSaveMsg('');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API}/mentors/me/update`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          name: form.name,
+          phone: form.phone,
+          designation: form.designation,
+          subject: form.subject,
+          specialized_area: form.specialized_area,
+          education_qualification: form.education_qualification,
+          work_experience: form.work_experience,
+          training_experience: form.training_experience,
+          image: form.image,
+          details: form.details,
+          lifeJourney: form.lifeJourney,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setMentor(data.data);
+        setForm(data.data);
+        setEditing(false);
+        setSaveMsg('✅ Profile updated successfully!');
+        setTimeout(() => setSaveMsg(''), 3000);
+      } else {
+        setSaveMsg('❌ ' + (data.message || 'Failed'));
+      }
+    } catch (err) {
+      setSaveMsg('❌ Error saving profile');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -53,7 +92,7 @@ export default function MentorProfilePage() {
       setPwMsg('❌ Password must be at least 6 characters');
       return;
     }
-    setSaving(true);
+    setPwSaving(true);
     setPwMsg('');
     try {
       const token = localStorage.getItem('token');
@@ -67,13 +106,28 @@ export default function MentorProfilePage() {
         setPwMsg('✅ Password changed successfully!');
         setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
       } else {
-        setPwMsg(`❌ ${data.message || 'Failed to change password'}`);
+        setPwMsg(`❌ ${data.message || 'Failed'}`);
       }
     } catch (err) {
       setPwMsg('❌ Error changing password');
     } finally {
-      setSaving(false);
+      setPwSaving(false);
     }
+  };
+
+  // Array field helpers
+  const addArrayItem = (field) => {
+    setForm({ ...form, [field]: [...(form[field] || []), ''] });
+  };
+  const updateArrayItem = (field, idx, val) => {
+    const arr = [...(form[field] || [])];
+    arr[idx] = val;
+    setForm({ ...form, [field]: arr });
+  };
+  const removeArrayItem = (field, idx) => {
+    const arr = [...(form[field] || [])];
+    arr.splice(idx, 1);
+    setForm({ ...form, [field]: arr });
   };
 
   if (loading) {
@@ -84,98 +138,305 @@ export default function MentorProfilePage() {
     );
   }
 
+  if (!mentor) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <FiUser className="mx-auto text-slate-300 mb-4" size={40} />
+          <h3 className="text-lg font-bold text-slate-700">Mentor Profile Not Found</h3>
+          <p className="text-sm text-slate-500 mt-1">Your profile has not been set up yet.</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6 max-w-4xl">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-800 outfit">My Profile</h1>
-        <p className="text-sm text-slate-500 mt-0.5">View and manage your profile information</p>
+    <div className="space-y-6 max-w-6xl mx-auto">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800 outfit">My Profile</h1>
+          <p className="text-sm text-slate-500 mt-0.5">View and manage your profile information</p>
+        </div>
+        {!editing ? (
+          <button onClick={() => setEditing(true)}
+            className="flex items-center gap-2 px-4 py-2.5 bg-teal-500 text-white rounded-lg text-sm font-semibold hover:bg-teal-600 transition shadow-sm shadow-teal-500/20">
+            <FiEdit3 size={14} /> Edit Profile
+          </button>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button onClick={() => { setEditing(false); setForm(mentor); }}
+              className="flex items-center gap-2 px-4 py-2.5 border border-slate-200 text-slate-600 rounded-lg text-sm font-semibold hover:bg-slate-50 transition">
+              <FiX size={14} /> Cancel
+            </button>
+            <button onClick={handleSave} disabled={saving}
+              className="flex items-center gap-2 px-5 py-2.5 bg-teal-500 text-white rounded-lg text-sm font-semibold hover:bg-teal-600 disabled:opacity-50 transition shadow-sm">
+              {saving ? <FiLoader className="animate-spin" size={14} /> : <FiSave size={14} />}
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Profile Card */}
+      {saveMsg && (
+        <div className="px-4 py-2.5 rounded-lg bg-teal-50 border border-teal-200 text-sm font-medium text-teal-700">{saveMsg}</div>
+      )}
+
+      {/* Profile Top Card */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        {/* Banner */}
-        <div className="h-28 bg-gradient-to-r from-[#41bfb8] to-[#38a89d] relative">
-          <div className="absolute -bottom-10 left-6">
-            <div className="w-20 h-20 rounded-full border-4 border-white bg-gradient-to-br from-violet-400 to-purple-500 flex items-center justify-center text-white text-2xl font-bold shadow-lg overflow-hidden">
-              {mentor?.image ? (
-                <img src={mentor.image} alt="" className="w-full h-full object-cover" />
-              ) : (
-                (user?.firstName?.charAt(0) || 'M')
-              )}
-            </div>
+        <div className="p-6 flex flex-col sm:flex-row items-start gap-5">
+          {/* Avatar */}
+          <div className="flex-shrink-0">
+            {editing ? (
+              <div className="space-y-2">
+                <div className="w-24 h-24 rounded-2xl bg-slate-100 overflow-hidden border-2 border-slate-200">
+                  {form.image ? (
+                    <img src={form.image} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-slate-400"><FiUser size={32} /></div>
+                  )}
+                </div>
+                <input type="text" value={form.image || ''} onChange={e => setForm({ ...form, image: e.target.value })}
+                  placeholder="Image URL" className="w-full text-[11px] px-2 py-1.5 border border-slate-200 rounded text-slate-600" />
+              </div>
+            ) : (
+              <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-500 overflow-hidden shadow-lg shadow-teal-500/20">
+                {mentor.image ? (
+                  <img src={mentor.image} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-white text-3xl font-bold">
+                    {mentor.name?.charAt(0).toUpperCase()}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Basic Info */}
+          <div className="flex-1 min-w-0">
+            {editing ? (
+              <div className="space-y-3">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">Name</label>
+                  <input type="text" value={form.name || ''} onChange={e => setForm({ ...form, name: e.target.value })}
+                    className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-teal-400 outline-none" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 uppercase">Designation</label>
+                    <input type="text" value={form.designation || ''} onChange={e => setForm({ ...form, designation: e.target.value })}
+                      className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-teal-400 outline-none" />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 uppercase">Subject</label>
+                    <input type="text" value={form.subject || ''} onChange={e => setForm({ ...form, subject: e.target.value })}
+                      className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-teal-400 outline-none" />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">Phone</label>
+                  <input type="text" value={form.phone || ''} onChange={e => setForm({ ...form, phone: e.target.value })}
+                    className="w-full mt-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-teal-400 outline-none" />
+                </div>
+              </div>
+            ) : (
+              <>
+                <h2 className="text-xl font-bold text-slate-800">{mentor.name}</h2>
+                <p className="text-sm text-teal-600 font-medium">{mentor.designation}</p>
+                <div className="grid sm:grid-cols-2 gap-3 mt-4">
+                  <div className="flex items-center gap-2.5 text-sm text-slate-600">
+                    <FiMail size={14} className="text-slate-400" />
+                    <span>{mentor.email || mentor.userId?.email || '—'}</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 text-sm text-slate-600">
+                    <FiPhone size={14} className="text-slate-400" />
+                    <span>{mentor.phone || '—'}</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 text-sm text-slate-600">
+                    <FiBook size={14} className="text-slate-400" />
+                    <span>{mentor.subject}</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 text-sm text-slate-600">
+                    <FiAward size={14} className="text-slate-400" />
+                    <span>{mentor.training_experience?.years || '—'} years, {mentor.training_experience?.students || '—'} students trained</span>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
-        <div className="pt-14 px-6 pb-6">
-          <h2 className="text-xl font-bold text-slate-800">{mentor?.name || `${user?.firstName || ''} ${user?.lastName || ''}`}</h2>
-          <p className="text-sm text-[#41bfb8] font-medium">{mentor?.designation || 'Mentor'}</p>
+      </div>
 
-          {/* Info Grid */}
-          <div className="grid md:grid-cols-2 gap-4 mt-5">
-            <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-              <FiMail className="text-[#41bfb8]" size={16} />
-              <div>
-                <p className="text-[10px] text-slate-400 uppercase font-bold">Email</p>
-                <p className="text-sm text-slate-700">{user?.email || mentor?.email || '—'}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-              <FiPhone className="text-amber-500" size={16} />
-              <div>
-                <p className="text-[10px] text-slate-400 uppercase font-bold">Phone</p>
-                <p className="text-sm text-slate-700">{user?.phoneNumber || mentor?.phone || '—'}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-              <FiBook className="text-violet-500" size={16} />
-              <div>
-                <p className="text-[10px] text-slate-400 uppercase font-bold">Subject</p>
-                <p className="text-sm text-slate-700">{mentor?.subject || '—'}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-              <FiAward className="text-emerald-500" size={16} />
-              <div>
-                <p className="text-[10px] text-slate-400 uppercase font-bold">Experience</p>
-                <p className="text-sm text-slate-700">{mentor?.training_experience?.years || '—'} years, {mentor?.training_experience?.students || '—'} students</p>
-              </div>
-            </div>
+      {/* Details Grid */}
+      <div className="grid md:grid-cols-2 gap-6">
+        {/* Specializations */}
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+            <FiBriefcase size={14} className="text-teal-600" />
+            <h3 className="text-sm font-bold text-slate-700">Specialized Areas</h3>
           </div>
-
-          {/* Specializations */}
-          {mentor?.specialized_area?.length > 0 && (
-            <div className="mt-5">
-              <p className="text-[10px] text-slate-400 uppercase font-bold mb-2">Specializations</p>
-              <div className="flex flex-wrap gap-1.5">
-                {mentor.specialized_area.map((s, i) => (
-                  <span key={i} className="text-xs bg-teal-50 text-teal-700 px-2 py-1 rounded-md border border-teal-100 font-medium">{s}</span>
+          <div className="p-5">
+            {editing ? (
+              <div className="space-y-2">
+                {(form.specialized_area || []).map((s, i) => (
+                  <div key={i} className="flex gap-2">
+                    <input type="text" value={s} onChange={e => updateArrayItem('specialized_area', i, e.target.value)}
+                      className="flex-1 px-3 py-1.5 border border-slate-200 rounded text-sm focus:border-teal-400 outline-none" />
+                    <button onClick={() => removeArrayItem('specialized_area', i)} className="text-rose-400 hover:text-rose-600"><FiTrash2 size={14} /></button>
+                  </div>
                 ))}
+                <button onClick={() => addArrayItem('specialized_area')}
+                  className="flex items-center gap-1 text-xs text-teal-600 font-medium hover:text-teal-700"><FiPlus size={12} /> Add</button>
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {(mentor.specialized_area || []).map((s, i) => (
+                  <span key={i} className="text-xs bg-teal-50 text-teal-700 px-2.5 py-1 rounded-lg border border-teal-100 font-medium">{s}</span>
+                ))}
+                {(!mentor.specialized_area || mentor.specialized_area.length === 0) && <p className="text-xs text-slate-400">No specializations added</p>}
+              </div>
+            )}
+          </div>
+        </div>
 
-          {/* Qualifications */}
-          {mentor?.education_qualification?.length > 0 && (
-            <div className="mt-4">
-              <p className="text-[10px] text-slate-400 uppercase font-bold mb-2">Education</p>
-              <div className="space-y-1">
-                {mentor.education_qualification.map((eq, i) => (
-                  <p key={i} className="text-xs text-slate-600 flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-violet-400" /> {eq}
+        {/* Education */}
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+            <FiAward size={14} className="text-violet-600" />
+            <h3 className="text-sm font-bold text-slate-700">Education</h3>
+          </div>
+          <div className="p-5">
+            {editing ? (
+              <div className="space-y-2">
+                {(form.education_qualification || []).map((eq, i) => (
+                  <div key={i} className="flex gap-2">
+                    <input type="text" value={eq} onChange={e => updateArrayItem('education_qualification', i, e.target.value)}
+                      className="flex-1 px-3 py-1.5 border border-slate-200 rounded text-sm focus:border-teal-400 outline-none" />
+                    <button onClick={() => removeArrayItem('education_qualification', i)} className="text-rose-400 hover:text-rose-600"><FiTrash2 size={14} /></button>
+                  </div>
+                ))}
+                <button onClick={() => addArrayItem('education_qualification')}
+                  className="flex items-center gap-1 text-xs text-teal-600 font-medium hover:text-teal-700"><FiPlus size={12} /> Add</button>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {(mentor.education_qualification || []).map((eq, i) => (
+                  <p key={i} className="text-sm text-slate-600 flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-violet-400 flex-shrink-0" /> {eq}
                   </p>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
+        </div>
+
+        {/* Work Experience */}
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+            <FiBriefcase size={14} className="text-amber-600" />
+            <h3 className="text-sm font-bold text-slate-700">Work Experience</h3>
+          </div>
+          <div className="p-5">
+            {editing ? (
+              <div className="space-y-2">
+                {(form.work_experience || []).map((we, i) => (
+                  <div key={i} className="flex gap-2">
+                    <input type="text" value={we} onChange={e => updateArrayItem('work_experience', i, e.target.value)}
+                      className="flex-1 px-3 py-1.5 border border-slate-200 rounded text-sm focus:border-teal-400 outline-none" />
+                    <button onClick={() => removeArrayItem('work_experience', i)} className="text-rose-400 hover:text-rose-600"><FiTrash2 size={14} /></button>
+                  </div>
+                ))}
+                <button onClick={() => addArrayItem('work_experience')}
+                  className="flex items-center gap-1 text-xs text-teal-600 font-medium hover:text-teal-700"><FiPlus size={12} /> Add</button>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {(mentor.work_experience || []).map((we, i) => (
+                  <p key={i} className="text-sm text-slate-600 flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 flex-shrink-0" /> {we}
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Training Experience */}
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+            <FiAward size={14} className="text-emerald-600" />
+            <h3 className="text-sm font-bold text-slate-700">Training Experience</h3>
+          </div>
+          <div className="p-5">
+            {editing ? (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">Years</label>
+                  <input type="text" value={form.training_experience?.years || ''} onChange={e => setForm({ ...form, training_experience: { ...form.training_experience, years: e.target.value } })}
+                    className="w-full mt-1 px-3 py-1.5 border border-slate-200 rounded text-sm focus:border-teal-400 outline-none" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">Students Trained</label>
+                  <input type="text" value={form.training_experience?.students || ''} onChange={e => setForm({ ...form, training_experience: { ...form.training_experience, students: e.target.value } })}
+                    className="w-full mt-1 px-3 py-1.5 border border-slate-200 rounded text-sm focus:border-teal-400 outline-none" />
+                </div>
+              </div>
+            ) : (
+              <div className="flex gap-6">
+                <div className="text-center">
+                  <p className="text-2xl font-bold text-emerald-600">{mentor.training_experience?.years || '—'}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Years</p>
+                </div>
+                <div className="w-px bg-slate-200" />
+                <div className="text-center">
+                  <p className="text-2xl font-bold text-emerald-600">{mentor.training_experience?.students || '—'}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Students</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* About & Life Journey */}
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+            <FiFileText size={14} className="text-blue-600" />
+            <h3 className="text-sm font-bold text-slate-700">About</h3>
+          </div>
+          <div className="p-5">
+            {editing ? (
+              <textarea value={form.details || ''} onChange={e => setForm({ ...form, details: e.target.value })} rows={4}
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-teal-400 outline-none resize-none" />
+            ) : (
+              <p className="text-sm text-slate-600 leading-relaxed">{mentor.details || 'No details added.'}</p>
+            )}
+          </div>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+            <FiMapPin size={14} className="text-rose-500" />
+            <h3 className="text-sm font-bold text-slate-700">Life Journey</h3>
+          </div>
+          <div className="p-5">
+            {editing ? (
+              <textarea value={form.lifeJourney || ''} onChange={e => setForm({ ...form, lifeJourney: e.target.value })} rows={4}
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-teal-400 outline-none resize-none" />
+            ) : (
+              <p className="text-sm text-slate-600 leading-relaxed">{mentor.lifeJourney || 'No journey details.'}</p>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Change Password */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
-          <FiLock className="text-rose-500" size={15} />
-          <h2 className="text-sm font-bold text-slate-700">Change Password</h2>
+        <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+          <FiLock size={14} className="text-rose-500" />
+          <h3 className="text-sm font-bold text-slate-700">Change Password</h3>
         </div>
-        <form onSubmit={handlePasswordChange} className="p-6 space-y-4">
+        <form onSubmit={handlePasswordChange} className="p-5 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-500 mb-1.5">Current Password</label>
             <input type="password" value={pwForm.currentPassword} onChange={e => setPwForm({ ...pwForm, currentPassword: e.target.value })} required
@@ -194,10 +455,10 @@ export default function MentorProfilePage() {
             </div>
           </div>
           {pwMsg && <p className="text-sm font-medium">{pwMsg}</p>}
-          <button type="submit" disabled={saving}
-            className="flex items-center gap-2 px-6 py-2.5 bg-rose-500 text-white rounded-lg text-sm font-bold hover:bg-rose-600 disabled:opacity-50 transition">
-            {saving ? <FiLoader className="animate-spin" size={14} /> : <FiLock size={14} />}
-            {saving ? 'Changing...' : 'Change Password'}
+          <button type="submit" disabled={pwSaving}
+            className="flex items-center gap-2 px-5 py-2.5 bg-rose-500 text-white rounded-lg text-sm font-bold hover:bg-rose-600 disabled:opacity-50 transition">
+            {pwSaving ? <FiLoader className="animate-spin" size={14} /> : <FiLock size={14} />}
+            {pwSaving ? 'Changing...' : 'Change Password'}
           </button>
         </form>
       </div>

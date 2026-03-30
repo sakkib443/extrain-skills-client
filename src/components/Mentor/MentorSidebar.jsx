@@ -16,6 +16,8 @@ const MentorSidebar = () => {
   const [openMenu, setOpenMenu] = useState(null);
   const [userName, setUserName] = useState('Mentor');
   const [userEmail, setUserEmail] = useState('');
+  const [userImage, setUserImage] = useState('');
+  const [designation, setDesignation] = useState('Mentor');
   const pathname = usePathname();
 
   useEffect(() => {
@@ -25,8 +27,25 @@ const MentorSidebar = () => {
         const u = JSON.parse(user);
         setUserName(u.firstName || u.name || 'Mentor');
         setUserEmail(u.email || '');
-      } catch (e) {}
+      } catch (e) { }
     }
+    // Fetch mentor profile for image & name
+    const fetchMentor = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+        const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
+        const res = await fetch(`${API}/mentors/me`, { headers: { Authorization: `Bearer ${token}` } });
+        const data = await res.json();
+        if (data.success && data.data) {
+          setUserName(data.data.name || 'Mentor');
+          setUserImage(data.data.image || '');
+          setDesignation(data.data.designation || 'Mentor');
+          setUserEmail(data.data.email || data.data.userId?.email || '');
+        }
+      } catch (e) { }
+    };
+    fetchMentor();
   }, []);
 
   const isActive = (href) =>
@@ -125,6 +144,38 @@ const MentorSidebar = () => {
               <FiChevronLeft size={12} className={`transition-transform duration-300 ${collapsed ? 'rotate-180' : ''}`} />
             </button>
           </div>
+
+          {/* Mentor Profile Card */}
+          {!collapsed && (
+            <Link href="/dashboard/mentor/profile" className="mx-3 mt-3 flex items-center gap-3 p-3 rounded-xl bg-gradient-to-r from-slate-50 to-teal-50 border border-slate-100 hover:border-teal-200 transition-all group">
+              <div className="w-10 h-10 rounded-xl overflow-hidden flex-shrink-0 shadow-sm">
+                {userImage ? (
+                  <img src={userImage} alt={userName} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white font-bold text-sm">
+                    {userName.charAt(0).toUpperCase()}
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-slate-800 truncate group-hover:text-teal-700 transition">{userName}</p>
+                <p className="text-[10px] text-teal-600 font-medium truncate">{designation}</p>
+              </div>
+            </Link>
+          )}
+          {collapsed && (
+            <Link href="/dashboard/mentor/profile" className="mx-auto mt-3 block" title={userName}>
+              <div className="w-10 h-10 rounded-xl overflow-hidden mx-auto shadow-sm">
+                {userImage ? (
+                  <img src={userImage} alt={userName} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white font-bold text-sm">
+                    {userName.charAt(0).toUpperCase()}
+                  </div>
+                )}
+              </div>
+            </Link>
+          )}
 
           {/* Navigation */}
           <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5 sidebar-scroll">
@@ -237,8 +288,14 @@ const MentorSidebar = () => {
 
             {!collapsed && (
               <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-slate-50 mt-1">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-sm">
-                  {userName.charAt(0).toUpperCase()}
+                <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 shadow-sm">
+                  {userImage ? (
+                    <img src={userImage} alt={userName} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white text-xs font-bold">
+                      {userName.charAt(0).toUpperCase()}
+                    </div>
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-slate-700 truncate">{userName}</p>
