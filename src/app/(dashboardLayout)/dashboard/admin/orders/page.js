@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   FiLoader, FiShoppingCart, FiCheck, FiX, FiSearch,
   FiDollarSign, FiClock, FiAlertCircle,
-  FiChevronDown, FiCalendar, FiFilter, FiGlobe, FiBookOpen,
+  FiChevronDown, FiCalendar, FiFilter, FiGlobe, FiBookOpen, FiTrash2,
 } from 'react-icons/fi';
 import { SkeletonCard, SkeletonRow } from '@/components/Shared/Skeleton';
 
@@ -28,7 +28,7 @@ export default function OrdersPage() {
   const loadOrders = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API}/enrollments/all`, {
+      const res = await fetch(`${API}/enrollments/all?includeDeleted=true`, {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       const data = await res.json();
@@ -99,11 +99,34 @@ export default function OrdersPage() {
     }
   };
 
+  const handleDeleteOrder = async (orderId) => {
+    if (!confirm('⚠️ এই অর্ডারটি permanently ডিলিট হবে। আপনি কি নিশ্চিত?')) return;
+    setProcessing(orderId);
+    try {
+      const res = await fetch(`${API}/enrollments/order/${orderId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      const data = await res.json();
+      if (data.success) {
+        loadOrders();
+        alert('✅ অর্ডার সফলভাবে ডিলিট হয়েছে!');
+      } else {
+        alert(data.message || 'Error');
+      }
+    } catch (err) {
+      alert('Error deleting order');
+    } finally {
+      setProcessing(null);
+    }
+  };
+
   const getStatusColor = (s) => ({
     active: 'bg-emerald-50 text-emerald-600 border-emerald-300',
     pending: 'bg-amber-50 text-amber-600 border-amber-300',
     cancelled: 'bg-red-50 text-red-500 border-red-300',
     completed: 'bg-blue-50 text-blue-600 border-blue-300',
+    deleted: 'bg-rose-100 text-rose-600 border-rose-400',
   }[s] || 'bg-slate-100 text-slate-500 border-slate-300');
 
   const getPaymentColor = (s) => ({
@@ -133,6 +156,7 @@ export default function OrdersPage() {
       (filterStatus === 'pending' && o.status === 'pending') ||
       (filterStatus === 'active' && o.status === 'active') ||
       (filterStatus === 'cancelled' && o.status === 'cancelled') ||
+      (filterStatus === 'deleted' && o.status === 'deleted') ||
       (filterStatus === 'installment' && installments[o._id]);
     const matchType = filterType === 'all' || (o.courseId?.type || '').toLowerCase() === filterType;
     const matchCourse = filterCourse === 'all' || o.courseId?._id === filterCourse;
@@ -183,11 +207,11 @@ export default function OrdersPage() {
               placeholder="Search by name, course, or transaction ID..."
               className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200/60 text-sm focus:border-teal-400 outline-none bg-white shadow-sm" />
           </div>
-          <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
-            {['all', 'pending', 'active', 'installment', 'cancelled'].map(s => (
+          <div className="flex gap-1 bg-slate-100 rounded-xl p-1 flex-wrap">
+            {['all', 'pending', 'active', 'installment', 'cancelled', 'deleted'].map(s => (
               <button key={s} onClick={() => setFilterStatus(s)}
                 className={`px-3 py-2 rounded-lg text-sm capitalize transition ${filterStatus === s ? 'bg-white text-teal-600 shadow-sm font-medium' : 'text-slate-500'}`}>
-                {s === 'installment' ? '📋 Installment' : s}
+                {s === 'installment' ? '📋 Installment' : s === 'deleted' ? '🗑️ Deleted' : s}
               </button>
             ))}
           </div>
@@ -342,13 +366,14 @@ export default function OrdersPage() {
                             <select
                               value={order.status}
                               onChange={(e) => handleStatusChange(order._id, e.target.value)}
-                              disabled={processing === order._id}
+                              disabled={processing === order._id || order.status === 'deleted'}
                               className={`appearance-none px-3 py-1.5 pr-7 rounded-md text-xs font-medium border cursor-pointer outline-none disabled:opacity-50 ${getStatusColor(order.status)}`}
                             >
                               <option value="pending">Pending</option>
                               <option value="active">Approved</option>
                               <option value="cancelled">Cancelled</option>
                               <option value="completed">Completed</option>
+                              {order.status === 'deleted' && <option value="deleted">🗑️ Deleted</option>}
                             </select>
                             <FiChevronDown size={10} className="absolute right-2 top-2.5 pointer-events-none opacity-40" />
                           </div>
@@ -376,20 +401,32 @@ export default function OrdersPage() {
 
                         {/* Actions */}
                         <td className="px-5 py-3.5 text-right">
-                          {order.status === 'pending' && (
-                            <div className="flex items-center gap-1.5 justify-end">
-                              <button onClick={() => handleApprove(order._id)} disabled={processing === order._id}
-                                className="px-4 py-2 bg-emerald-500 text-white text-sm rounded-lg hover:bg-emerald-600 disabled:opacity-50 transition">
-                                ✓ Approve
-                              </button>
-                              <button onClick={() => handleStatusChange(order._id, 'cancelled')} disabled={processing === order._id}
-                                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition">
-                                <FiX size={16} />
-                              </button>
-                            </div>
-                          )}
-                          {order.status === 'active' && <span className="text-sm text-emerald-500">✓ Approved</span>}
-                          {order.status === 'cancelled' && <span className="text-sm text-red-400">Cancelled</span>}
+                          <div className="flex items-center gap-1.5 justify-end">
+                            {order.status === 'pending' && (
+                              <>
+                                <button onClick={() => handleApprove(order._id)} disabled={processing === order._id}
+                                  className="px-4 py-2 bg-emerald-500 text-white text-sm rounded-lg hover:bg-emerald-600 disabled:opacity-50 transition">
+                                  ✓ Approve
+                                </button>
+                                <button onClick={() => handleStatusChange(order._id, 'cancelled')} disabled={processing === order._id}
+                                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition">
+                                  <FiX size={16} />
+                                </button>
+                              </>
+                            )}
+                            {order.status === 'active' && <span className="text-sm text-emerald-500">✓ Approved</span>}
+                            {order.status === 'cancelled' && <span className="text-sm text-red-400">Cancelled</span>}
+                            {order.status === 'deleted' && <span className="text-sm text-rose-500 font-medium">🗑️ Enrollment Deleted</span>}
+                            {/* Delete button - always visible for admin */}
+                            <button
+                              onClick={() => handleDeleteOrder(order._id)}
+                              disabled={processing === order._id}
+                              title="Permanently delete this order"
+                              className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 transition border border-transparent hover:border-red-200 disabled:opacity-50"
+                            >
+                              <FiTrash2 size={15} />
+                            </button>
+                          </div>
                         </td>
                       </tr>
 

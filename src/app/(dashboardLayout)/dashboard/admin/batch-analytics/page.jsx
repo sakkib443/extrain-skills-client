@@ -7,6 +7,8 @@ import {
   FiCheckCircle, FiArrowRight, FiRefreshCw,
   FiArrowLeft, FiTrendingUp, FiAlertCircle,
   FiPlay, FiTarget, FiSearch, FiFilter, FiX,
+  FiChevronDown, FiDollarSign, FiAward, FiLoader,
+  FiMail, FiPhone, FiPercent,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
@@ -25,17 +27,339 @@ const daysUntil = (d) => {
   return Math.ceil(diff / (1000 * 60 * 60 * 24));
 };
 
+const formatTaka = (n) => `৳${(n || 0).toLocaleString('en-IN')}`;
+
 const STATUS_STYLES = {
   upcoming: { label: 'Upcoming', bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-200', dot: 'bg-blue-500' },
   active: { label: 'Running', bg: 'bg-emerald-50', text: 'text-emerald-600', border: 'border-emerald-200', dot: 'bg-emerald-500' },
   completed: { label: 'Completed', bg: 'bg-slate-100', text: 'text-slate-500', border: 'border-slate-200', dot: 'bg-slate-400' },
 };
 
+// ─── Mini Progress Bar ──────────────────────────────────────
+const MiniProgress = ({ value, color = 'teal', label, sublabel }) => (
+  <div className="flex-1">
+    <div className="flex justify-between items-center mb-1">
+      <span className="text-[11px] text-slate-500 font-medium">{label}</span>
+      <span className={`text-[11px] font-bold text-${color}-600`}>{value}%</span>
+    </div>
+    <div className="w-full bg-slate-100 rounded-full h-1.5">
+      <div className={`h-1.5 rounded-full bg-${color}-500 transition-all duration-500`}
+        style={{ width: `${Math.min(value, 100)}%` }} />
+    </div>
+    {sublabel && <p className="text-[10px] text-slate-400 mt-0.5">{sublabel}</p>}
+  </div>
+);
+
+// ─── Stat Mini Card ─────────────────────────────────────────
+const StatMini = ({ icon: Icon, label, value, color = 'slate', sub }) => (
+  <div className="bg-white rounded-xl border border-slate-100 p-3 flex items-center gap-3">
+    <div className={`w-9 h-9 rounded-lg bg-${color}-50 flex items-center justify-center flex-shrink-0`}>
+      <Icon size={16} className={`text-${color}-500`} />
+    </div>
+    <div>
+      <p className="text-lg font-bold text-slate-800 leading-none">{value}</p>
+      <p className="text-[10px] text-slate-400 font-medium mt-0.5">{label}</p>
+      {sub && <p className="text-[10px] text-slate-400">{sub}</p>}
+    </div>
+  </div>
+);
+
+// ─── Batch Dropdown Content ─────────────────────────────────
+function BatchDropdown({ batchId, batchStatus }) {
+  const [details, setDetails] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [activeSection, setActiveSection] = useState('overview');
+
+  useEffect(() => {
+    loadDetails();
+  }, [batchId]);
+
+  const loadDetails = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/analytics/batch-details/${batchId}`, { headers: hdrs() });
+      const data = await res.json();
+      if (data.success) setDetails(data.data);
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  };
+
+  if (loading) {
+    return (
+      <div className="p-6 flex items-center justify-center gap-2 text-slate-400">
+        <FiLoader size={16} className="animate-spin" />
+        <span className="text-sm">Loading batch details...</span>
+      </div>
+    );
+  }
+
+  if (!details) {
+    return <div className="p-6 text-center text-sm text-slate-400">Failed to load details</div>;
+  }
+
+  const { classes, attendance, students, payment, certificates, batch } = details;
+
+  const sections = batchStatus === 'completed'
+    ? ['overview', 'students', 'payment', 'certificates']
+    : batchStatus === 'upcoming'
+      ? ['overview', 'students', 'payment']
+      : ['overview', 'students', 'payment'];
+
+  const sectionLabels = {
+    overview: batchStatus === 'running' ? '📊 Classes & Attendance' : batchStatus === 'upcoming' ? '📅 Timeline' : '✅ Summary',
+    students: '👥 Students',
+    payment: '💰 Payment',
+    certificates: '🎓 Certificates',
+  };
+
+  return (
+    <div className="border-t border-slate-100 bg-slate-50/50">
+      {/* Section Tabs */}
+      <div className="flex items-center gap-1 px-4 pt-3 pb-0 overflow-x-auto">
+        {sections.map(s => (
+          <button key={s} onClick={() => setActiveSection(s)}
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition
+              ${activeSection === s
+                ? 'bg-white text-slate-800 shadow-sm border border-slate-200/60'
+                : 'text-slate-500 hover:text-slate-700 hover:bg-white/60'
+              }`}>
+            {sectionLabels[s]}
+          </button>
+        ))}
+      </div>
+
+      <div className="p-4">
+        {/* ═══ OVERVIEW SECTION ═══ */}
+        {activeSection === 'overview' && (
+          <div className="space-y-4">
+            {/* Running: Classes + Attendance */}
+            {(batchStatus === 'running' || batchStatus === 'active') && (
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <StatMini icon={FiBook} label="Total Classes" value={classes.total} color="violet" />
+                  <StatMini icon={FiCheckCircle} label="Completed" value={classes.completed} color="emerald" />
+                  <StatMini icon={FiClock} label="Upcoming" value={classes.upcoming} color="blue" />
+                  <StatMini icon={FiUsers} label="Attendance" value={`${attendance.overallPct}%`} color="teal" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <MiniProgress value={classes.progressPct} color="violet" label="Class Progress"
+                    sublabel={`${classes.completed}/${classes.total} classes done`} />
+                  <MiniProgress value={attendance.overallPct} color="teal" label="Overall Attendance"
+                    sublabel={`${attendance.totalSessions} sessions recorded`} />
+                </div>
+                {/* Batch info */}
+                <div className="bg-white rounded-xl border border-slate-100 p-3">
+                  <div className="flex flex-wrap gap-4 text-[11px] text-slate-500">
+                    {batch.classTime && <span>🕐 Class Time: <strong className="text-slate-700">{batch.classTime}</strong></span>}
+                    {batch.classDays?.length > 0 && <span>📅 Days: <strong className="text-slate-700">{batch.classDays.join(', ')}</strong></span>}
+                    {batch.mentorId?.name && <span>👨‍🏫 Mentor: <strong className="text-slate-700">{batch.mentorId.name}</strong></span>}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Upcoming: Timeline */}
+            {batchStatus === 'upcoming' && (
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <StatMini icon={FiUsers} label="Enrolled" value={students.length} color="blue" />
+                  <StatMini icon={FiClock} label="Starts In" value={`${daysUntil(batch.startDate)} days`} color="violet" />
+                  <StatMini icon={FiCalendar} label="Start Date" value={formatDate(batch.startDate)} color="teal" />
+                  <StatMini icon={FiCalendar} label="End Date" value={formatDate(batch.endDate)} color="slate" />
+                </div>
+                <div className="bg-white rounded-xl border border-slate-100 p-3">
+                  <div className="flex flex-wrap gap-4 text-[11px] text-slate-500">
+                    {batch.classTime && <span>🕐 Class Time: <strong className="text-slate-700">{batch.classTime}</strong></span>}
+                    {batch.classDays?.length > 0 && <span>📅 Days: <strong className="text-slate-700">{batch.classDays.join(', ')}</strong></span>}
+                    {batch.mentorId?.name && <span>👨‍🏫 Mentor: <strong className="text-slate-700">{batch.mentorId.name}</strong></span>}
+                    <span>💺 Max Seats: <strong className="text-slate-700">{batch.maxStudents || 50}</strong></span>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Completed: Summary */}
+            {batchStatus === 'completed' && (
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <StatMini icon={FiBook} label="Total Classes" value={classes.total} color="violet" />
+                  <StatMini icon={FiUsers} label="Students" value={students.length} color="blue" />
+                  <StatMini icon={FiPercent} label="Attendance" value={`${attendance.overallPct}%`} color="teal" />
+                  <StatMini icon={FiAward} label="Certificates" value={certificates.active} color="amber" />
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <MiniProgress value={classes.progressPct} color="emerald" label="Classes Completed"
+                    sublabel={`${classes.completed}/${classes.total}`} />
+                  <MiniProgress value={attendance.overallPct} color="teal" label="Final Attendance"
+                    sublabel={`${attendance.totalSessions} sessions`} />
+                  <MiniProgress
+                    value={students.length > 0 ? Math.round((students.filter(s => s.studentStatus === 'completed').length / students.length) * 100) : 0}
+                    color="blue" label="Completion Rate"
+                    sublabel={`${students.filter(s => s.studentStatus === 'completed').length}/${students.length} completed`} />
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* ═══ STUDENTS SECTION ═══ */}
+        {activeSection === 'students' && (
+          <div>
+            {students.length === 0 ? (
+              <div className="text-center py-6 text-sm text-slate-400">
+                <FiUsers className="mx-auto mb-2" size={24} />
+                No students enrolled yet
+              </div>
+            ) : (
+              <div className="bg-white rounded-xl border border-slate-100 overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-100">
+                      <th className="text-left px-4 py-2.5 text-[11px] font-semibold text-slate-500">Student</th>
+                      <th className="text-center px-3 py-2.5 text-[11px] font-semibold text-slate-500">Status</th>
+                      <th className="text-center px-3 py-2.5 text-[11px] font-semibold text-slate-500">Attendance</th>
+                      {batchStatus === 'completed' && (
+                        <th className="text-center px-3 py-2.5 text-[11px] font-semibold text-slate-500">Progress</th>
+                      )}
+                      <th className="text-right px-4 py-2.5 text-[11px] font-semibold text-slate-500">Payment</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {students.map((s, i) => (
+                      <tr key={s._id || i} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50">
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">
+                              {s.name?.charAt(0)?.toUpperCase() || '?'}
+                            </div>
+                            <div>
+                              <p className="text-xs font-semibold text-slate-700 leading-tight">{s.name}</p>
+                              <p className="text-[10px] text-slate-400">{s.email || s.phone}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full
+                            ${s.studentStatus === 'active' ? 'bg-emerald-50 text-emerald-600' :
+                              s.studentStatus === 'completed' ? 'bg-blue-50 text-blue-600' :
+                                s.studentStatus === 'dropout' ? 'bg-red-50 text-red-500' :
+                                  'bg-slate-100 text-slate-500'
+                            }`}>
+                            {s.studentStatus}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <div className="w-12 bg-slate-100 rounded-full h-1.5">
+                              <div className={`h-1.5 rounded-full transition-all ${s.attendancePct >= 75 ? 'bg-emerald-500' : s.attendancePct >= 50 ? 'bg-amber-500' : 'bg-red-400'}`}
+                                style={{ width: `${Math.min(s.attendancePct, 100)}%` }} />
+                            </div>
+                            <span className={`text-[10px] font-bold ${s.attendancePct >= 75 ? 'text-emerald-600' : s.attendancePct >= 50 ? 'text-amber-600' : 'text-red-500'}`}>
+                              {s.attendancePct}%
+                            </span>
+                          </div>
+                        </td>
+                        {batchStatus === 'completed' && (
+                          <td className="px-3 py-2.5 text-center">
+                            <span className="text-[11px] font-semibold text-slate-600">{s.completionPercent}%</span>
+                          </td>
+                        )}
+                        <td className="px-4 py-2.5 text-right">
+                          <span className={`text-[11px] font-semibold ${s.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>
+                            {s.paymentStatus === 'paid' ? '✓ Paid' : '⏳ Pending'}
+                          </span>
+                          <p className="text-[10px] text-slate-400">{formatTaka(s.paymentAmount)}</p>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ═══ PAYMENT SECTION ═══ */}
+        {activeSection === 'payment' && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <StatMini icon={FiDollarSign} label="Total Collected" value={formatTaka(payment.totalCollected)} color="emerald" />
+              <StatMini icon={FiClock} label="Pending" value={formatTaka(payment.totalPending)} color="amber" />
+              <StatMini icon={FiCheckCircle} label="Paid Students" value={payment.paidCount} color="teal" />
+              <StatMini icon={FiAlertCircle} label="Pending Students" value={payment.pendingCount} color="rose" />
+            </div>
+
+            {/* Payment progress */}
+            <div className="bg-white rounded-xl border border-slate-100 p-3">
+              <MiniProgress
+                value={payment.totalAmount > 0 ? Math.round((payment.totalCollected / payment.totalAmount) * 100) : 0}
+                color="emerald" label="Collection Progress"
+                sublabel={`${formatTaka(payment.totalCollected)} of ${formatTaka(payment.totalAmount)} collected`} />
+            </div>
+
+            {/* Installment Info */}
+            {payment.installments.total > 0 && (
+              <div className="bg-white rounded-xl border border-slate-100 p-3">
+                <h4 className="text-xs font-semibold text-slate-700 mb-3 flex items-center gap-1.5">
+                  📋 Installment Summary
+                </h4>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="text-center">
+                    <p className="text-lg font-bold text-emerald-600">{payment.installments.paid}</p>
+                    <p className="text-[10px] text-slate-400">Paid ({formatTaka(payment.installments.paidAmount)})</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-lg font-bold text-amber-600">{payment.installments.due}</p>
+                    <p className="text-[10px] text-slate-400">Due ({formatTaka(payment.installments.dueAmount)})</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-lg font-bold text-blue-600">{payment.installments.upcoming}</p>
+                    <p className="text-[10px] text-slate-400">Upcoming</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ═══ CERTIFICATES SECTION ═══ */}
+        {activeSection === 'certificates' && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-3">
+              <StatMini icon={FiAward} label="Total Issued" value={certificates.total} color="amber" />
+              <StatMini icon={FiCheckCircle} label="Active" value={certificates.active} color="emerald" />
+              <StatMini icon={FiClock} label="Pending" value={certificates.pending} color="blue" />
+            </div>
+            {certificates.total === 0 && (
+              <div className="text-center py-4 text-sm text-slate-400">
+                <FiAward className="mx-auto mb-2" size={24} />
+                No certificates issued yet
+              </div>
+            )}
+            {students.length > 0 && (
+              <div className="bg-white rounded-xl border border-slate-100 p-3">
+                <MiniProgress
+                  value={students.length > 0 ? Math.round((certificates.active / students.length) * 100) : 0}
+                  color="amber" label="Certificate Issuance"
+                  sublabel={`${certificates.active} of ${students.length} students received certificates`} />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ═════════════════════════════════════════════════════════════
+// MAIN PAGE
+// ═════════════════════════════════════════════════════════════
 export default function BatchAnalyticsPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('running');
   const [courses, setCourses] = useState([]);
+  const [expandedBatch, setExpandedBatch] = useState(null);
 
   // Advanced filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -80,24 +404,20 @@ export default function BatchAnalyticsPage() {
   const hasActiveFilter = searchQuery || selectedCourse || selectedMonth || capacityFilter !== 'all';
 
   const currentBatches = rawBatches.filter(batch => {
-    // Search filter
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       const matchName = (batch.name || batch.id || '').toLowerCase().includes(q);
       const matchCourse = (batch.courseName || batch.courseId?.title || '').toLowerCase().includes(q);
       if (!matchName && !matchCourse) return false;
     }
-    // Course filter
     if (selectedCourse) {
       const courseId = typeof batch.courseId === 'object' ? batch.courseId?._id : batch.courseId;
       if (courseId !== selectedCourse) return false;
     }
-    // Month filter
     if (selectedMonth) {
       const startMonth = new Date(batch.startDate).getMonth();
       if (startMonth !== parseInt(selectedMonth)) return false;
     }
-    // Capacity filter
     if (capacityFilter !== 'all') {
       const pct = batch.seatsFilled || 0;
       if (capacityFilter === 'full' && pct < 80) return false;
@@ -110,6 +430,10 @@ export default function BatchAnalyticsPage() {
 
   const clearFilters = () => {
     setSearchQuery(''); setSelectedCourse(''); setSelectedMonth(''); setCapacityFilter('all');
+  };
+
+  const toggleExpand = (batchId) => {
+    setExpandedBatch(expandedBatch === batchId ? null : batchId);
   };
 
   return (
@@ -168,7 +492,6 @@ export default function BatchAnalyticsPage() {
       {/* ═══ Filters Bar ═══ */}
       <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm p-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Search - compact */}
           <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 w-44">
             <FiSearch size={12} className="text-slate-400 shrink-0" />
             <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
@@ -181,7 +504,6 @@ export default function BatchAnalyticsPage() {
 
           <div className="w-px h-6 bg-slate-200 hidden sm:block" />
 
-          {/* Course */}
           <select value={selectedCourse} onChange={e => setSelectedCourse(e.target.value)}
             className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-violet-300 transition max-w-[160px]">
             <option value="">All Courses</option>
@@ -190,7 +512,6 @@ export default function BatchAnalyticsPage() {
             ))}
           </select>
 
-          {/* Month */}
           <select value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)}
             className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-violet-300 transition">
             <option value="">All Months</option>
@@ -199,7 +520,6 @@ export default function BatchAnalyticsPage() {
             ))}
           </select>
 
-          {/* Capacity */}
           <select value={capacityFilter} onChange={e => setCapacityFilter(e.target.value)}
             className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-violet-300 transition">
             {CAPACITY_OPTIONS.map(o => (
@@ -207,7 +527,6 @@ export default function BatchAnalyticsPage() {
             ))}
           </select>
 
-          {/* Clear */}
           {hasActiveFilter && (
             <button onClick={clearFilters}
               className="flex items-center gap-1 px-2 py-1.5 text-[11px] font-medium text-red-500 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition">
@@ -225,7 +544,7 @@ export default function BatchAnalyticsPage() {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
               return (
-                <button key={tab.key} onClick={() => setActiveTab(tab.key)}
+                <button key={tab.key} onClick={() => { setActiveTab(tab.key); setExpandedBatch(null); }}
                   className={`flex items-center gap-2 px-4 py-2.5 rounded-t-lg text-xs font-medium transition-all border-b-2 ${isActive
                     ? `border-${tab.color}-500 text-${tab.color}-600 bg-${tab.color}-50/50`
                     : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
@@ -272,79 +591,100 @@ export default function BatchAnalyticsPage() {
                 const style = STATUS_STYLES[statusKey] || STATUS_STYLES.upcoming;
                 const days = daysUntil(batch.startDate);
                 const seatPct = batch.seatsFilled || 0;
+                const isExpanded = expandedBatch === batch._id;
 
                 return (
                   <div key={batch._id || idx}
-                    className="bg-white border border-slate-200/60 rounded-xl p-4 hover:shadow-md transition-all group">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                      {/* Course Image */}
-                      <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 shrink-0">
-                        {course.image ? (
-                          <img src={course.image} alt={course.title} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-violet-400 to-purple-500 flex items-center justify-center text-white font-bold text-lg">
-                            {(batch.courseName || course.title || 'B')?.charAt(0)}
-                          </div>
-                        )}
-                      </div>
+                    className={`bg-white border rounded-xl transition-all overflow-hidden ${isExpanded ? 'border-violet-200 shadow-md shadow-violet-100/30' : 'border-slate-200/60 hover:shadow-md'}`}>
 
-                      {/* Batch Info */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="text-sm font-semibold text-slate-800 truncate">
-                            {batch.name || batch.id}
-                          </h3>
-                          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${style.bg} ${style.text} border ${style.border}`}>
-                            {style.label}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-500 truncate mb-2">
-                          {batch.courseName || course.title || 'Course'}
-                          {course.type && <span className="text-slate-300"> • {course.type}</span>}
-                        </p>
-
-                        {/* Date + Students Info */}
-                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
-                          <span className="flex items-center gap-1">
-                            <FiCalendar size={11} className="text-slate-300" />
-                            {formatDate(batch.startDate)} — {formatDate(batch.endDate)}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <FiUsers size={11} className="text-slate-300" />
-                            <span className="font-semibold text-slate-600">{batch.enrolledStudents}</span>
-                            /{batch.maxStudents || 50} students
-                          </span>
-                          {activeTab === 'upcoming' && days > 0 && (
-                            <span className="flex items-center gap-1 text-blue-500 font-medium">
-                              <FiClock size={11} />
-                              Starts in {days} day{days > 1 ? 's' : ''}
-                            </span>
+                    {/* Card Header — clickable to expand */}
+                    <div
+                      className="p-4 cursor-pointer select-none"
+                      onClick={() => toggleExpand(batch._id)}
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                        {/* Course Image */}
+                        <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 shrink-0">
+                          {course.image ? (
+                            <img src={course.image} alt={course.title} className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-violet-400 to-purple-500 flex items-center justify-center text-white font-bold text-lg">
+                              {(batch.courseName || course.title || 'B')?.charAt(0)}
+                            </div>
                           )}
                         </div>
-                      </div>
 
-                      {/* Seats Progress */}
-                      <div className="sm:w-[120px] shrink-0">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-[10px] text-slate-400 font-medium">Seats Filled</span>
-                          <span className={`text-[11px] font-bold ${seatPct >= 80 ? 'text-emerald-600' : seatPct >= 50 ? 'text-amber-600' : 'text-slate-500'}`}>
-                            {seatPct}%
-                          </span>
+                        {/* Batch Info */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <h3 className="text-sm font-semibold text-slate-800 truncate">
+                              {batch.name || batch.id}
+                            </h3>
+                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${style.bg} ${style.text} border ${style.border}`}>
+                              {style.label}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-500 truncate mb-2">
+                            {batch.courseName || course.title || 'Course'}
+                            {course.type && <span className="text-slate-300"> • {course.type}</span>}
+                          </p>
+
+                          {/* Date + Students Info */}
+                          <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+                            <span className="flex items-center gap-1">
+                              <FiCalendar size={11} className="text-slate-300" />
+                              {formatDate(batch.startDate)} — {formatDate(batch.endDate)}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <FiUsers size={11} className="text-slate-300" />
+                              <span className="font-semibold text-slate-600">{batch.enrolledStudents}</span>
+                              /{batch.maxStudents || 50} students
+                            </span>
+                            {activeTab === 'upcoming' && days > 0 && (
+                              <span className="flex items-center gap-1 text-blue-500 font-medium">
+                                <FiClock size={11} />
+                                Starts in {days} day{days > 1 ? 's' : ''}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <div className="w-full bg-slate-100 rounded-full h-2">
-                          <div
-                            className={`h-2 rounded-full transition-all ${seatPct >= 80 ? 'bg-gradient-to-r from-emerald-400 to-emerald-500' :
-                              seatPct >= 50 ? 'bg-gradient-to-r from-amber-400 to-amber-500' :
-                                'bg-gradient-to-r from-blue-400 to-blue-500'
-                              }`}
-                            style={{ width: `${Math.min(seatPct, 100)}%` }}
-                          />
+
+                        {/* Seats Progress */}
+                        <div className="sm:w-[120px] shrink-0">
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="text-[10px] text-slate-400 font-medium">Seats Filled</span>
+                            <span className={`text-[11px] font-bold ${seatPct >= 80 ? 'text-emerald-600' : seatPct >= 50 ? 'text-amber-600' : 'text-slate-500'}`}>
+                              {seatPct}%
+                            </span>
+                          </div>
+                          <div className="w-full bg-slate-100 rounded-full h-2">
+                            <div
+                              className={`h-2 rounded-full transition-all ${seatPct >= 80 ? 'bg-gradient-to-r from-emerald-400 to-emerald-500' :
+                                seatPct >= 50 ? 'bg-gradient-to-r from-amber-400 to-amber-500' :
+                                  'bg-gradient-to-r from-blue-400 to-blue-500'
+                                }`}
+                              style={{ width: `${Math.min(seatPct, 100)}%` }}
+                            />
+                          </div>
+                          <p className="text-[10px] text-slate-400 mt-1 text-center">
+                            {batch.enrolledStudents}/{batch.maxStudents || 50}
+                          </p>
                         </div>
-                        <p className="text-[10px] text-slate-400 mt-1 text-center">
-                          {batch.enrolledStudents}/{batch.maxStudents || 50}
-                        </p>
+
+                        {/* Expand Chevron */}
+                        <button className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all shrink-0 ${isExpanded ? 'bg-violet-100 text-violet-600 rotate-180' : 'bg-slate-100 text-slate-400 hover:bg-violet-50 hover:text-violet-500'}`}>
+                          <FiChevronDown size={16} />
+                        </button>
                       </div>
                     </div>
+
+                    {/* Expandable Dropdown Content */}
+                    {isExpanded && (
+                      <BatchDropdown
+                        batchId={batch._id}
+                        batchStatus={activeTab === 'running' ? 'running' : activeTab === 'upcoming' ? 'upcoming' : 'completed'}
+                      />
+                    )}
                   </div>
                 );
               })}
@@ -352,85 +692,6 @@ export default function BatchAnalyticsPage() {
           )}
         </div>
       </div>
-
-      {/* ═══ Upcoming Timeline (if upcoming tab) ═══ */}
-      {activeTab === 'upcoming' && !loading && data?.upcoming?.length > 0 && (
-        <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white">
-              <FiTarget size={14} />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-slate-800">Upcoming Schedule</h2>
-              <p className="text-[11px] text-slate-400">Next batch start dates</p>
-            </div>
-          </div>
-          <div className="relative pl-6 border-l-2 border-blue-100 space-y-4">
-            {data.upcoming.slice(0, 6).map((batch, idx) => {
-              const days = daysUntil(batch.startDate);
-              return (
-                <div key={batch._id || idx} className="relative">
-                  <div className="absolute -left-[29px] top-1 w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-sm" />
-                  <div className="bg-blue-50/50 rounded-lg p-3 border border-blue-100/60">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-semibold text-slate-700">{batch.name || batch.id}</p>
-                        <p className="text-xs text-slate-500">{batch.courseName || batch.courseId?.title}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xs font-semibold text-blue-600">{formatDate(batch.startDate)}</p>
-                        {days > 0 && <p className="text-[10px] text-slate-400">{days} days left</p>}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4 mt-2 text-[11px] text-slate-400">
-                      <span><FiUsers size={10} className="inline mr-1" />{batch.enrolledStudents}/{batch.maxStudents || 50} enrolled</span>
-                      <span>{batch.seatsFilled}% filled</span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ═══ Running Batches Summary (if running tab) ═══ */}
-      {activeTab === 'running' && !loading && data?.running?.length > 0 && (
-        <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white">
-              <FiTrendingUp size={14} />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-slate-800">Active Batch Performance</h2>
-              <p className="text-[11px] text-slate-400">Enrollment vs capacity for running batches</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {data.running.map((batch, idx) => {
-              const pct = batch.seatsFilled || 0;
-              return (
-                <div key={batch._id || idx} className="bg-emerald-50/50 border border-emerald-100/60 rounded-xl p-4">
-                  <h3 className="text-sm font-semibold text-slate-700 truncate">{batch.name || batch.id}</h3>
-                  <p className="text-[11px] text-slate-400 truncate mb-3">{batch.courseName || batch.courseId?.title}</p>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] text-slate-500">{batch.enrolledStudents}/{batch.maxStudents || 50}</span>
-                    <span className={`text-xs font-bold ${pct >= 80 ? 'text-emerald-600' : 'text-amber-600'}`}>{pct}%</span>
-                  </div>
-                  <div className="w-full bg-emerald-100 rounded-full h-2.5">
-                    <div className="h-2.5 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500 transition-all"
-                      style={{ width: `${Math.min(pct, 100)}%` }} />
-                  </div>
-                  <div className="flex items-center justify-between mt-2 text-[10px] text-slate-400">
-                    <span>Started: {formatDate(batch.startDate)}</span>
-                    <span>Ends: {formatDate(batch.endDate)}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

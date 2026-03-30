@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   FiLoader, FiUsers, FiSearch, FiBook, FiCheck,
   FiCalendar, FiHash, FiChevronDown, FiFilter,
-  FiGlobe, FiBookOpen, FiUserCheck, FiRefreshCw, FiX,
+  FiGlobe, FiBookOpen, FiUserCheck, FiRefreshCw, FiX, FiTrash2,
 } from 'react-icons/fi';
 import { SkeletonCard, SkeletonRow } from '@/components/Shared/Skeleton';
 
@@ -27,6 +27,7 @@ export default function EnrollmentsPage() {
   const [transferCourseId, setTransferCourseId] = useState('');
   const [transferBatchId, setTransferBatchId] = useState('');
   const [transferring, setTransferring] = useState(false);
+  const [deleting, setDeleting] = useState(null);
 
   useEffect(() => { loadData(); }, []);
 
@@ -143,6 +144,28 @@ export default function EnrollmentsPage() {
     inactive: 'bg-slate-100 text-slate-500 border-slate-300',
   }[s] || 'bg-emerald-50 text-emerald-600 border-emerald-300');
 
+  const handleDeleteEnrollment = async (enrollmentId) => {
+    if (!confirm('⚠️ এই enrollment ডিলিট করলে Orders পেজে status "Deleted" দেখাবে। আপনি কি নিশ্চিত?')) return;
+    setDeleting(enrollmentId);
+    try {
+      const res = await fetch(`${API}/enrollments/enrollment/${enrollmentId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      const data = await res.json();
+      if (data.success) {
+        setEnrollments(prev => prev.filter(e => e._id !== enrollmentId));
+        alert('✅ Enrollment সফলভাবে ডিলিট হয়েছে! Orders ে status "Deleted" দেখাবে।');
+      } else {
+        alert(data.message || 'Error');
+      }
+    } catch (err) {
+      alert('Error deleting enrollment');
+    } finally {
+      setDeleting(null);
+    }
+  };
+
   const totalEnrolled = enrollments.length;
   const withBatch = enrollments.filter(e => e.batchId).length;
   const withoutBatch = totalEnrolled - withBatch;
@@ -174,7 +197,7 @@ export default function EnrollmentsPage() {
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {loading ? (
-          <>{[1,2,3,4].map(i => <SkeletonCard key={i} />)}</>
+          <>{[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}</>
         ) : [
           { label: 'Total Enrolled', value: totalEnrolled, icon: FiUsers, color: 'text-teal-600', bg: 'bg-teal-50' },
           { label: 'Batch Assigned', value: withBatch, icon: FiCheck, color: 'text-emerald-600', bg: 'bg-emerald-50' },
@@ -222,9 +245,8 @@ export default function EnrollmentsPage() {
           <div className="relative">
             <FiGlobe size={13} className="absolute left-2.5 top-[8px] pointer-events-none text-slate-400" />
             <select value={filterType} onChange={(e) => setFilterType(e.target.value)}
-              className={`appearance-none pl-8 pr-7 py-1.5 rounded-lg border text-sm cursor-pointer outline-none transition ${
-                filterType !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
-              }`}>
+              className={`appearance-none pl-8 pr-7 py-1.5 rounded-lg border text-sm cursor-pointer outline-none transition ${filterType !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
+                }`}>
               <option value="all">All Types</option>
               <option value="online">Online</option>
               <option value="offline">Offline</option>
@@ -237,9 +259,8 @@ export default function EnrollmentsPage() {
           <div className="relative">
             <FiBookOpen size={13} className="absolute left-2.5 top-[8px] pointer-events-none text-slate-400" />
             <select value={filterCourse} onChange={(e) => setFilterCourse(e.target.value)}
-              className={`appearance-none pl-8 pr-7 py-1.5 rounded-lg border text-sm cursor-pointer outline-none transition max-w-[220px] truncate ${
-                filterCourse !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
-              }`}>
+              className={`appearance-none pl-8 pr-7 py-1.5 rounded-lg border text-sm cursor-pointer outline-none transition max-w-[220px] truncate ${filterCourse !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
+                }`}>
               <option value="all">All Courses</option>
               {courseList.map(c => (
                 <option key={c.id} value={c.id}>{c.title}</option>
@@ -252,9 +273,8 @@ export default function EnrollmentsPage() {
           <div className="relative">
             <FiUserCheck size={13} className="absolute left-2.5 top-[8px] pointer-events-none text-slate-400" />
             <select value={filterStudentStatus} onChange={(e) => setFilterStudentStatus(e.target.value)}
-              className={`appearance-none pl-8 pr-7 py-1.5 rounded-lg border text-sm cursor-pointer outline-none transition ${
-                filterStudentStatus !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
-              }`}>
+              className={`appearance-none pl-8 pr-7 py-1.5 rounded-lg border text-sm cursor-pointer outline-none transition ${filterStudentStatus !== 'all' ? 'bg-teal-50 text-teal-600 border-teal-200' : 'bg-white text-slate-600 border-slate-200'
+                }`}>
               <option value="all">All Status</option>
               <option value="active">Active</option>
               <option value="completed">Completed</option>
@@ -283,12 +303,12 @@ export default function EnrollmentsPage() {
             <table className="w-full">
               <thead>
                 <tr className="bg-slate-50/80 border-b border-slate-100">
-                  {['Student','Course','Enrolled','Progress','Status','Batch'].map(h => (
+                  {['Student', 'Course', 'Enrolled', 'Progress', 'Status', 'Batch'].map(h => (
                     <th key={h} className="text-left px-5 py-3 text-sm font-medium text-slate-500">{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody>{[1,2,3,4,5].map(i => <SkeletonRow key={i} />)}</tbody>
+              <tbody>{[1, 2, 3, 4, 5].map(i => <SkeletonRow key={i} />)}</tbody>
             </table>
           </div>
         </div>
@@ -406,11 +426,10 @@ export default function EnrollmentsPage() {
                             value={currentBatchId}
                             onChange={onBatchChange}
                             disabled={assigning === enrollment._id}
-                            className={`appearance-none px-3 py-1.5 pr-7 rounded-md text-sm cursor-pointer outline-none transition disabled:opacity-50 border ${
-                              currentBatchId
+                            className={`appearance-none px-3 py-1.5 pr-7 rounded-md text-sm cursor-pointer outline-none transition disabled:opacity-50 border ${currentBatchId
                                 ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
                                 : 'bg-slate-50 text-slate-500 border-slate-200 hover:border-teal-300'
-                            }`}
+                              }`}
                           >
                             <option value="">— Select Batch —</option>
                             {availableBatches.length === 0 ? (
@@ -428,13 +447,24 @@ export default function EnrollmentsPage() {
                         </div>
                       </td>
 
-                      {/* Transfer */}
+                      {/* Actions */}
                       <td className="px-5 py-3 text-center">
-                        <button onClick={() => openTransfer(enrollment)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-violet-600 bg-violet-50 hover:bg-violet-100 rounded-lg border border-violet-200 transition"
-                          title="Transfer to another course">
-                          <FiRefreshCw size={11} /> Transfer
-                        </button>
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button onClick={() => openTransfer(enrollment)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-violet-600 bg-violet-50 hover:bg-violet-100 rounded-lg border border-violet-200 transition"
+                            title="Transfer to another course">
+                            <FiRefreshCw size={11} /> Transfer
+                          </button>
+                          <button
+                            onClick={() => handleDeleteEnrollment(enrollment._id)}
+                            disabled={deleting === enrollment._id}
+                            title="Delete this enrollment"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-500 bg-red-50 hover:bg-red-100 rounded-lg border border-red-200 transition disabled:opacity-50"
+                          >
+                            {deleting === enrollment._id ? <FiLoader size={11} className="animate-spin" /> : <FiTrash2 size={11} />}
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
