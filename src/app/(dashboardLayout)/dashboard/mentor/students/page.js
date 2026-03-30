@@ -1,196 +1,229 @@
 'use client';
 
-import React, { useState } from 'react';
-import { FiUsers, FiSearch, FiMail, FiPhone, FiBook, FiAward, FiTrendingUp, FiMoreVertical } from 'react-icons/fi';
+import React, { useState, useEffect } from 'react';
+import { FiUsers, FiSearch, FiMail, FiPhone, FiBook, FiLoader, FiCalendar } from 'react-icons/fi';
+
+const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
 export default function MentorStudentsPage() {
-    const [searchQuery, setSearchQuery] = useState('');
-    const [selectedCourse, setSelectedCourse] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [batches, setBatches] = useState([]);
+  const [enrollments, setEnrollments] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedBatch, setSelectedBatch] = useState('all');
 
-    const students = [
-        { id: 1, name: 'Rahim Ahmed', email: 'rahim@email.com', phone: '01712345678', course: 'MERN Stack', progress: 85, grade: 'A+', avatar: 'R', status: 'active' },
-        { id: 2, name: 'Fatima Khan', email: 'fatima@email.com', phone: '01723456789', course: 'React Advanced', progress: 72, grade: 'A', avatar: 'F', status: 'active' },
-        { id: 3, name: 'Karim Hossain', email: 'karim@email.com', phone: '01734567890', course: 'MERN Stack', progress: 95, grade: 'A+', avatar: 'K', status: 'active' },
-        { id: 4, name: 'Ayesha Begum', email: 'ayesha@email.com', phone: '01745678901', course: 'Node.js Backend', progress: 68, grade: 'B+', avatar: 'A', status: 'active' },
-        { id: 5, name: 'Hassan Ali', email: 'hassan@email.com', phone: '01756789012', course: 'React Advanced', progress: 45, grade: 'B', avatar: 'H', status: 'inactive' },
-        { id: 6, name: 'Nadia Islam', email: 'nadia@email.com', phone: '01767890123', course: 'MERN Stack', progress: 92, grade: 'A+', avatar: 'N', status: 'active' },
-    ];
+  useEffect(() => {
+    fetchData();
+  }, []);
 
-    const courses = ['all', 'MERN Stack', 'React Advanced', 'Node.js Backend'];
+  const fetchData = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const headers = { Authorization: `Bearer ${token}` };
+      const [batchRes, enrollRes] = await Promise.all([
+        fetch(`${API}/batches/my-batches`, { headers }).then(r => r.json()),
+        fetch(`${API}/enrollments/all`, { headers }).then(r => r.json()),
+      ]);
+      setBatches(batchRes.data || []);
+      setEnrollments(enrollRes.data || []);
+    } catch (err) {
+      console.error('Error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const filteredStudents = students.filter(student => {
-        const matchesSearch = student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            student.email.toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesCourse = selectedCourse === 'all' || student.course === selectedCourse;
-        return matchesSearch && matchesCourse;
-    });
+  // Get batch IDs
+  const batchIds = batches.map(b => b._id);
 
-    const getGradeColor = (grade) => {
-        if (grade.includes('A')) return 'text-green-600 bg-green-50';
-        if (grade.includes('B')) return 'text-blue-600 bg-blue-50';
-        return 'text-orange-600 bg-orange-50';
-    };
+  // Filter students that belong to mentor's batches
+  const myStudents = enrollments.filter(e => {
+    const eBatch = typeof e.batchId === 'object' ? e.batchId?._id : e.batchId;
+    return batchIds.includes(eBatch);
+  });
 
+  // Apply filters
+  const filteredStudents = myStudents.filter(e => {
+    const student = e.studentId || {};
+    const name = `${student.firstName || ''} ${student.lastName || ''} ${student.name || ''}`.toLowerCase();
+    const email = (student.email || '').toLowerCase();
+    const matchSearch = name.includes(searchQuery.toLowerCase()) || email.includes(searchQuery.toLowerCase());
+    
+    const eBatchId = typeof e.batchId === 'object' ? e.batchId?._id : e.batchId;
+    const matchBatch = selectedBatch === 'all' || eBatchId === selectedBatch;
+
+    return matchSearch && matchBatch;
+  });
+
+  if (loading) {
     return (
-        <div className="p-6 lg:p-8 space-y-6">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-800 outfit">My Students</h1>
-                    <p className="text-slate-500 text-sm work">Track and manage your enrolled students</p>
-                </div>
-                <div className="flex items-center gap-3">
-                    <div className="relative">
-                        <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
-                            type="text"
-                            placeholder="Search students..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#41bfb8] focus:border-[#41bfb8] outline-none w-64"
-                        />
-                    </div>
-                    <select
-                        value={selectedCourse}
-                        onChange={(e) => setSelectedCourse(e.target.value)}
-                        className="px-4 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#41bfb8] focus:border-[#41bfb8] outline-none"
-                    >
-                        {courses.map(course => (
-                            <option key={course} value={course}>
-                                {course === 'all' ? 'All Courses' : course}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-            </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                <div className="bg-white rounded-xl border border-teal-200 p-5">
-                    <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 bg-teal-50 rounded-xl flex items-center justify-center">
-                            <FiUsers className="text-xl text-[#41bfb8]" />
-                        </div>
-                        <div>
-                            <p className="text-2xl font-bold text-slate-800 outfit">{students.length}</p>
-                            <p className="text-xs text-slate-500">Total Students</p>
-                        </div>
-                    </div>
-                </div>
-                <div className="bg-white rounded-xl border border-green-200 p-5">
-                    <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 bg-green-50 rounded-xl flex items-center justify-center">
-                            <FiTrendingUp className="text-xl text-green-500" />
-                        </div>
-                        <div>
-                            <p className="text-2xl font-bold text-slate-800 outfit">{students.filter(s => s.status === 'active').length}</p>
-                            <p className="text-xs text-slate-500">Active Students</p>
-                        </div>
-                    </div>
-                </div>
-                <div className="bg-white rounded-xl border border-orange-200 p-5">
-                    <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 bg-orange-50 rounded-xl flex items-center justify-center">
-                            <FiAward className="text-xl text-[#F79952]" />
-                        </div>
-                        <div>
-                            <p className="text-2xl font-bold text-slate-800 outfit">{students.filter(s => s.grade.includes('A')).length}</p>
-                            <p className="text-xs text-slate-500">Top Performers</p>
-                        </div>
-                    </div>
-                </div>
-                <div className="bg-white rounded-xl border border-purple-200 p-5">
-                    <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 bg-purple-50 rounded-xl flex items-center justify-center">
-                            <FiBook className="text-xl text-purple-500" />
-                        </div>
-                        <div>
-                            <p className="text-2xl font-bold text-slate-800 outfit">{Math.round(students.reduce((acc, s) => acc + s.progress, 0) / students.length)}%</p>
-                            <p className="text-xs text-slate-500">Avg Progress</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Students Table */}
-            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="w-full">
-                        <thead className="bg-slate-50 border-b border-slate-200">
-                            <tr>
-                                <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Student</th>
-                                <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Contact</th>
-                                <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Course</th>
-                                <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Progress</th>
-                                <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Grade</th>
-                                <th className="text-left px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
-                                <th className="text-center px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                            {filteredStudents.map((student) => (
-                                <tr key={student.id} className="hover:bg-slate-50 transition-colors">
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#41bfb8] to-[#38a89d] flex items-center justify-center text-white font-bold text-sm">
-                                                {student.avatar}
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-semibold text-slate-800">{student.name}</p>
-                                                <p className="text-xs text-slate-400">ID: STU-{String(student.id).padStart(4, '0')}</p>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <div className="space-y-1">
-                                            <p className="text-sm text-slate-600 flex items-center gap-1">
-                                                <FiMail className="text-slate-400" size={12} />
-                                                {student.email}
-                                            </p>
-                                            <p className="text-xs text-slate-400 flex items-center gap-1">
-                                                <FiPhone className="text-slate-400" size={12} />
-                                                {student.phone}
-                                            </p>
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <span className="text-sm text-slate-600">{student.course}</span>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <div className="w-32">
-                                            <div className="flex items-center justify-between text-xs mb-1">
-                                                <span className="text-slate-500">{student.progress}%</span>
-                                            </div>
-                                            <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                                                <div
-                                                    className="h-full bg-gradient-to-r from-[#41bfb8] to-[#6ee7b7] rounded-full"
-                                                    style={{ width: `${student.progress}%` }}
-                                                ></div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <span className={`px-3 py-1 text-xs font-semibold rounded-full ${getGradeColor(student.grade)}`}>
-                                            {student.grade}
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <span className={`px-3 py-1 text-xs font-semibold rounded-full ${student.status === 'active' ? 'bg-green-50 text-green-600' : 'bg-slate-100 text-slate-500'
-                                            }`}>
-                                            {student.status === 'active' ? 'Active' : 'Inactive'}
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 text-center">
-                                        <button className="p-2 hover:bg-slate-100 rounded-lg transition-colors">
-                                            <FiMoreVertical className="text-slate-400" />
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <FiLoader className="animate-spin text-teal-500" size={28} />
+      </div>
     );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800 outfit">My Students</h1>
+          <p className="text-slate-500 text-sm">{myStudents.length} students across {batches.length} batches</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+            <input
+              type="text"
+              placeholder="Search students..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:border-teal-400 outline-none w-56"
+            />
+          </div>
+          <select
+            value={selectedBatch}
+            onChange={(e) => setSelectedBatch(e.target.value)}
+            className="px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-teal-400 outline-none bg-white"
+          >
+            <option value="all">All Batches ({myStudents.length})</option>
+            {batches.map(b => {
+              const count = enrollments.filter(e => {
+                const eid = typeof e.batchId === 'object' ? e.batchId?._id : e.batchId;
+                return eid === b._id;
+              }).length;
+              return (
+                <option key={b._id} value={b._id}>{b.id} — {b.courseName} ({count})</option>
+              );
+            })}
+          </select>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white rounded-xl border border-teal-200 p-5">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 bg-teal-50 rounded-xl flex items-center justify-center">
+              <FiUsers className="text-lg text-teal-600" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-800">{myStudents.length}</p>
+              <p className="text-xs text-slate-500">Total Students</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white rounded-xl border border-emerald-200 p-5">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 bg-emerald-50 rounded-xl flex items-center justify-center">
+              <FiBook className="text-lg text-emerald-600" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-800">{batches.length}</p>
+              <p className="text-xs text-slate-500">Active Batches</p>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white rounded-xl border border-amber-200 p-5">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 bg-amber-50 rounded-xl flex items-center justify-center">
+              <FiCalendar className="text-lg text-amber-600" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-800">{myStudents.filter(e => e.status === 'active').length}</p>
+              <p className="text-xs text-slate-500">Active Enrollments</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Students Table */}
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        {filteredStudents.length === 0 ? (
+          <div className="p-16 text-center">
+            <FiUsers className="mx-auto text-slate-300 mb-4" size={40} />
+            <h3 className="text-lg font-bold text-slate-700 mb-1">No Students Found</h3>
+            <p className="text-sm text-slate-500">
+              {myStudents.length === 0 
+                ? 'No students are enrolled in your batches yet.' 
+                : 'No students match your search.'}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 border-b border-slate-100">
+                <tr>
+                  <th className="text-left px-5 py-3 text-[11px] font-bold text-slate-400 uppercase">#</th>
+                  <th className="text-left px-5 py-3 text-[11px] font-bold text-slate-400 uppercase">Student</th>
+                  <th className="text-left px-5 py-3 text-[11px] font-bold text-slate-400 uppercase">Contact</th>
+                  <th className="text-left px-5 py-3 text-[11px] font-bold text-slate-400 uppercase">Batch</th>
+                  <th className="text-left px-5 py-3 text-[11px] font-bold text-slate-400 uppercase">Course</th>
+                  <th className="text-center px-5 py-3 text-[11px] font-bold text-slate-400 uppercase">Status</th>
+                  <th className="text-center px-5 py-3 text-[11px] font-bold text-slate-400 uppercase">Enrolled</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredStudents.map((enrollment, idx) => {
+                  const student = enrollment.studentId || {};
+                  const batch = typeof enrollment.batchId === 'object' ? enrollment.batchId : null;
+                  const course = typeof enrollment.courseId === 'object' ? enrollment.courseId : null;
+                  const studentName = `${student.firstName || ''} ${student.lastName || ''}`.trim() || student.name || 'Unknown';
+                  const initial = studentName.charAt(0).toUpperCase();
+
+                  return (
+                    <tr key={enrollment._id} className="hover:bg-slate-50 transition">
+                      <td className="px-5 py-3 text-xs text-slate-400">{idx + 1}</td>
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                            {initial}
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-slate-800">{studentName}</p>
+                            <p className="text-[11px] text-slate-400">{student.id || ''}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3">
+                        <div className="space-y-0.5">
+                          {student.email && (
+                            <p className="text-xs text-slate-600 flex items-center gap-1">
+                              <FiMail size={11} className="text-slate-400" /> {student.email}
+                            </p>
+                          )}
+                          {student.phoneNumber && (
+                            <p className="text-[11px] text-slate-400 flex items-center gap-1">
+                              <FiPhone size={11} className="text-slate-400" /> {student.phoneNumber}
+                            </p>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-5 py-3">
+                        <span className="text-xs font-semibold text-slate-700">{batch?.id || '—'}</span>
+                      </td>
+                      <td className="px-5 py-3">
+                        <span className="text-xs text-slate-600">{course?.title || enrollment.courseName || '—'}</span>
+                      </td>
+                      <td className="px-5 py-3 text-center">
+                        <span className={`px-2 py-1 text-[10px] font-bold uppercase rounded ${
+                          enrollment.status === 'active' ? 'bg-emerald-50 text-emerald-700' :
+                          enrollment.status === 'pending' ? 'bg-amber-50 text-amber-700' :
+                          'bg-slate-100 text-slate-500'
+                        }`}>{enrollment.status}</span>
+                      </td>
+                      <td className="px-5 py-3 text-center text-[11px] text-slate-500">
+                        {enrollment.createdAt ? new Date(enrollment.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
