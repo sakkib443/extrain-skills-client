@@ -34,6 +34,7 @@ export default function BatchMaterialDetailPage({ params }) {
   };
   const [form, setForm] = useState(defaultForm);
   const [newMaterial, setNewMaterial] = useState({ title: '', fileUrl: '', fileType: 'pdf' });
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => { fetchData(); }, [batchId]);
 
@@ -91,6 +92,39 @@ export default function BatchMaterialDetailPage({ params }) {
     const arr = [...form.materials];
     arr.splice(idx, 1);
     setForm({ ...form, materials: arr });
+  };
+
+  // Upload file to Cloudinary
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const token = localStorage.getItem('token');
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(`${API}/classes/upload-material`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.success) {
+        const mat = {
+          title: file.name.replace(/\.[^/.]+$/, ''),
+          fileUrl: data.data.fileUrl,
+          fileType: data.data.fileType || 'pdf',
+        };
+        setForm(prev => ({ ...prev, materials: [...prev.materials, mat] }));
+      } else {
+        alert('Upload failed: ' + (data.message || 'Error'));
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Upload error');
+    }
+    setUploading(false);
+    e.target.value = ''; // reset input
   };
 
   const handleSave = async () => {
@@ -214,10 +248,10 @@ export default function BatchMaterialDetailPage({ params }) {
             <p className="text-sm text-slate-500">{batch?.courseId?.title || batch?.courseName} • {classes.length} class folders</p>
           </div>
         </div>
-        <button onClick={openCreate}
+        <Link href={`/dashboard/mentor/batch-materials/${batchId}/create`}
           className="flex items-center gap-2 px-5 py-2.5 bg-teal-500 text-white rounded-lg text-sm font-semibold hover:bg-teal-600 transition shadow-sm shadow-teal-500/20">
           <FiPlus size={14} /> Create Class Folder
-        </button>
+        </Link>
       </div>
 
       {/* Batch Info */}
@@ -242,9 +276,9 @@ export default function BatchMaterialDetailPage({ params }) {
           <FiFolder className="mx-auto text-slate-300 mb-4" size={40} />
           <h3 className="text-lg font-bold text-slate-700 mb-1">No Class Folders Yet</h3>
           <p className="text-sm text-slate-500 mb-4">Create your first class folder to add materials, links & recordings.</p>
-          <button onClick={openCreate} className="px-4 py-2 bg-teal-500 text-white rounded-lg text-sm font-bold hover:bg-teal-600 transition">
+          <Link href={`/dashboard/mentor/batch-materials/${batchId}/create`} className="px-4 py-2 bg-teal-500 text-white rounded-lg text-sm font-bold hover:bg-teal-600 transition">
             <FiPlus className="inline mr-1" /> Create Class Folder
-          </button>
+          </Link>
         </div>
       ) : (
         <div className="space-y-3">
@@ -505,26 +539,49 @@ export default function BatchMaterialDetailPage({ params }) {
                   </div>
                 )}
 
-                {/* Add new material */}
-                <div className="bg-slate-50 rounded-lg border border-dashed border-slate-300 p-4">
-                  <div className="grid grid-cols-3 gap-3">
-                    <input type="text" value={newMaterial.title} onChange={e => setNewMaterial({ ...newMaterial, title: e.target.value })}
-                      placeholder="Title (e.g. Slides)" className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-teal-400 bg-white" />
-                    <input type="url" value={newMaterial.fileUrl} onChange={e => setNewMaterial({ ...newMaterial, fileUrl: e.target.value })}
-                      placeholder="URL (drive, github, etc)" className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-teal-400 bg-white" />
-                    <div className="flex gap-2">
-                      <select value={newMaterial.fileType} onChange={e => setNewMaterial({ ...newMaterial, fileType: e.target.value })}
-                        className="flex-1 px-2 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-teal-400 bg-white">
-                        <option value="pdf">PDF</option><option value="ppt">PPT</option><option value="doc">DOC</option>
-                        <option value="zip">ZIP</option><option value="link">Link</option><option value="video">Video</option>
-                      </select>
-                      <button onClick={addMaterialToForm}
-                        className="px-3 py-2 bg-teal-500 text-white rounded-lg text-xs font-bold hover:bg-teal-600 transition flex-shrink-0">
-                        <FiPlus size={12} />
-                      </button>
+                {/* Add new material - Upload or Link */}
+                <div className="bg-slate-50 rounded-lg border border-dashed border-slate-300 p-4 space-y-4">
+                  {/* File Upload */}
+                  <div>
+                    <label className="text-[10px] font-bold text-teal-600 uppercase mb-2 block">📤 Upload File (PDF, PPT, DOC, ZIP)</label>
+                    <label className={`flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed rounded-xl cursor-pointer transition ${uploading ? 'border-amber-300 bg-amber-50' : 'border-teal-300 bg-white hover:bg-teal-50 hover:border-teal-400'}`}>
+                      <input type="file" className="hidden" onChange={handleFileUpload} accept=".pdf,.ppt,.pptx,.doc,.docx,.zip,.xlsx" disabled={uploading} />
+                      {uploading ? (
+                        <><FiLoader className="animate-spin text-amber-500" size={16} /> <span className="text-xs font-medium text-amber-600">Uploading to Cloudinary...</span></>
+                      ) : (
+                        <><FiUpload size={16} className="text-teal-500" /> <span className="text-xs font-medium text-teal-700">Click to upload file</span></>
+                      )}
+                    </label>
+                  </div>
+
+                  {/* OR Divider */}
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1 h-px bg-slate-200" />
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">or add by link</span>
+                    <div className="flex-1 h-px bg-slate-200" />
+                  </div>
+
+                  {/* Link-based add */}
+                  <div>
+                    <label className="text-[10px] font-bold text-blue-600 uppercase mb-2 block">🔗 Add Link (Google Drive, GitHub, etc.)</label>
+                    <div className="grid grid-cols-3 gap-3">
+                      <input type="text" value={newMaterial.title} onChange={e => setNewMaterial({ ...newMaterial, title: e.target.value })}
+                        placeholder="Title (e.g. Slides)" className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-teal-400 bg-white" />
+                      <input type="url" value={newMaterial.fileUrl} onChange={e => setNewMaterial({ ...newMaterial, fileUrl: e.target.value })}
+                        placeholder="URL (drive, github, etc)" className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-teal-400 bg-white" />
+                      <div className="flex gap-2">
+                        <select value={newMaterial.fileType} onChange={e => setNewMaterial({ ...newMaterial, fileType: e.target.value })}
+                          className="flex-1 px-2 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-teal-400 bg-white">
+                          <option value="pdf">PDF</option><option value="ppt">PPT</option><option value="doc">DOC</option>
+                          <option value="zip">ZIP</option><option value="link">Link</option><option value="video">Video</option>
+                        </select>
+                        <button onClick={addMaterialToForm}
+                          className="px-3 py-2 bg-teal-500 text-white rounded-lg text-xs font-bold hover:bg-teal-600 transition flex-shrink-0">
+                          <FiPlus size={12} />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-2">Add files/links as materials — Google Drive, GitHub, YouTube, etc.</p>
                 </div>
               </div>
 
