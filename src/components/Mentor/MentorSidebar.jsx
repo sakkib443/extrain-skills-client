@@ -68,6 +68,7 @@ const MentorSidebar = () => {
       items: [
         { title: 'Dashboard', href: '/dashboard/mentor', icon: FiHome, exact: true },
         { title: 'My Batches', href: '/dashboard/mentor/my-batches', icon: FiCalendar },
+        { title: 'Batch Materials', href: '/dashboard/mentor/batch-materials', icon: FiFileText },
         { title: 'My Students', href: '/dashboard/mentor/students', icon: FiUsers },
       ],
     },
