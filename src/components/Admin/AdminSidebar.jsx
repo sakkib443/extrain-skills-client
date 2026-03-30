@@ -49,6 +49,7 @@ const AdminSidebar = () => {
       items: [
         { title: 'Dashboard', href: '/dashboard/admin', icon: FiHome, exact: true },
         { title: 'Analytics', href: '/dashboard/admin/analytics', icon: FiBarChart2 },
+        { title: 'Batch Analytics', href: '/dashboard/admin/batch-analytics', icon: FiCalendar },
         { title: 'Orders', href: '/dashboard/admin/orders', icon: FiShoppingCart },
         { title: 'Enrollments', href: '/dashboard/admin/enrollments', icon: FiDollarSign },
         { title: 'Reports', href: '/dashboard/admin/reports', icon: FiFileText },
