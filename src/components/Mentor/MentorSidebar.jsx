@@ -50,26 +50,13 @@ const MentorSidebar = () => {
 
     const menuItems = [
         { title: 'Dashboard', href: '/dashboard/mentor', icon: FiHome },
+        { title: 'My Batches', href: '/dashboard/mentor/my-batches', icon: FiCalendar },
         {
             title: 'Courses',
             icon: FiBook,
             submenu: [
-                { title: 'All Courses', href: '/dashboard/mentor/course' },
                 { title: 'My Courses', href: '/dashboard/mentor/courses' },
-            ],
-        },
-        {
-            title: 'Categories',
-            icon: FiGrid,
-            submenu: [
-                { title: 'All Categories', href: '/dashboard/mentor/category' },
-            ],
-        },
-        {
-            title: 'Mentors',
-            icon: FiUsers,
-            submenu: [
-                { title: 'All Mentors', href: '/dashboard/mentor/mentors' },
+                { title: 'All Courses', href: '/dashboard/mentor/course' },
             ],
         },
         { title: 'My Students', href: '/dashboard/mentor/students', icon: FiUsers },
