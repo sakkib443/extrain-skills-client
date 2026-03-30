@@ -33,7 +33,10 @@ export default function UsersPage() {
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const res = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/user');
+      const token = localStorage.getItem('token');
+      const res = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/user', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       const data = await res.json();
       if (data.success) {
         setUsers(data.data || []);
@@ -114,6 +117,34 @@ export default function UsersPage() {
     } finally {
       setUpdatingStatus(null);
       setStatusDropdown(null);
+    }
+  };
+
+  // Handle user delete
+  const handleDeleteUser = async (mongoId, customId, userName) => {
+    if (!customId) {
+      alert('❌ User ID not found');
+      return;
+    }
+    const confirmed = window.confirm(`Are you sure you want to delete ${userName}? This action cannot be undone.`);
+    if (!confirmed) return;
+
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')}/api/user/${customId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok && data.success !== false) {
+        setUsers(prev => prev.filter(u => u._id !== mongoId));
+        alert(`✅ ${userName} has been deleted successfully!`);
+      } else {
+        alert(`❌ Failed to delete: ${data.message || 'Unknown error'}`);
+      }
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      alert('❌ Network error while deleting user');
     }
   };
 
@@ -589,6 +620,7 @@ export default function UsersPage() {
                             <FiEdit2 size={16} />
                           </button>
                           <button
+                            onClick={() => handleDeleteUser(user._id, user.id, `${user.firstName || ''} ${user.lastName || ''}`.trim())}
                             className="p-2 rounded-lg text-red-600 hover:bg-red-50 transition"
                             title="Delete User"
                           >
