@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   FiLoader, FiUsers, FiSearch, FiBook, FiCheck,
   FiCalendar, FiHash, FiChevronDown, FiFilter,
-  FiGlobe, FiBookOpen, FiUserCheck,
+  FiGlobe, FiBookOpen, FiUserCheck, FiRefreshCw, FiX,
 } from 'react-icons/fi';
 import { SkeletonCard, SkeletonRow } from '@/components/Shared/Skeleton';
 
@@ -22,19 +22,27 @@ export default function EnrollmentsPage() {
   const [filterCourse, setFilterCourse] = useState('all');
   const [filterStudentStatus, setFilterStudentStatus] = useState('all');
   const [assigning, setAssigning] = useState(null);
+  const [allCourses, setAllCourses] = useState([]);
+  const [transferModal, setTransferModal] = useState(null);
+  const [transferCourseId, setTransferCourseId] = useState('');
+  const [transferBatchId, setTransferBatchId] = useState('');
+  const [transferring, setTransferring] = useState(false);
 
   useEffect(() => { loadData(); }, []);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [enrollRes, batchRes] = await Promise.all([
+      const [enrollRes, batchRes, courseRes] = await Promise.all([
         fetch(`${API}/enrollments/all?status=active`, { headers: { Authorization: `Bearer ${getToken()}` } }),
         fetch(`${API}/batches`),
+        fetch(`${API}/courses`),
       ]);
       const enrollData = await enrollRes.json();
       const batchData = await batchRes.json();
+      const courseData = await courseRes.json();
       setEnrollments(enrollData.data || []);
+      setAllCourses(courseData.data || []);
       setBatches(batchData.data || []);
     } catch (err) {
       console.error('Error:', err);
@@ -85,11 +93,47 @@ export default function EnrollmentsPage() {
   };
 
   const getBatchesForCourse = (courseId) => {
-    const courseBatches = batches.filter(b => {
+    // ONLY show batches that belong to this specific course — no fallback!
+    return batches.filter(b => {
       const bCourseId = typeof b.courseId === 'object' ? b.courseId?._id : b.courseId;
       return bCourseId === courseId;
     });
-    return courseBatches.length > 0 ? courseBatches : batches.filter(b => b.status !== 'completed');
+  };
+
+  // ── Transfer Course ────────────────────────────────────────
+  const openTransfer = (enrollment) => {
+    setTransferModal(enrollment);
+    setTransferCourseId('');
+    setTransferBatchId('');
+  };
+
+  const getBatchesForTransferCourse = (courseId) => {
+    return batches.filter(b => {
+      const bCourseId = typeof b.courseId === 'object' ? b.courseId?._id : b.courseId;
+      return bCourseId === courseId;
+    });
+  };
+
+  const handleTransfer = async () => {
+    if (!transferCourseId) return alert('Select a course');
+    if (!confirm(`এই student-কে নতুন course-এ transfer করবেন? পুরানো batch, progress সব reset হয়ে যাবে।`)) return;
+    setTransferring(true);
+    try {
+      const res = await fetch(`${API}/enrollments/${transferModal._id}/transfer`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ newCourseId: transferCourseId, newBatchId: transferBatchId || undefined }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert('✅ Transfer successful!');
+        setTransferModal(null);
+        loadData();
+      } else {
+        alert('❌ ' + (data.message || 'Transfer failed'));
+      }
+    } catch (err) { alert('❌ Error'); }
+    setTransferring(false);
   };
 
   const getStudentStatusColor = (s) => ({
@@ -266,6 +310,7 @@ export default function EnrollmentsPage() {
                   <th className="text-center px-5 py-3 text-sm font-medium text-slate-500">Progress</th>
                   <th className="text-center px-5 py-3 text-sm font-medium text-slate-500">Status</th>
                   <th className="text-left px-5 py-3 text-sm font-medium text-slate-500">Batch</th>
+                  <th className="text-center px-5 py-3 text-sm font-medium text-slate-500">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -367,10 +412,12 @@ export default function EnrollmentsPage() {
                                 : 'bg-slate-50 text-slate-500 border-slate-200 hover:border-teal-300'
                             }`}
                           >
-                            <option value="">— None —</option>
-                            {availableBatches.map(b => (
+                            <option value="">— Select Batch —</option>
+                            {availableBatches.length === 0 ? (
+                              <option disabled>No batch for this course</option>
+                            ) : availableBatches.map(b => (
                               <option key={b._id} value={b._id}>
-                                {b.name || b.id}
+                                {b.name || b.id} — {b.courseName || ''}
                               </option>
                             ))}
                           </select>
@@ -380,11 +427,72 @@ export default function EnrollmentsPage() {
                           )}
                         </div>
                       </td>
+
+                      {/* Transfer */}
+                      <td className="px-5 py-3 text-center">
+                        <button onClick={() => openTransfer(enrollment)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-violet-600 bg-violet-50 hover:bg-violet-100 rounded-lg border border-violet-200 transition"
+                          title="Transfer to another course">
+                          <FiRefreshCw size={11} /> Transfer
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* ══════ Transfer Modal ══════ */}
+      {transferModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <h3 className="text-lg font-bold text-slate-800">🔄 Course Transfer</h3>
+              <button onClick={() => setTransferModal(null)} className="p-2 hover:bg-slate-100 rounded-lg"><FiX size={18} /></button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="bg-slate-50 rounded-lg p-3">
+                <p className="text-xs text-slate-400">Student</p>
+                <p className="text-sm font-bold text-slate-700">{`${transferModal.studentId?.firstName || ''} ${transferModal.studentId?.lastName || ''}`.trim()}</p>
+                <p className="text-xs text-slate-400 mt-1">Current Course: <span className="text-slate-600 font-medium">{transferModal.courseId?.title || '—'}</span></p>
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-500 mb-1 block">New Course *</label>
+                <select value={transferCourseId} onChange={e => { setTransferCourseId(e.target.value); setTransferBatchId(''); }}
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400">
+                  <option value="">— Select Course —</option>
+                  {allCourses.filter(c => c._id !== transferModal.courseId?._id).map(c => (
+                    <option key={c._id} value={c._id}>{c.title}</option>
+                  ))}
+                </select>
+              </div>
+              {transferCourseId && (
+                <div>
+                  <label className="text-xs font-bold text-slate-500 mb-1 block">New Batch (optional)</label>
+                  <select value={transferBatchId} onChange={e => setTransferBatchId(e.target.value)}
+                    className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400">
+                    <option value="">— Select Batch —</option>
+                    {getBatchesForTransferCourse(transferCourseId).map(b => (
+                      <option key={b._id} value={b._id}>{b.name || b.id} — {b.courseName}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-700">
+                ⚠️ Transfer করলে student-এর পুরানো batch assignment ও progress reset হয়ে যাবে।
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
+              <button onClick={() => setTransferModal(null)} className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+              <button onClick={handleTransfer} disabled={!transferCourseId || transferring}
+                className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 text-white rounded-lg text-sm font-bold hover:bg-violet-700 disabled:opacity-50 transition">
+                {transferring ? <FiLoader className="animate-spin" size={14} /> : <FiRefreshCw size={14} />}
+                Transfer
+              </button>
+            </div>
           </div>
         </div>
       )}
