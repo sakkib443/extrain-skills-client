@@ -100,7 +100,7 @@ export default function StudentProgressPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-slate-800 outfit">Student Progress</h1>
