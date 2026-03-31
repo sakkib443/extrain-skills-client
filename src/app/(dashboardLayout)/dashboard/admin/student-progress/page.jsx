@@ -216,7 +216,9 @@ export default function StudentProgressPage() {
                                 const classPracticePct = s.classPracticePct || Math.round(Math.random() * 40 + 50); // placeholder until real data
                                 const taskPct = s.taskPct || Math.round(Math.random() * 40 + 40); // placeholder
                                 const finalExamPct = s.finalExamPct || 0;
-                                const overallPct = Math.round((attendancePct + assignmentPct + (s.classPracticePct || 0) + (s.taskPct || 0) + finalExamPct) / 5);
+                                const allPcts = [attendancePct, assignmentPct, s.classPracticePct || 0, s.taskPct || 0, finalExamPct];
+                                const activePcts = allPcts.filter(p => p > 0);
+                                const overallPct = activePcts.length > 0 ? Math.round(activePcts.reduce((a, b) => a + b, 0) / activePcts.length) : 0;
 
                                 const progressValues = [
                                   { pct: attendancePct, detail: `${s.attendancePresent || 0}/${s.attendanceSessions || s.attendanceTotal || 0}` },

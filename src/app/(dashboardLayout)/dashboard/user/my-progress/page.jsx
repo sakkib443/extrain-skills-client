@@ -120,9 +120,9 @@ export default function MyProgressPage() {
       ) : (
         <div className="space-y-6">
           {Object.values(progressData).map((course) => {
-            const overallPct = Math.round(
-              (course.attendance.pct + course.assignment.pct + course.classPractice.pct + course.task.pct + course.finalExam.pct) / 5
-            );
+            const allPcts = [course.attendance.pct, course.assignment.pct, course.classPractice.pct, course.task.pct, course.finalExam.pct];
+            const activePcts = allPcts.filter(p => p > 0);
+            const overallPct = activePcts.length > 0 ? Math.round(activePcts.reduce((a, b) => a + b, 0) / activePcts.length) : 0;
 
             return (
               <div key={course.batchId} className="bg-white rounded-xl border border-slate-200 overflow-hidden">
