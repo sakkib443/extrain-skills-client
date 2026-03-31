@@ -441,10 +441,10 @@ function BatchDropdown({ batchId, batchStatus }) {
   return (
     <div className="border-t border-slate-100 bg-slate-50/50">
       {/* Section Tabs */}
-      <div className="flex items-center gap-1 px-4 pt-3 pb-0 overflow-x-auto">
+      <div className="flex items-center gap-2 px-4 pt-4 pb-0 overflow-x-auto">
         {sections.map(s => (
           <button key={s} onClick={() => setActiveSection(s)}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition
+            className={`px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition
               ${activeSection === s
                 ? 'bg-white text-slate-800 shadow-sm border border-slate-200/60'
                 : 'text-slate-500 hover:text-slate-700 hover:bg-white/60'
@@ -755,19 +755,19 @@ export default function BatchAnalyticsPage() {
       {/* ═══ Tab Switcher + Batch List ═══ */}
       <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm">
         <div className="flex items-center justify-between px-4 pt-4 pb-0">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             {tabs.map(tab => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
               return (
                 <button key={tab.key} onClick={() => { setActiveTab(tab.key); setExpandedBatch(null); }}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-t-lg text-xs font-medium transition-all border-b-2 ${isActive
+                  className={`flex items-center gap-2 px-5 py-3 rounded-t-lg text-sm font-semibold transition-all border-b-2 ${isActive
                     ? `border-${tab.color}-500 text-${tab.color}-600 bg-${tab.color}-50/50`
                     : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
                   }`}>
-                  <Icon size={13} />
+                  <Icon size={15} />
                   {tab.label}
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${isActive ? `bg-${tab.color}-100 text-${tab.color}-600` : 'bg-slate-100 text-slate-500'}`}>{tab.count}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${isActive ? `bg-${tab.color}-100 text-${tab.color}-600` : 'bg-slate-100 text-slate-500'}`}>{tab.count}</span>
                 </button>
               );
             })}
