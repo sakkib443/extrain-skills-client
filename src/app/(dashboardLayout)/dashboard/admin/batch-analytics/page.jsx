@@ -64,6 +64,339 @@ const StatMini = ({ icon: Icon, label, value, color = 'slate', sub }) => (
   </div>
 );
 
+// ─── Student Section (refactored) ────────────────────────────
+function StudentSection({ students, batchId, onRefresh }) {
+  const [statusLoading, setStatusLoading] = useState({});
+
+  const updateStatus = async (enrollmentId, newStatus) => {
+    setStatusLoading(prev => ({ ...prev, [enrollmentId]: true }));
+    try {
+      const res = await fetch(`${API}/analytics/update-student-status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ enrollmentId, studentStatus: newStatus }),
+      });
+      const data = await res.json();
+      if (data.success && onRefresh) onRefresh();
+    } catch (e) { console.error(e); }
+    finally { setStatusLoading(prev => ({ ...prev, [enrollmentId]: false })); }
+  };
+
+  if (students.length === 0) {
+    return (
+      <div className="text-center py-6 text-sm text-slate-400">
+        <FiUsers className="mx-auto mb-2" size={24} />
+        No students enrolled yet
+      </div>
+    );
+  }
+
+  const statusOptions = [
+    { value: 'active', label: 'Active', cls: 'text-emerald-600 bg-emerald-50' },
+    { value: 'completed', label: 'Completed', cls: 'text-blue-600 bg-blue-50' },
+    { value: 'dropout', label: 'Dropout', cls: 'text-red-500 bg-red-50' },
+    { value: 'inactive', label: 'Inactive', cls: 'text-slate-500 bg-slate-100' },
+  ];
+
+  return (
+    <div className="bg-white rounded-xl border border-slate-100 overflow-hidden">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="bg-slate-50 border-b border-slate-100">
+            <th className="text-left px-3 py-2.5 text-[11px] font-semibold text-slate-500">Student</th>
+            <th className="text-center px-2 py-2.5 text-[11px] font-semibold text-slate-500">Phone</th>
+            <th className="text-center px-2 py-2.5 text-[11px] font-semibold text-slate-500">Status</th>
+            <th className="text-center px-2 py-2.5 text-[11px] font-semibold text-slate-500">Attendance</th>
+          </tr>
+        </thead>
+        <tbody>
+          {students.map((s, i) => (
+            <tr key={s._id || i} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50">
+              {/* Student Info */}
+              <td className="px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">
+                    {s.name?.charAt(0)?.toUpperCase() || '?'}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-700 leading-tight truncate">{s.name}</p>
+                    <p className="text-[10px] text-slate-400 truncate">{s.email}</p>
+                  </div>
+                </div>
+              </td>
+
+              {/* Phone */}
+              <td className="px-2 py-2.5 text-center">
+                <p className="text-[10px] text-slate-600 flex items-center justify-center gap-1">
+                  <FiPhone size={9} /> {s.phone || '—'}
+                </p>
+              </td>
+
+              {/* Editable Status */}
+              <td className="px-2 py-2.5 text-center">
+                <select
+                  value={s.studentStatus || 'active'}
+                  onChange={(e) => updateStatus(s.enrollmentId, e.target.value)}
+                  disabled={statusLoading[s.enrollmentId]}
+                  className={`text-[10px] font-semibold px-2 py-1 rounded-lg border cursor-pointer outline-none transition
+                    ${s.studentStatus === 'active' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' :
+                      s.studentStatus === 'completed' ? 'bg-blue-50 text-blue-600 border-blue-200' :
+                        s.studentStatus === 'dropout' ? 'bg-red-50 text-red-500 border-red-200' :
+                          'bg-slate-100 text-slate-500 border-slate-200'}
+                    ${statusLoading[s.enrollmentId] ? 'opacity-50' : ''}
+                  `}
+                >
+                  {statusOptions.map(opt => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </td>
+
+              {/* Attendance */}
+              <td className="px-2 py-2.5 text-center">
+                <div className="flex flex-col items-center gap-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-14 bg-slate-100 rounded-full h-1.5">
+                      <div className={`h-1.5 rounded-full transition-all ${s.attendancePct >= 75 ? 'bg-emerald-500' : s.attendancePct >= 50 ? 'bg-amber-500' : 'bg-red-400'}`}
+                        style={{ width: `${Math.min(s.attendancePct, 100)}%` }} />
+                    </div>
+                    <span className={`text-[10px] font-bold ${s.attendancePct >= 75 ? 'text-emerald-600' : s.attendancePct >= 50 ? 'text-amber-600' : 'text-red-500'}`}>
+                      {s.attendancePct}%
+                    </span>
+                  </div>
+                  <span className="text-[9px] text-slate-400">{s.attendancePresent}/{s.attendanceSessions || s.attendanceTotal} classes</span>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ─── Payment Section (refactored) ────────────────────────────
+function PaymentSection({ payment, students, batchId, courseId, onRefresh }) {
+  const [showAddModal, setShowAddModal] = useState(null); // student object
+  const [addLoading, setAddLoading] = useState(false);
+  const [addForm, setAddForm] = useState({ amount: '', method: 'manual', status: 'paid', notes: '' });
+  const [expandedStudent, setExpandedStudent] = useState(null);
+
+  const coursePrice = payment?.coursePrice || 0;
+  const perStudent = payment?.perStudent || [];
+
+  const handleAddInstallment = async () => {
+    if (!showAddModal || !addForm.amount) return;
+    setAddLoading(true);
+    try {
+      const res = await fetch(`${API}/analytics/add-installment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({
+          enrollmentId: showAddModal.enrollmentId,
+          studentId: showAddModal.studentId,
+          courseId: courseId || batchId,
+          amount: Number(addForm.amount),
+          status: addForm.status,
+          method: addForm.method,
+          notes: addForm.notes || `Installment payment - ${addForm.amount}৳`,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setShowAddModal(null);
+        setAddForm({ amount: '', method: 'manual', status: 'paid', notes: '' });
+        if (onRefresh) onRefresh();
+      }
+    } catch (e) { console.error(e); }
+    finally { setAddLoading(false); }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Summary Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <StatMini icon={FiDollarSign} label="Total Collected" value={formatTaka(payment.totalCollected)} color="emerald" />
+        <StatMini icon={FiClock} label="Total Due" value={formatTaka(payment.installments?.dueAmount || payment.totalPending)} color="amber" />
+        <StatMini icon={FiCheckCircle} label="Paid Installments" value={payment.installments?.paid || 0} color="teal" />
+        <StatMini icon={FiAlertCircle} label="Due Installments" value={payment.installments?.due || 0} color="rose" />
+      </div>
+
+      {/* Per-Student Payment Table */}
+      <div className="bg-white rounded-xl border border-slate-100 overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 bg-slate-50 border-b border-slate-100">
+          <h4 className="text-xs font-semibold text-slate-700">💰 Student Payment Details</h4>
+          {coursePrice > 0 && <span className="text-[10px] text-slate-400">Course: {formatTaka(coursePrice)}</span>}
+        </div>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-slate-100">
+              <th className="text-left px-3 py-2 text-[10px] font-semibold text-slate-500">Student</th>
+              <th className="text-center px-2 py-2 text-[10px] font-semibold text-slate-500">Phone</th>
+              <th className="text-center px-2 py-2 text-[10px] font-semibold text-slate-500">Paid</th>
+              <th className="text-center px-2 py-2 text-[10px] font-semibold text-slate-500">Due</th>
+              <th className="text-center px-2 py-2 text-[10px] font-semibold text-slate-500">Installments</th>
+              <th className="text-center px-2 py-2 text-[10px] font-semibold text-slate-500">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {perStudent.map((ps, i) => (
+              <React.Fragment key={ps.studentId || i}>
+                <tr className="border-b border-slate-50 last:border-0 hover:bg-slate-50/30">
+                  {/* Student */}
+                  <td className="px-3 py-2">
+                    <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[140px]">{ps.name}</p>
+                    <p className="text-[9px] text-slate-400 truncate">{ps.email}</p>
+                  </td>
+                  {/* Phone */}
+                  <td className="px-2 py-2 text-center">
+                    <span className="text-[10px] text-slate-500">{ps.phone || '—'}</span>
+                  </td>
+                  {/* Paid */}
+                  <td className="px-2 py-2 text-center">
+                    <span className="text-[11px] font-bold text-emerald-600">{formatTaka(ps.totalPaid)}</span>
+                  </td>
+                  {/* Due */}
+                  <td className="px-2 py-2 text-center">
+                    <span className={`text-[11px] font-bold ${ps.totalDue > 0 ? 'text-red-500' : 'text-slate-400'}`}>
+                      {ps.totalDue > 0 ? formatTaka(ps.totalDue) : '—'}
+                    </span>
+                  </td>
+                  {/* Installments Count */}
+                  <td className="px-2 py-2 text-center">
+                    <button onClick={() => setExpandedStudent(expandedStudent === ps.studentId ? null : ps.studentId)}
+                      className="text-[10px] font-semibold text-teal-600 hover:text-teal-700 underline">
+                      {ps.paidCount} paid / {ps.installmentCount} total
+                    </button>
+                  </td>
+                  {/* Action */}
+                  <td className="px-2 py-2 text-center">
+                    <button onClick={() => setShowAddModal(ps)}
+                      className="text-[10px] font-medium text-white bg-emerald-600 hover:bg-emerald-700 px-2 py-1 rounded-lg transition">
+                      + Add
+                    </button>
+                  </td>
+                </tr>
+
+                {/* Expanded: Installment History */}
+                {expandedStudent === ps.studentId && ps.installments?.length > 0 && (
+                  <tr>
+                    <td colSpan={6} className="p-0">
+                      <div className="bg-slate-50/80 px-4 py-2 border-b border-slate-100">
+                        <p className="text-[10px] font-semibold text-slate-600 mb-2">📋 Installment History — {ps.name}</p>
+                        <div className="space-y-1.5">
+                          {ps.installments.map((inst, idx) => (
+                            <div key={inst._id || idx} className="flex items-center justify-between bg-white rounded-lg px-3 py-1.5 border border-slate-100">
+                              <div className="flex items-center gap-2">
+                                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold
+                                  ${inst.status === 'paid' ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
+                                  {inst.installmentNumber}
+                                </span>
+                                <div>
+                                  <p className="text-[10px] font-semibold text-slate-700">{formatTaka(inst.amount)}</p>
+                                  <p className="text-[9px] text-slate-400">{inst.notes || ''}</p>
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-full
+                                  ${inst.status === 'paid' ? 'bg-emerald-50 text-emerald-600' :
+                                    inst.status === 'due' ? 'bg-amber-50 text-amber-600' :
+                                      'bg-red-50 text-red-500'}`}>
+                                  {inst.status}
+                                </span>
+                                <p className="text-[9px] text-slate-400 mt-0.5">
+                                  {inst.status === 'paid' && inst.paidDate ? formatDate(inst.paidDate) : formatDate(inst.dueDate)}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Add Installment Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={() => setShowAddModal(null)}>
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h3 className="text-base font-bold text-slate-800">Add Installment</h3>
+                <p className="text-xs text-slate-400">{showAddModal.name}</p>
+              </div>
+              <button onClick={() => setShowAddModal(null)} className="p-1.5 hover:bg-slate-100 rounded-lg">
+                <FiX size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {/* Amount */}
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600 mb-1 block">Amount (৳) *</label>
+                <input type="number" value={addForm.amount}
+                  onChange={e => setAddForm({ ...addForm, amount: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-400"
+                  placeholder="e.g. 5000" />
+              </div>
+
+              {/* Status + Method */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-600 mb-1 block">Status</label>
+                  <select value={addForm.status} onChange={e => setAddForm({ ...addForm, status: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20">
+                    <option value="paid">Paid</option>
+                    <option value="due">Due</option>
+                    <option value="upcoming">Upcoming</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-slate-600 mb-1 block">Method</label>
+                  <select value={addForm.method} onChange={e => setAddForm({ ...addForm, method: e.target.value })}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20">
+                    <option value="manual">Manual</option>
+                    <option value="bkash">bKash</option>
+                    <option value="sslcommerz">SSLCommerz</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600 mb-1 block">Notes</label>
+                <input type="text" value={addForm.notes}
+                  onChange={e => setAddForm({ ...addForm, notes: e.target.value })}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                  placeholder="Optional notes" />
+              </div>
+
+              {/* Info */}
+              <div className="bg-slate-50 rounded-lg p-3 text-[10px] text-slate-500">
+                <p>Course Price: <strong className="text-slate-700">{formatTaka(showAddModal.coursePrice || coursePrice)}</strong></p>
+                <p>Already Paid: <strong className="text-emerald-600">{formatTaka(showAddModal.totalPaid)}</strong></p>
+                <p>Current Due: <strong className="text-red-500">{formatTaka(showAddModal.totalDue)}</strong></p>
+              </div>
+
+              {/* Submit */}
+              <button onClick={handleAddInstallment} disabled={addLoading || !addForm.amount}
+                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl transition disabled:opacity-50 flex items-center justify-center gap-2">
+                {addLoading ? <FiLoader className="animate-spin" size={14} /> : <FiCheckCircle size={14} />}
+                {addLoading ? 'Adding...' : 'Add Installment'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Batch Dropdown Content ─────────────────────────────────
 function BatchDropdown({ batchId, batchStatus }) {
   const [details, setDetails] = useState(null);
@@ -204,122 +537,12 @@ function BatchDropdown({ batchId, batchStatus }) {
 
         {/* ═══ STUDENTS SECTION ═══ */}
         {activeSection === 'students' && (
-          <div>
-            {students.length === 0 ? (
-              <div className="text-center py-6 text-sm text-slate-400">
-                <FiUsers className="mx-auto mb-2" size={24} />
-                No students enrolled yet
-              </div>
-            ) : (
-              <div className="bg-white rounded-xl border border-slate-100 overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-100">
-                      <th className="text-left px-4 py-2.5 text-[11px] font-semibold text-slate-500">Student</th>
-                      <th className="text-center px-3 py-2.5 text-[11px] font-semibold text-slate-500">Status</th>
-                      <th className="text-center px-3 py-2.5 text-[11px] font-semibold text-slate-500">Attendance</th>
-                      {batchStatus === 'completed' && (
-                        <th className="text-center px-3 py-2.5 text-[11px] font-semibold text-slate-500">Progress</th>
-                      )}
-                      <th className="text-right px-4 py-2.5 text-[11px] font-semibold text-slate-500">Payment</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {students.map((s, i) => (
-                      <tr key={s._id || i} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50">
-                        <td className="px-4 py-2.5">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">
-                              {s.name?.charAt(0)?.toUpperCase() || '?'}
-                            </div>
-                            <div>
-                              <p className="text-xs font-semibold text-slate-700 leading-tight">{s.name}</p>
-                              <p className="text-[10px] text-slate-400">{s.email || s.phone}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-3 py-2.5 text-center">
-                          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full
-                            ${s.studentStatus === 'active' ? 'bg-emerald-50 text-emerald-600' :
-                              s.studentStatus === 'completed' ? 'bg-blue-50 text-blue-600' :
-                                s.studentStatus === 'dropout' ? 'bg-red-50 text-red-500' :
-                                  'bg-slate-100 text-slate-500'
-                            }`}>
-                            {s.studentStatus}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2.5 text-center">
-                          <div className="flex items-center justify-center gap-1.5">
-                            <div className="w-12 bg-slate-100 rounded-full h-1.5">
-                              <div className={`h-1.5 rounded-full transition-all ${s.attendancePct >= 75 ? 'bg-emerald-500' : s.attendancePct >= 50 ? 'bg-amber-500' : 'bg-red-400'}`}
-                                style={{ width: `${Math.min(s.attendancePct, 100)}%` }} />
-                            </div>
-                            <span className={`text-[10px] font-bold ${s.attendancePct >= 75 ? 'text-emerald-600' : s.attendancePct >= 50 ? 'text-amber-600' : 'text-red-500'}`}>
-                              {s.attendancePct}%
-                            </span>
-                          </div>
-                        </td>
-                        {batchStatus === 'completed' && (
-                          <td className="px-3 py-2.5 text-center">
-                            <span className="text-[11px] font-semibold text-slate-600">{s.completionPercent}%</span>
-                          </td>
-                        )}
-                        <td className="px-4 py-2.5 text-right">
-                          <span className={`text-[11px] font-semibold ${s.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>
-                            {s.paymentStatus === 'paid' ? '✓ Paid' : '⏳ Pending'}
-                          </span>
-                          <p className="text-[10px] text-slate-400">{formatTaka(s.paymentAmount)}</p>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+          <StudentSection students={students} batchId={batchId} onRefresh={loadDetails} />
         )}
 
         {/* ═══ PAYMENT SECTION ═══ */}
         {activeSection === 'payment' && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <StatMini icon={FiDollarSign} label="Total Collected" value={formatTaka(payment.totalCollected)} color="emerald" />
-              <StatMini icon={FiClock} label="Pending" value={formatTaka(payment.totalPending)} color="amber" />
-              <StatMini icon={FiCheckCircle} label="Paid Students" value={payment.paidCount} color="teal" />
-              <StatMini icon={FiAlertCircle} label="Pending Students" value={payment.pendingCount} color="rose" />
-            </div>
-
-            {/* Payment progress */}
-            <div className="bg-white rounded-xl border border-slate-100 p-3">
-              <MiniProgress
-                value={payment.totalAmount > 0 ? Math.round((payment.totalCollected / payment.totalAmount) * 100) : 0}
-                color="emerald" label="Collection Progress"
-                sublabel={`${formatTaka(payment.totalCollected)} of ${formatTaka(payment.totalAmount)} collected`} />
-            </div>
-
-            {/* Installment Info */}
-            {payment.installments.total > 0 && (
-              <div className="bg-white rounded-xl border border-slate-100 p-3">
-                <h4 className="text-xs font-semibold text-slate-700 mb-3 flex items-center gap-1.5">
-                  📋 Installment Summary
-                </h4>
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="text-center">
-                    <p className="text-lg font-bold text-emerald-600">{payment.installments.paid}</p>
-                    <p className="text-[10px] text-slate-400">Paid ({formatTaka(payment.installments.paidAmount)})</p>
-                  </div>
-                  <div className="text-center">
-                    <p className="text-lg font-bold text-amber-600">{payment.installments.due}</p>
-                    <p className="text-[10px] text-slate-400">Due ({formatTaka(payment.installments.dueAmount)})</p>
-                  </div>
-                  <div className="text-center">
-                    <p className="text-lg font-bold text-blue-600">{payment.installments.upcoming}</p>
-                    <p className="text-[10px] text-slate-400">Upcoming</p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+          <PaymentSection payment={payment} students={students} batchId={batchId} courseId={batch?.courseId?._id || batch?.courseId} onRefresh={loadDetails} />
         )}
 
         {/* ═══ CERTIFICATES SECTION ═══ */}
