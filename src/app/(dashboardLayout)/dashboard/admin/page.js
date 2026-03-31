@@ -147,30 +147,48 @@ export default function AdminDashboard() {
   // Donut chart - type distribution
   const DONUT_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#3b82f6'];
 
+  const totals = monthlyData?.totals || {};
+
   const stats = [
     {
       title: 'TOTAL STUDENTS',
-      value: current.newStudents ?? 0,
-      subtitle: 'New this month',
+      value: totals.totalStudents ?? current.newStudents ?? 0,
+      subtitle: `${current.newStudents ?? 0} new this month`,
       change: changes.students ?? 0,
       icon: FiUsers,
       iconBg: 'bg-gradient-to-br from-blue-400 to-blue-600',
     },
     {
-      title: 'TODAY REVENUE',
+      title: 'MONTHLY REVENUE',
       value: `৳${(current.revenue ?? 0).toLocaleString()}`,
-      subtitle: "Monthly earnings",
+      subtitle: "This month's earnings",
       change: changes.revenue ?? 0,
       icon: FiDollarSign,
       iconBg: 'bg-gradient-to-br from-emerald-400 to-emerald-600',
     },
     {
+      title: 'TOTAL COURSES',
+      value: totals.totalCourses ?? 0,
+      subtitle: `${current.newCourses ?? 0} new this month`,
+      change: changes.courses ?? 0,
+      icon: FiBook,
+      iconBg: 'bg-gradient-to-br from-violet-400 to-violet-600',
+    },
+    {
+      title: 'RUNNING BATCHES',
+      value: totals.runningBatches ?? 0,
+      subtitle: `${totals.totalBatches ?? 0} total batches`,
+      change: changes.batches ?? 0,
+      icon: FiCalendar,
+      iconBg: 'bg-gradient-to-br from-orange-400 to-orange-600',
+    },
+    {
       title: 'THIS MONTH ENROLLMENTS',
       value: current.newEnrollments ?? 0,
-      subtitle: 'Monthly enrollments',
+      subtitle: `${totals.totalEnrollments ?? 0} total active`,
       change: changes.enrollments ?? 0,
       icon: FiTrendingUp,
-      iconBg: 'bg-gradient-to-br from-orange-400 to-orange-600',
+      iconBg: 'bg-gradient-to-br from-teal-400 to-teal-600',
     },
     {
       title: 'PENDING ORDERS',
@@ -178,7 +196,7 @@ export default function AdminDashboard() {
       subtitle: `${current.paidOrders ?? 0} completed`,
       change: changes.pendingOrders ?? 0,
       icon: FiShoppingCart,
-      iconBg: 'bg-gradient-to-br from-teal-400 to-teal-600',
+      iconBg: 'bg-gradient-to-br from-rose-400 to-rose-600',
     },
   ];
 
@@ -220,7 +238,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         {stats.map((stat) => {
           const Icon = stat.icon;
           const isPositive = stat.change >= 0;
