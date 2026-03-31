@@ -1,8 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { FiAward, FiDownload, FiShare2, FiClock, FiLock, FiLoader, FiExternalLink, FiCheckCircle, FiAlertCircle } from 'react-icons/fi';
+import React, { useState, useEffect, useRef } from 'react';
+import { FiAward, FiDownload, FiEye, FiClock, FiLoader, FiCheckCircle, FiAlertCircle, FiImage } from 'react-icons/fi';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+
+const CertificateViewer = dynamic(() => import('@/components/Certificate/CertificateViewer'), { ssr: false });
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getToken = () => typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '';
@@ -10,6 +13,8 @@ const getToken = () => typeof window !== 'undefined' ? localStorage.getItem('tok
 export default function UserCertificatesPage() {
     const [certificates, setCertificates] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [viewCert, setViewCert] = useState(null);
+    const [quickDownloading, setQuickDownloading] = useState(null);
 
     useEffect(() => { loadCertificates(); }, []);
 
@@ -36,12 +41,46 @@ export default function UserCertificatesPage() {
         return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     };
 
+    // Quick download PDF from card
+    const quickDownloadPDF = async (cert) => {
+        setQuickDownloading(cert._id || cert.id);
+        try {
+            // Create a temporary hidden certificate element
+            const tempDiv = document.createElement('div');
+            tempDiv.style.cssText = 'position:fixed;left:-9999px;top:-9999px;';
+            document.body.appendChild(tempDiv);
+
+            // Import the viewer render function
+            const { renderCertificateHTML } = await import('@/components/Certificate/CertificateRenderer');
+            tempDiv.innerHTML = renderCertificateHTML(cert);
+
+            const html2canvas = (await import('html2canvas')).default;
+            const canvas = await html2canvas(tempDiv.firstChild, {
+                scale: 3, useCORS: true, backgroundColor: '#ffffff',
+                width: 1120, height: 790,
+            });
+
+            const { jsPDF } = await import('jspdf');
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [1120, 790] });
+            pdf.addImage(imgData, 'PNG', 0, 0, 1120, 790);
+            pdf.save(`${cert.id || 'certificate'}.pdf`);
+
+            document.body.removeChild(tempDiv);
+        } catch (e) {
+            console.error(e);
+            // Fallback: open the viewer
+            setViewCert(cert);
+        }
+        setQuickDownloading(null);
+    };
+
     return (
         <div className="poppins space-y-6">
             {/* Header */}
             <div>
                 <h1 className="text-2xl font-bold text-slate-900 outfit">My Certificates</h1>
-                <p className="text-sm text-slate-500 mt-1">View and verify your earned certificates</p>
+                <p className="text-sm text-slate-500 mt-1">View, download and verify your earned certificates</p>
             </div>
 
             {/* Stats */}
@@ -141,17 +180,14 @@ export default function UserCertificatesPage() {
 
                                         {/* Actions */}
                                         <div className="flex items-center gap-2">
-                                            {cert.verificationUrl && (
-                                                <a href={cert.verificationUrl} target="_blank" rel="noopener noreferrer"
-                                                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded-lg hover:bg-teal-100 transition">
-                                                    <FiExternalLink size={12} /> Verify
-                                                </a>
-                                            )}
-                                            {cert.qrCode && (
-                                                <span className="text-[10px] text-slate-400 flex items-center gap-1">
-                                                    QR Available ✓
-                                                </span>
-                                            )}
+                                            <button onClick={() => setViewCert(cert)}
+                                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded-lg hover:bg-teal-100 transition">
+                                                <FiEye size={12} /> View Certificate
+                                            </button>
+                                            <button onClick={() => quickDownloadPDF(cert)} disabled={quickDownloading === (cert._id || cert.id)}
+                                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition shadow-sm disabled:opacity-50">
+                                                {quickDownloading === (cert._id || cert.id) ? <FiLoader className="animate-spin" size={12} /> : <FiDownload size={12} />} Download PDF
+                                            </button>
                                         </div>
                                     </div>
                                 ))}
@@ -187,7 +223,7 @@ export default function UserCertificatesPage() {
                         </div>
                     )}
 
-                    {/* Revoked Notice */}
+                    {/* Revoked */}
                     {revokedCerts.length > 0 && (
                         <div className="bg-white rounded-2xl border border-slate-200/60 p-6 shadow-sm">
                             <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
@@ -212,15 +248,10 @@ export default function UserCertificatesPage() {
                                     </div>
                                 ))}
                             </div>
-                            <div className="mt-4 p-3 bg-red-50 rounded-lg border border-red-100">
-                                <p className="text-xs text-red-700">
-                                    If you believe your certificate was revoked by mistake, please contact your instructor or support.
-                                </p>
-                            </div>
                         </div>
                     )}
 
-                    {/* Info Notice */}
+                    {/* How It Works */}
                     {certificates.length === 0 && (
                         <div className="p-4 bg-blue-50 rounded-xl border border-blue-100">
                             <div className="flex items-start gap-3">
@@ -231,13 +262,18 @@ export default function UserCertificatesPage() {
                                     <h4 className="font-semibold text-blue-900 text-sm">How Certificates Work</h4>
                                     <p className="text-sm text-blue-700 mt-1">
                                         Your instructor or training manager will grant your certificate once you complete the course requirements.
-                                        You will receive a notification when your certificate is ready.
+                                        You will receive a notification when your certificate is ready. You can then view, download as PDF or PNG directly from here.
                                     </p>
                                 </div>
                             </div>
                         </div>
                     )}
                 </>
+            )}
+
+            {/* Certificate Viewer Modal */}
+            {viewCert && (
+                <CertificateViewer certificate={viewCert} onClose={() => setViewCert(null)} />
             )}
         </div>
     );

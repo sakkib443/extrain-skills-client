@@ -1,13 +1,16 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import {
   FiAward, FiUsers, FiSearch, FiLoader, FiCheck, FiX,
   FiChevronRight, FiArrowLeft, FiClock, FiCheckCircle,
   FiAlertCircle, FiBook, FiCalendar, FiUserCheck,
   FiShield, FiZap, FiRefreshCw, FiChevronDown,
-  FiPhone, FiDollarSign, FiPercent, FiFilter,
+  FiPhone, FiDollarSign, FiPercent, FiFilter, FiEye,
 } from 'react-icons/fi';
+
+const CertificateViewer = dynamic(() => import('@/components/Certificate/CertificateViewer'), { ssr: false });
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getToken = () => typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '';
@@ -34,6 +37,7 @@ export default function CertificationPage() {
   const [bulkMode, setBulkMode] = useState(false);
   const [selectedStudents, setSelectedStudents] = useState([]);
   const [bulkLoading, setBulkLoading] = useState(false);
+  const [viewCert, setViewCert] = useState(null);
 
   // Batch filters
   const [batchSearch, setBatchSearch] = useState('');
@@ -610,10 +614,18 @@ export default function CertificationPage() {
 
                       {/* Action */}
                       <td className="px-3 py-3 text-center">
-                        <button onClick={() => toggleEligibility(student)} disabled={isLoading}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition disabled:opacity-50 ${isLoading ? 'bg-slate-50 text-slate-400 border-slate-200' : isCertified ? 'text-red-500 bg-red-50 hover:bg-red-100 border-red-200' : 'text-white bg-emerald-600 hover:bg-emerald-700 border-emerald-600 shadow-sm'}`}>
-                          {isLoading ? <FiLoader className="animate-spin" size={12} /> : isCertified ? <><FiShield size={12} /> Revoke</> : <><FiCheck size={12} /> Grant</>}
-                        </button>
+                        <div className="flex items-center justify-center gap-1">
+                          {isCertified && (
+                            <button onClick={() => setViewCert({ ...student, id: student.certificateId, courseName: batchInfo?.courseName || selectedBatch?.courseName, batchNumber: batchInfo?.batchId || selectedBatch?.id, startDate: batchInfo?.startDate || selectedBatch?.startDate, endDate: batchInfo?.endDate || selectedBatch?.endDate, issueDate: student.issueDate || new Date() })}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-violet-600 bg-violet-50 hover:bg-violet-100 border border-violet-200 rounded-lg transition">
+                              <FiEye size={11} /> View
+                            </button>
+                          )}
+                          <button onClick={() => toggleEligibility(student)} disabled={isLoading}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition disabled:opacity-50 ${isLoading ? 'bg-slate-50 text-slate-400 border-slate-200' : isCertified ? 'text-red-500 bg-red-50 hover:bg-red-100 border-red-200' : 'text-white bg-emerald-600 hover:bg-emerald-700 border-emerald-600 shadow-sm'}`}>
+                            {isLoading ? <FiLoader className="animate-spin" size={12} /> : isCertified ? <><FiShield size={12} /> Revoke</> : <><FiCheck size={12} /> Grant</>}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -622,6 +634,9 @@ export default function CertificationPage() {
             </table>
           </div>
         </div>
+      )}
+      {viewCert && (
+        <CertificateViewer certificate={viewCert} onClose={() => setViewCert(null)} />
       )}
     </div>
   );
