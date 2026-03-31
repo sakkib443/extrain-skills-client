@@ -257,30 +257,31 @@ export default function CourseMaterialsPage() {
                   ) : (
                     <div className="divide-y divide-slate-50">
                       {filtered.map((cls, idx) => {
-                        const hasContent = cls.recordingUrl || (cls.materials && cls.materials.length > 0);
+                        const hasMaterials = cls.recordingUrl || (cls.materials && cls.materials.length > 0);
+                        const hasInfo = cls.meetingLink || cls.venue || cls.notes || hasMaterials;
                         const isClassExpanded = expandedClasses[cls._id];
                         const classDate = cls.date ? new Date(cls.date) : null;
-                        const isPast = classDate && classDate < new Date();
+                        const materialCount = (cls.recordingUrl ? 1 : 0) + (cls.materials?.length || 0);
 
                         return (
                           <div key={cls._id}>
-                            {/* Class Row */}
+                            {/* Class Row — always clickable */}
                             <button
-                              onClick={() => hasContent && toggleClass(cls._id)}
-                              className={`w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors ${hasContent ? 'hover:bg-slate-50/80 cursor-pointer' : 'cursor-default opacity-60'}`}
+                              onClick={() => toggleClass(cls._id)}
+                              className="w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-slate-50/80 cursor-pointer"
                             >
                               {/* Class Number */}
-                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${isClassExpanded ? 'bg-teal-500 text-white' : hasContent ? 'bg-slate-100 text-slate-500' : 'bg-slate-50 text-slate-300'}`}>
+                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${isClassExpanded ? 'bg-teal-500 text-white' : 'bg-slate-100 text-slate-600'}`}>
                                 {idx + 1}
                               </div>
 
                               {/* Class Info */}
                               <div className="flex-1 min-w-0">
-                                <p className={`text-sm font-semibold truncate ${hasContent ? 'text-slate-700' : 'text-slate-400'}`}>
+                                <p className="text-sm font-semibold truncate text-slate-700">
                                   {cls.title || `Class ${idx + 1}`}
                                 </p>
                                 <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
-                                  {cls.topic && <span className="truncate max-w-[150px]">{cls.topic}</span>}
+                                  {cls.topic && <span className="truncate max-w-[200px]">{cls.topic}</span>}
                                   {classDate && (
                                     <span className="flex items-center gap-0.5 flex-shrink-0">
                                       <FiCalendar size={9} />
@@ -296,26 +297,63 @@ export default function CourseMaterialsPage() {
                                 </div>
                               </div>
 
-                              {/* Material count + expand */}
+                              {/* Badge + expand */}
                               <div className="flex items-center gap-2 flex-shrink-0">
-                                {hasContent && (
+                                {materialCount > 0 && (
                                   <span className="px-2 py-0.5 bg-teal-50 text-teal-600 text-[10px] font-bold rounded-md">
-                                    {(cls.recordingUrl ? 1 : 0) + (cls.materials?.length || 0)} items
+                                    {materialCount} items
                                   </span>
                                 )}
-                                {hasContent && (
-                                  <FiChevronRight
-                                    size={14}
-                                    className={`text-slate-300 transition-transform duration-200 ${isClassExpanded ? 'rotate-90' : ''}`}
-                                  />
+                                {cls.meetingLink && (
+                                  <span className="px-2 py-0.5 bg-blue-50 text-blue-600 text-[10px] font-bold rounded-md">
+                                    🔗 Link
+                                  </span>
                                 )}
+                                <FiChevronRight
+                                  size={14}
+                                  className={`text-slate-300 transition-transform duration-200 ${isClassExpanded ? 'rotate-90' : ''}`}
+                                />
                               </div>
                             </button>
 
-                            {/* Materials - Expanded */}
-                            {isClassExpanded && hasContent && (
+                            {/* Expanded Content */}
+                            {isClassExpanded && (
                               <div className="bg-slate-50/50 border-t border-slate-100 px-5 py-3">
                                 <div className="ml-11 space-y-2">
+                                  {/* Meeting Link */}
+                                  {cls.meetingLink && (
+                                    <a
+                                      href={cls.meetingLink}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="flex items-center gap-3 p-3 bg-white rounded-xl border border-blue-200/60 hover:border-blue-400 hover:shadow-sm transition-all group"
+                                    >
+                                      <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0">
+                                        <FiLink size={16} className="text-blue-500" />
+                                      </div>
+                                      <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-semibold text-slate-700 group-hover:text-blue-600 transition">
+                                          {cls.meetingPlatform === 'zoom' ? 'Zoom' : cls.meetingPlatform === 'meet' ? 'Google Meet' : cls.meetingPlatform === 'teams' ? 'MS Teams' : 'Meeting'} Link
+                                        </p>
+                                        <p className="text-[11px] text-slate-400">Click to join class</p>
+                                      </div>
+                                      <FiLink size={14} className="text-slate-300 group-hover:text-blue-500 transition" />
+                                    </a>
+                                  )}
+
+                                  {/* Venue */}
+                                  {cls.venue && (
+                                    <div className="flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-200/60">
+                                      <div className="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center flex-shrink-0">
+                                        📍
+                                      </div>
+                                      <div>
+                                        <p className="text-sm font-semibold text-slate-700">Venue</p>
+                                        <p className="text-xs text-slate-500">{cls.venue}</p>
+                                      </div>
+                                    </div>
+                                  )}
+
                                   {/* Recording */}
                                   {cls.recordingUrl && (
                                     <a
@@ -337,7 +375,7 @@ export default function CourseMaterialsPage() {
                                     </a>
                                   )}
 
-                                  {/* Other Materials */}
+                                  {/* Materials */}
                                   {cls.materials?.map((material, mIdx) => (
                                     <a
                                       key={mIdx}
@@ -358,6 +396,19 @@ export default function CourseMaterialsPage() {
                                       <FiDownload size={14} className="text-slate-300 group-hover:text-teal-500 transition" />
                                     </a>
                                   ))}
+
+                                  {/* Notes */}
+                                  {cls.notes && (
+                                    <div className="p-3 bg-white rounded-xl border border-slate-200/60">
+                                      <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">📝 Notes / Instructions</p>
+                                      <p className="text-xs text-slate-600 whitespace-pre-wrap">{cls.notes}</p>
+                                    </div>
+                                  )}
+
+                                  {/* No content message */}
+                                  {!cls.meetingLink && !cls.venue && !cls.recordingUrl && (!cls.materials || cls.materials.length === 0) && !cls.notes && (
+                                    <p className="text-xs text-slate-400 italic py-2">No materials or links added for this class yet.</p>
+                                  )}
                                 </div>
                               </div>
                             )}
