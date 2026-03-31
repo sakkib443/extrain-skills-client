@@ -241,7 +241,14 @@ export default function NotificationBell() {
           {/* Footer */}
           {notifications.length > 0 && (
             <div className="px-4 py-2.5 border-t border-slate-100/80 bg-gradient-to-r from-slate-50/80 to-white flex items-center justify-between">
-              <a href="/dashboard/admin/notifications"
+              <a href={(() => {
+                  try {
+                    const u = JSON.parse(localStorage.getItem('user') || '{}');
+                    if (u.role === 'mentor') return '/dashboard/mentor/messages';
+                    if (u.role === 'student') return '/dashboard/user/notifications';
+                    return '/dashboard/admin/notifications';
+                  } catch { return '/dashboard/admin/notifications'; }
+                })()}
                 className="text-xs text-teal-600 font-semibold hover:text-teal-700 transition">
                 সব নোটিফিকেশন দেখুন →
               </a>
