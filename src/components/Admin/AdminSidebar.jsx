@@ -7,7 +7,7 @@ import {
   FiHome, FiBook, FiUsers, FiAward, FiMessageSquare, FiImage,
   FiList, FiMenu, FiX, FiLogOut, FiChevronDown, FiArrowLeft,
   FiSettings, FiCalendar, FiDollarSign, FiFileText, FiClipboard,
-  FiBarChart2, FiBell, FiChevronLeft, FiShoppingCart,
+  FiBarChart2, FiBell, FiChevronLeft, FiShoppingCart, FiTrendingUp,
 } from 'react-icons/fi';
 
 const AdminSidebar = () => {
@@ -91,6 +91,7 @@ const AdminSidebar = () => {
     {
       label: 'Academic',
       items: [
+        { title: 'Student Progress', href: '/dashboard/admin/student-progress', icon: FiTrendingUp },
         { title: 'Class Schedule', href: '/dashboard/admin/classes', icon: FiCalendar },
         { title: 'Exams', href: '/dashboard/admin/exams', icon: FiFileText },
         { title: 'Assignments', href: '/dashboard/admin/assignments', icon: FiClipboard },
