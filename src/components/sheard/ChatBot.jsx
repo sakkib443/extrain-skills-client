@@ -476,33 +476,33 @@ const ChatBot = () => {
         )}
       </div>
 
-      {/* ─── Floating Chat Button ────────────────── */}
-      <button
-        onClick={toggleChat}
-        className={`chatbot-fab ${isOpen ? "chatbot-fab-active" : ""}`}
-        id="chatbot-toggle"
-        aria-label="Chat with us"
-      >
-        {/* Pulse ring */}
-        {!isOpen && <span className="chatbot-fab-pulse"></span>}
+      {/* ─── Floating Chat Button (hidden when chat is open) ── */}
+      {!isOpen && (
+        <button
+          onClick={toggleChat}
+          className="chatbot-fab"
+          id="chatbot-toggle"
+          aria-label="Chat with us"
+        >
+          {/* Pulse ring */}
+          <span className="chatbot-fab-pulse"></span>
 
-        {/* Notification dot */}
-        {hasNewMessage && !isOpen && (
-          <span className="chatbot-fab-badge">1</span>
-        )}
+          {/* Notification dot */}
+          {hasNewMessage && (
+            <span className="chatbot-fab-badge">1</span>
+          )}
 
-        {/* Icon */}
-        <span className="chatbot-fab-icon">
-          {isOpen ? <LuX size={24} /> : <LuMessageCircle size={24} />}
-        </span>
+          {/* Icon */}
+          <span className="chatbot-fab-icon">
+            <LuMessageCircle size={24} />
+          </span>
 
-        {/* Tooltip */}
-        {!isOpen && (
+          {/* Tooltip */}
           <span className="chatbot-fab-tooltip">
             {language === "bn" ? "আমাদের সাথে চ্যাট করুন!" : "Chat with us!"}
           </span>
-        )}
-      </button>
+        </button>
+      )}
 
       {/* ─── Styles ──────────────────────────────── */}
       <style jsx global>{`
