@@ -407,6 +407,46 @@ const ChatBot = () => {
               <div ref={messagesEndRef} />
             </div>
 
+            {/* ─── Permanent Quick Suggestions ──────── */}
+            <div className="chatbot-suggestions">
+              {(language === "bn"
+                ? [
+                    { label: "📚 কোর্স দেখুন", msg: "আপনাদের কোর্সগুলো দেখতে চাই" },
+                    { label: "💰 কোর্স ফি", msg: "কোর্সের ফি কত?" },
+                    { label: "📋 ভর্তি প্রক্রিয়া", msg: "কিভাবে ভর্তি হতে পারি?" },
+                    { label: "👨‍🏫 মেন্টর", msg: "মেন্টরদের সম্পর্কে বলুন" },
+                    { label: "🎓 সার্টিফিকেট", msg: "সার্টিফিকেট কি পাওয়া যায়?" },
+                    { label: "💼 জব প্লেসমেন্ট", msg: "জব প্লেসমেন্ট সাপোর্ট আছে?" },
+                    { label: "📅 ফ্রি সেমিনার", msg: "ফ্রি সেমিনার কবে হবে?" },
+                    { label: "📞 যোগাযোগ", msg: "যোগাযোগের তথ্য দিন" },
+                    { label: "🤖 তুমি কে?", msg: "তুমি কে?" },
+                    { label: "😂 মজা করো", msg: "আমাকে একটু মজা দাও" },
+                  ]
+                : [
+                    { label: "📚 Courses", msg: "Show me your courses" },
+                    { label: "💰 Fees", msg: "What are the course fees?" },
+                    { label: "📋 Admission", msg: "How to get admitted?" },
+                    { label: "👨‍🏫 Mentors", msg: "Tell me about mentors" },
+                    { label: "🎓 Certificate", msg: "Do you provide certificates?" },
+                    { label: "💼 Job Support", msg: "Do you offer job placement?" },
+                    { label: "📅 Seminars", msg: "When is the next free seminar?" },
+                    { label: "📞 Contact", msg: "Give me contact info" },
+                    { label: "🤖 Who are you?", msg: "Who are you?" },
+                    { label: "😂 Fun", msg: "Tell me a joke" },
+                  ]
+              ).map((item, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="chatbot-suggestion-chip"
+                  onClick={() => sendMessage(item.msg)}
+                  disabled={isTyping}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
             {/* Input Area */}
             <form onSubmit={handleSubmit} className="chatbot-input-area">
               <div className="chatbot-input-wrapper">
@@ -884,6 +924,48 @@ const ChatBot = () => {
         @keyframes chatbotDot {
           0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
           30% { transform: translateY(-6px); opacity: 1; }
+        }
+
+        /* ─── Permanent Suggestions Bar ────────── */
+        .chatbot-suggestions {
+          display: flex;
+          gap: 6px;
+          padding: 8px 14px;
+          overflow-x: auto;
+          overflow-y: hidden;
+          border-top: 1px solid #f0f0f0;
+          background: #fafbfc;
+          flex-shrink: 0;
+          scrollbar-width: none;
+          -ms-overflow-style: none;
+        }
+        .chatbot-suggestions::-webkit-scrollbar {
+          display: none;
+        }
+        .chatbot-suggestion-chip {
+          flex-shrink: 0;
+          padding: 5px 10px;
+          border-radius: 16px;
+          border: 1px solid #e0e5eb;
+          background: white;
+          color: #374151;
+          font-size: 11px;
+          cursor: pointer;
+          transition: all 0.2s;
+          font-family: 'Work Sans', 'Hind Siliguri', sans-serif;
+          white-space: nowrap;
+          line-height: 1.3;
+        }
+        .chatbot-suggestion-chip:hover {
+          background: #41bfb8;
+          color: white;
+          border-color: #41bfb8;
+          transform: translateY(-1px);
+          box-shadow: 0 2px 6px rgba(65, 191, 184, 0.25);
+        }
+        .chatbot-suggestion-chip:disabled {
+          opacity: 0.5;
+          pointer-events: none;
         }
 
         /* ─── Input Area ─────────────────────────── */
