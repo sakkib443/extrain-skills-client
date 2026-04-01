@@ -50,6 +50,8 @@ const AdminSidebar = () => {
         { title: 'Dashboard', href: '/dashboard/admin', icon: FiHome, exact: true },
         { title: 'Analytics', href: '/dashboard/admin/analytics', icon: FiBarChart2 },
         { title: 'Batch Analytics', href: '/dashboard/admin/batch-analytics', icon: FiCalendar },
+        { title: 'Student Progress', href: '/dashboard/admin/student-progress', icon: FiTrendingUp },
+        { title: 'Payment Progress', href: '/dashboard/admin/payment-progress', icon: FiDollarSign },
         { title: 'Orders', href: '/dashboard/admin/orders', icon: FiShoppingCart },
         { title: 'Enrollments', href: '/dashboard/admin/enrollments', icon: FiDollarSign },
         { title: 'Reports', href: '/dashboard/admin/reports', icon: FiFileText },
@@ -91,7 +93,6 @@ const AdminSidebar = () => {
     {
       label: 'Academic',
       items: [
-        { title: 'Student Progress', href: '/dashboard/admin/student-progress', icon: FiTrendingUp },
         { title: 'Class Schedule', href: '/dashboard/admin/classes', icon: FiCalendar },
         { title: 'Exams', href: '/dashboard/admin/exams', icon: FiFileText },
         { title: 'Assignments', href: '/dashboard/admin/assignments', icon: FiClipboard },

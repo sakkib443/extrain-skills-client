@@ -6,7 +6,60 @@ import {
   FiPlus, FiEdit3, FiVideo, FiLink, FiFileText, FiTrash2, FiLoader,
   FiClock, FiSave, FiX, FiExternalLink, FiUpload, FiSend, FiCheck,
   FiArrowLeft, FiFolder, FiCalendar, FiMapPin,
+  FiPlay, FiEye, FiMaximize2, FiMinimize2, FiDownload,
 } from 'react-icons/fi';
+
+/* ─── URL helpers for inline embedding ─── */
+const getDriveEmbedUrl = (url) => {
+  const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (match) return `https://drive.google.com/file/d/${match[1]}/preview`;
+  const match2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (match2) return `https://drive.google.com/file/d/${match2[1]}/preview`;
+  return null;
+};
+
+const getYouTubeEmbedUrl = (url) => {
+  let videoId = null;
+  const m1 = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+  if (m1) videoId = m1[1];
+  const m2 = url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
+  if (m2) videoId = m2[1];
+  const m3 = url.match(/youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/);
+  if (m3) videoId = m3[1];
+  if (videoId) return `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`;
+  return null;
+};
+
+const getContentType = (url) => {
+  if (!url) return 'unknown';
+  const lower = url.toLowerCase();
+  if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'youtube';
+  if (lower.includes('drive.google.com')) return 'gdrive';
+  if (lower.endsWith('.pdf') || lower.includes('.pdf?')) return 'pdf';
+  if (lower.endsWith('.mp4') || lower.endsWith('.webm') || lower.endsWith('.ogg')) return 'video';
+  if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.gif') || lower.endsWith('.webp')) return 'image';
+  if (lower.includes('cloudinary') && lower.includes('/video/')) return 'video';
+  if (lower.includes('cloudinary') && lower.includes('.pdf')) return 'pdf';
+  if (lower.includes('vimeo.com')) return 'vimeo';
+  return 'link';
+};
+
+const getEmbedUrl = (url) => {
+  const type = getContentType(url);
+  if (type === 'youtube') return getYouTubeEmbedUrl(url);
+  if (type === 'gdrive') return getDriveEmbedUrl(url);
+  if (type === 'vimeo') {
+    const m = url.match(/vimeo\.com\/(\d+)/);
+    if (m) return `https://player.vimeo.com/video/${m[1]}`;
+  }
+  return url;
+};
+
+const getFileTypeLabel = (url) => {
+  const type = getContentType(url);
+  const map = { youtube: 'YouTube', gdrive: 'Google Drive', pdf: 'PDF', video: 'Video', vimeo: 'Vimeo', image: 'Image', link: 'Link' };
+  return map[type] || 'File';
+};
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getHeaders = () => {
@@ -24,6 +77,15 @@ export default function BatchMaterialDetailPage({ params }) {
   const [saving, setSaving] = useState(false);
   const [expandedClass, setExpandedClass] = useState(null);
   const [error, setError] = useState('');
+  // Inline viewer
+  const [viewer, setViewer] = useState(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const openViewer = (url, title) => {
+    setViewer({ url, title, type: getContentType(url) });
+    setIsFullscreen(false);
+  };
+  const closeViewer = () => { setViewer(null); setIsFullscreen(false); };
 
   // Full form state with all fields
   const defaultForm = {
@@ -350,10 +412,10 @@ export default function BatchMaterialDetailPage({ params }) {
                     {cls.venue && <p className="text-xs text-slate-600 flex items-center gap-1.5"><FiMapPin size={12} /> {cls.venue}</p>}
 
                     {cls.recordingUrl && (
-                      <a href={cls.recordingUrl} target="_blank" rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 bg-violet-50 text-violet-700 rounded-lg text-xs font-medium hover:bg-violet-100 transition border border-violet-200 ml-2">
-                        <FiVideo size={11} /> Class Recording <FiExternalLink size={10} />
-                      </a>
+                      <button onClick={() => openViewer(cls.recordingUrl, `${cls.title} — Recording`)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 bg-violet-50 text-violet-700 rounded-lg text-xs font-medium hover:bg-violet-100 transition border border-violet-200 ml-2 cursor-pointer">
+                        <FiPlay size={11} /> Preview Recording
+                      </button>
                     )}
 
                     {cls.notes && (
@@ -370,8 +432,10 @@ export default function BatchMaterialDetailPage({ params }) {
                           {cls.materials.map((m, i) => (
                             <div key={i} className="flex items-center gap-2 px-3 py-2 bg-white rounded-lg border border-slate-200 group hover:border-teal-300 transition">
                               <FiFileText size={12} className="text-teal-500" />
-                              <a href={m.fileUrl} target="_blank" rel="noreferrer" className="text-xs text-slate-700 font-medium hover:text-teal-600">{m.title}</a>
+                              <button onClick={() => openViewer(m.fileUrl, m.title)} className="text-xs text-slate-700 font-medium hover:text-teal-600 cursor-pointer">{m.title}</button>
                               <span className="text-[8px] bg-slate-100 text-slate-400 px-1.5 py-0.5 rounded uppercase font-bold">{m.fileType}</span>
+                              <button onClick={() => openViewer(m.fileUrl, m.title)}
+                                className="text-blue-400 hover:text-blue-600 transition" title="Preview"><FiEye size={11} /></button>
                               <button onClick={() => handleRemoveMaterial(cls._id, i)}
                                 className="opacity-0 group-hover:opacity-100 text-rose-400 hover:text-rose-600 transition"><FiTrash2 size={11} /></button>
                             </div>
@@ -608,6 +672,83 @@ export default function BatchMaterialDetailPage({ params }) {
           </div>
         </div>
       )}
+
+      {/* ═══ INLINE VIEWER MODAL ═══ */}
+      {viewer && (() => {
+        const { url, title, type } = viewer;
+        const embedUrl = getEmbedUrl(url);
+        return (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            onClick={(e) => { if (e.target === e.currentTarget) closeViewer(); }}>
+            <div className={`bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col transition-all duration-300 ${
+              isFullscreen ? 'w-full h-full rounded-none' : 'w-full max-w-5xl max-h-[90vh]'
+            }`}>
+              {/* Header */}
+              <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100 bg-white flex-shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                    ['youtube','gdrive','video','vimeo'].includes(type) ? 'bg-blue-50' : type === 'pdf' ? 'bg-red-50' : 'bg-slate-50'
+                  }`}>
+                    {['youtube','gdrive','video','vimeo'].includes(type)
+                      ? <FiVideo size={16} className="text-blue-500" />
+                      : type === 'pdf' ? <FiFileText size={16} className="text-red-500" />
+                      : <FiFileText size={16} className="text-slate-500" />
+                    }
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-slate-800 truncate">{title}</h3>
+                    <p className="text-[11px] text-slate-400">{getFileTypeLabel(url)}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <a href={url} download target="_blank" rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-teal-600 hover:bg-teal-50 rounded-lg transition"
+                    onClick={(e) => e.stopPropagation()}>
+                    <FiDownload size={13} /> Download
+                  </a>
+                  <button onClick={() => setIsFullscreen(!isFullscreen)}
+                    className="p-2 hover:bg-slate-100 rounded-lg transition text-slate-400 hover:text-slate-600">
+                    {isFullscreen ? <FiMinimize2 size={16} /> : <FiMaximize2 size={16} />}
+                  </button>
+                  <button onClick={closeViewer}
+                    className="p-2 hover:bg-rose-50 rounded-lg transition text-slate-400 hover:text-rose-500">
+                    <FiX size={18} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Content */}
+              <div className="flex-1 bg-slate-900 relative overflow-hidden" style={{ minHeight: isFullscreen ? 'calc(100vh - 60px)' : '65vh' }}>
+                {['youtube', 'gdrive', 'vimeo'].includes(type) && (
+                  <iframe src={embedUrl} className="w-full h-full absolute inset-0" frameBorder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                    allowFullScreen title={title} />
+                )}
+                {type === 'video' && (
+                  <video src={url} controls autoPlay className="w-full h-full absolute inset-0 object-contain bg-black" title={title} />
+                )}
+                {type === 'pdf' && (
+                  <iframe src={url} className="w-full h-full absolute inset-0 bg-white" frameBorder="0" title={title} />
+                )}
+                {type === 'image' && (
+                  <div className="w-full h-full flex items-center justify-center p-4">
+                    <img src={url} alt={title} className="max-w-full max-h-full object-contain rounded-lg" />
+                  </div>
+                )}
+                {type === 'link' && (
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-8">
+                    <FiLink size={32} className="text-slate-400" />
+                    <p className="text-white/90 text-base font-bold">{title}</p>
+                    <p className="text-white/50 text-sm">Trying to load inline preview...</p>
+                    <iframe src={url} className="w-full flex-1 rounded-xl border border-slate-700 mt-2" frameBorder="0" title={title}
+                      sandbox="allow-same-origin allow-scripts allow-popups" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
