@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import API_BASE_URL from "@/config/api";
 import {
@@ -13,6 +14,10 @@ import {
   LuChevronDown,
   LuMinus,
   LuTrash2,
+  LuMic,
+  LuMicOff,
+  LuVolume2,
+  LuVolumeX,
 } from "react-icons/lu";
 
 // Helper: get auth token
@@ -35,8 +40,14 @@ const ChatBot = () => {
   const [isTyping, setIsTyping] = useState(false);
   const [hasNewMessage, setHasNewMessage] = useState(false);
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const recognitionRef = useRef(null);
+  const synthRef = useRef(null);
+  const router = useRouter();
   const chatContainerRef = useRef(null);
   const { language } = useLanguage();
 
@@ -195,6 +206,8 @@ const ChatBot = () => {
               timestamp: new Date(),
             },
           ]);
+          // Auto-speak the response
+          speakText(data.data.message);
         } else {
           setMessages((prev) => [
             ...prev,
@@ -239,6 +252,151 @@ const ChatBot = () => {
 
   const handleQuickReply = (reply) => {
     sendMessage(reply);
+  };
+
+  // ─── VOICE ASSISTANT: Navigation Commands ──────
+  const NAV_COMMANDS = [
+    { patterns: ['কোর্স', 'courses', 'course page', 'কোর্স পেজ', 'কোর্সে যাও', 'go to courses'], path: '/courses' },
+    { patterns: ['ইভেন্ট', 'সেমিনার', 'events', 'seminar', 'ইভেন্টে যাও', 'go to events'], path: '/events' },
+    { patterns: ['about', 'about us', 'আমাদের সম্পর্কে', 'অ্যাবাউট'], path: '/about' },
+    { patterns: ['contact', 'যোগাযোগ', 'কন্টাক্ট', 'go to contact'], path: '/contact' },
+    { patterns: ['mentor', 'মেন্টর', 'mentors', 'go to mentors'], path: '/mentors' },
+    { patterns: ['home', 'হোম', 'হোম পেজ', 'go home', 'go to home'], path: '/' },
+    { patterns: ['blog', 'ব্লগ', 'blogs'], path: '/blogs' },
+    { patterns: ['login', 'লগইন', 'sign in'], path: '/auth/signin' },
+    { patterns: ['certificate', 'সার্টিফিকেট', 'verify certificate'], path: '/verify-certificate' },
+    { patterns: ['success story', 'সাক্সেস স্টোরি'], path: '/success-story' },
+  ];
+
+  const detectNavigation = (text) => {
+    const lower = text.toLowerCase();
+    // Check for navigation intent
+    const navPhrases = ['যাও', 'go to', 'নিয়ে যাও', 'open', 'ওপেন', 'দেখাও', 'show', 'navigate', 'visit', 'take me'];
+    const hasNavIntent = navPhrases.some(p => lower.includes(p));
+    if (!hasNavIntent) return null;
+    
+    for (const cmd of NAV_COMMANDS) {
+      if (cmd.patterns.some(p => lower.includes(p.toLowerCase()))) {
+        return cmd.path;
+      }
+    }
+    return null;
+  };
+
+  // ─── VOICE ASSISTANT: Text-to-Speech ───────────
+  const speakText = useCallback((text) => {
+    if (!voiceEnabled || typeof window === 'undefined') return;
+    // Cancel any ongoing speech
+    window.speechSynthesis?.cancel();
+    
+    // Clean text for speech (remove markdown, emojis, links)
+    const cleanText = text
+      .replace(/\*\*(.*?)\*\*/g, '$1')
+      .replace(/[•›\-]/g, '')
+      .replace(/https?:\/\/\S+/g, '')
+      .replace(/\/[a-z\-]+/g, '')
+      .replace(/[📚💰📋👨‍🏫📅💼📞📍🏢📧🕐✅🔗⭐🎉😊😄🤣😆🚀👋]/gu, '')
+      .replace(/\n+/g, '. ')
+      .trim();
+    
+    if (!cleanText) return;
+    
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    
+    // Detect language
+    const hasBengali = /[\u0980-\u09FF]/.test(cleanText);
+    utterance.lang = hasBengali ? 'bn-BD' : 'en-US';
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    utterance.volume = 0.9;
+    
+    // Try to find a good voice
+    const voices = window.speechSynthesis?.getVoices() || [];
+    const targetLang = hasBengali ? 'bn' : 'en';
+    const voice = voices.find(v => v.lang.startsWith(targetLang) && v.localService) 
+      || voices.find(v => v.lang.startsWith(targetLang));
+    if (voice) utterance.voice = voice;
+    
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    
+    synthRef.current = utterance;
+    window.speechSynthesis?.speak(utterance);
+  }, [voiceEnabled]);
+
+  const stopSpeaking = () => {
+    window.speechSynthesis?.cancel();
+    setIsSpeaking(false);
+  };
+
+  // ─── VOICE ASSISTANT: Speech Recognition ───────
+  const startListening = () => {
+    if (typeof window === 'undefined') return;
+    
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert(language === 'bn' ? 'আপনার ব্রাউজার Voice সাপোর্ট করে না। Chrome ব্যবহার করুন।' : 'Your browser does not support voice. Please use Chrome.');
+      return;
+    }
+    
+    // Stop any ongoing speech
+    stopSpeaking();
+    
+    const recognition = new SpeechRecognition();
+    recognition.lang = language === 'bn' ? 'bn-BD' : 'en-US';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+    
+    recognition.onstart = () => setIsListening(true);
+    
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results)
+        .map(r => r[0].transcript)
+        .join('');
+      setInputValue(transcript);
+      
+      // If final result, send the message
+      if (event.results[0].isFinal) {
+        setIsListening(false);
+        
+        // Check for navigation commands first
+        const navPath = detectNavigation(transcript);
+        if (navPath) {
+          const navMsg = language === 'bn' 
+            ? `🧭 ঠিক আছে! ${navPath} পেজে নিয়ে যাচ্ছি...`
+            : `🧭 Sure! Navigating to ${navPath}...`;
+          setMessages(prev => [
+            ...prev,
+            { role: 'user', content: transcript, timestamp: new Date() },
+            { role: 'bot', content: navMsg, quickReplies: [], links: [], timestamp: new Date() },
+          ]);
+          setInputValue('');
+          speakText(navMsg);
+          setTimeout(() => router.push(navPath), 1200);
+          return;
+        }
+        
+        // Otherwise send as regular message
+        setTimeout(() => sendMessage(transcript), 200);
+      }
+    };
+    
+    recognition.onerror = (e) => {
+      console.warn('Speech recognition error:', e.error);
+      setIsListening(false);
+    };
+    
+    recognition.onend = () => setIsListening(false);
+    
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
+
+  const stopListening = () => {
+    recognitionRef.current?.stop();
+    setIsListening(false);
   };
 
   const toggleChat = () => {
@@ -414,10 +572,29 @@ const ChatBot = () => {
                   type="text"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
-                  placeholder={language === "bn" ? "আপনার প্রশ্ন লিখুন..." : "Type your message..."}
-                  className="chatbot-input"
-                  disabled={isTyping}
+                  placeholder={isListening ? (language === "bn" ? "🎙️ শুনছি... বলুন!" : "🎙️ Listening...") : (language === "bn" ? "টাইপ করুন বা 🎙️ ভয়েস ব্যবহার করুন..." : "Type or use 🎙️ voice...")}
+                  className={`chatbot-input ${isListening ? 'chatbot-input-listening' : ''}`}
+                  disabled={isTyping || isListening}
                 />
+                {/* Mic Button */}
+                <button
+                  type="button"
+                  onClick={isListening ? stopListening : startListening}
+                  className={`chatbot-mic-btn ${isListening ? 'chatbot-mic-active' : ''}`}
+                  title={isListening ? 'Stop' : (language === 'bn' ? 'ভয়েস' : 'Voice')}
+                >
+                  {isListening ? <LuMicOff size={15} /> : <LuMic size={15} />}
+                  {isListening && <span className="chatbot-mic-pulse" />}
+                </button>
+                {/* Speaker Toggle */}
+                <button
+                  type="button"
+                  onClick={() => { if (isSpeaking) stopSpeaking(); setVoiceEnabled(!voiceEnabled); }}
+                  className={`chatbot-voice-toggle ${voiceEnabled ? '' : 'chatbot-voice-off'}`}
+                  title={voiceEnabled ? 'Mute' : 'Unmute'}
+                >
+                  {voiceEnabled ? <LuVolume2 size={14} /> : <LuVolumeX size={14} />}
+                </button>
                 <button
                   type="submit"
                   disabled={!inputValue.trim() || isTyping}
@@ -428,7 +605,7 @@ const ChatBot = () => {
               </div>
               <p className="chatbot-powered">
                 <LuSparkles size={10} />
-                {language === "bn" ? "AI দ্বারা পরিচালিত" : "Powered by AI"}
+                {language === "bn" ? "AI + ভয়েস অ্যাসিস্ট্যান্ট" : "AI + Voice Assistant"}
               </p>
             </form>
           </>
@@ -941,6 +1118,73 @@ const ChatBot = () => {
           opacity: 0.4;
           cursor: not-allowed;
         }
+
+        /* ─── Mic Button ──────────────────────── */
+        .chatbot-mic-btn {
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          border: none;
+          background: transparent;
+          color: #6b7280;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.2s;
+          flex-shrink: 0;
+          position: relative;
+        }
+        .chatbot-mic-btn:hover {
+          color: #41bfb8;
+          background: rgba(65, 191, 184, 0.08);
+        }
+        .chatbot-mic-active {
+          color: #ef4444 !important;
+          background: rgba(239, 68, 68, 0.1) !important;
+          animation: micGlow 1.5s infinite;
+        }
+        @keyframes micGlow {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3); }
+          50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+        }
+        .chatbot-mic-pulse {
+          position: absolute;
+          inset: -3px;
+          border-radius: 50%;
+          border: 2px solid #ef4444;
+          animation: micPulseRing 1s infinite;
+        }
+        @keyframes micPulseRing {
+          0% { transform: scale(0.8); opacity: 1; }
+          100% { transform: scale(1.4); opacity: 0; }
+        }
+        .chatbot-input-listening {
+          color: #ef4444 !important;
+        }
+
+        /* ─── Voice Toggle ────────────────────── */
+        .chatbot-voice-toggle {
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          border: none;
+          background: transparent;
+          color: #41bfb8;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.2s;
+          flex-shrink: 0;
+        }
+        .chatbot-voice-toggle:hover {
+          background: rgba(65, 191, 184, 0.08);
+        }
+        .chatbot-voice-off {
+          color: #9ca3af;
+        }
+
         .chatbot-powered {
           text-align: center;
           font-size: 10px;
