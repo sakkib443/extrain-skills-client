@@ -12,7 +12,20 @@ import {
   LuExternalLink,
   LuChevronDown,
   LuMinus,
+  LuTrash2,
 } from "react-icons/lu";
+
+// Helper: get auth token
+const getToken = () =>
+  typeof window !== "undefined" ? localStorage.getItem("token") || "" : "";
+
+// Helper: build auth headers
+const authHeaders = () => {
+  const token = getToken();
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  return headers;
+};
 
 const ChatBot = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -21,6 +34,7 @@ const ChatBot = () => {
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [hasNewMessage, setHasNewMessage] = useState(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const chatContainerRef = useRef(null);
@@ -44,9 +58,59 @@ const ChatBot = () => {
     }
   }, [isOpen, isMinimized]);
 
+  // Load chat history from DB for logged-in users
+  const loadHistory = useCallback(async () => {
+    if (historyLoaded) return;
+    const token = getToken();
+    if (!token) {
+      setHistoryLoaded(true);
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/chatbot/history`, {
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (data.success && data.data.messages?.length > 0) {
+        const loadedMsgs = data.data.messages.map((m) => ({
+          role: m.role,
+          content: m.content,
+          quickReplies: [],
+          links: [],
+          timestamp: new Date(m.timestamp),
+        }));
+        setMessages(loadedMsgs);
+        setHistoryLoaded(true);
+        return true; // history found
+      }
+    } catch {}
+    setHistoryLoaded(true);
+    return false;
+  }, [historyLoaded]);
+
+  // Clear chat history
+  const clearHistory = async () => {
+    const token = getToken();
+    if (token) {
+      try {
+        await fetch(`${API_BASE_URL}/chatbot/history`, {
+          method: "DELETE",
+          headers: authHeaders(),
+        });
+      } catch {}
+    }
+    setMessages([]);
+    setHistoryLoaded(false);
+  };
+
   // Load welcome message when chat first opens
   const loadWelcome = useCallback(async () => {
+    // First try to load history for logged-in users
+    const hasHistory = await loadHistory();
+    if (hasHistory) return; // history loaded, don't show welcome
     if (messages.length > 0) return;
+
     setIsTyping(true);
     try {
       const res = await fetch(`${API_BASE_URL}/chatbot/welcome?lang=${language}`);
@@ -68,7 +132,6 @@ const ChatBot = () => {
         setIsTyping(false);
       }
     } catch {
-      // Fallback welcome
       setTimeout(() => {
         setMessages([
           {
@@ -88,7 +151,7 @@ const ChatBot = () => {
         setIsTyping(false);
       }, 600);
     }
-  }, [language, messages.length]);
+  }, [language, messages.length, loadHistory]);
 
   // Send message
   const sendMessage = async (text) => {
@@ -113,7 +176,7 @@ const ChatBot = () => {
 
       const res = await fetch(`${API_BASE_URL}/chatbot/message`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders(),
         body: JSON.stringify({ message: userMessage, history }),
       });
       const data = await res.json();
@@ -250,6 +313,15 @@ const ChatBot = () => {
             </div>
           </div>
           <div className="chatbot-header-actions">
+            {messages.length > 1 && (
+              <button
+                onClick={(e) => { e.stopPropagation(); clearHistory(); }}
+                className="chatbot-header-btn"
+                title={language === "bn" ? "হিস্ট্রি মুছুন" : "Clear History"}
+              >
+                <LuTrash2 size={14} />
+              </button>
+            )}
             <button
               onClick={(e) => { e.stopPropagation(); setIsMinimized(!isMinimized); }}
               className="chatbot-header-btn"
