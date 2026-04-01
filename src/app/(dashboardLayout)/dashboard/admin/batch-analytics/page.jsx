@@ -390,6 +390,197 @@ function PaymentSection({ payment, students, batchId, courseId, onRefresh }) {
   );
 }
 
+// ─── Attendance Section (Spreadsheet Grid) ──────────────────
+function AttendanceSection({ students, details, batchId }) {
+  const attendance = details?.attendance || {};
+  const grid = attendance.grid || [];
+  const [sortBy, setSortBy] = useState('name');
+
+  const atRisk = students.filter(s => s.attendancePct < 60 && (s.attendanceTotal || 0) > 0);
+  const excellent = students.filter(s => s.attendancePct >= 90 && (s.attendanceTotal || 0) > 0);
+
+  // Sort students
+  const sorted = [...students].sort((a, b) => {
+    if (sortBy === 'name') return (a.name || '').localeCompare(b.name || '');
+    if (sortBy === 'pctAsc') return (a.attendancePct || 0) - (b.attendancePct || 0);
+    if (sortBy === 'pctDesc') return (b.attendancePct || 0) - (a.attendancePct || 0);
+    return 0;
+  });
+
+  // Format date for column header
+  const fmtCol = (d) => {
+    if (!d) return '';
+    const dt = new Date(d);
+    return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+  };
+
+  // Get student status for a specific session
+  const getStatus = (sessionRecords, studentId) => {
+    const rec = sessionRecords.find(r => r.studentId === studentId);
+    return rec?.status || null;
+  };
+
+  const statusCell = (status) => {
+    if (!status) return <span className="text-[9px] text-slate-300">—</span>;
+    if (status === 'present') return <span className="inline-block w-5 h-5 rounded bg-emerald-500 text-white text-[9px] font-bold leading-5 text-center" title="Present">P</span>;
+    if (status === 'late') return <span className="inline-block w-5 h-5 rounded bg-amber-400 text-white text-[9px] font-bold leading-5 text-center" title="Late">L</span>;
+    if (status === 'absent') return <span className="inline-block w-5 h-5 rounded bg-red-500 text-white text-[9px] font-bold leading-5 text-center" title="Absent">A</span>;
+    if (status === 'excused') return <span className="inline-block w-5 h-5 rounded bg-blue-400 text-white text-[9px] font-bold leading-5 text-center" title="Excused">E</span>;
+    return <span className="text-[9px] text-slate-300">—</span>;
+  };
+
+  if (students.length === 0) {
+    return (
+      <div className="text-center py-8 text-sm text-slate-400">
+        <FiUsers className="mx-auto mb-2" size={28} />
+        No students enrolled yet
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Summary Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <StatMini icon={FiUsers} label="Total Students" value={students.length} color="blue" />
+        <StatMini icon={FiCheckCircle} label="Overall Attendance" value={`${attendance.overallPct || 0}%`} color="teal" />
+        <StatMini icon={FiBook} label="Total Sessions" value={attendance.totalSessions || 0} color="violet" />
+        <StatMini icon={FiTarget} label="Excellent (90%+)" value={excellent.length} color="emerald" />
+        <StatMini icon={FiAlertCircle} label="At Risk (<60%)" value={atRisk.length} color="rose" />
+      </div>
+
+      {/* Legend + Sort */}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-3">
+          <h4 className="text-xs font-semibold text-slate-700">📋 Attendance Grid</h4>
+          <div className="flex items-center gap-2 text-[10px]">
+            <span className="flex items-center gap-1"><span className="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span> Present</span>
+            <span className="flex items-center gap-1"><span className="w-3.5 h-3.5 rounded bg-amber-400 inline-block"></span> Late</span>
+            <span className="flex items-center gap-1"><span className="w-3.5 h-3.5 rounded bg-red-500 inline-block"></span> Absent</span>
+            <span className="flex items-center gap-1"><span className="w-3.5 h-3.5 rounded bg-blue-400 inline-block"></span> Excused</span>
+          </div>
+        </div>
+        <select value={sortBy} onChange={e => setSortBy(e.target.value)}
+          className="text-xs text-slate-600 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none">
+          <option value="name">Sort: Name</option>
+          <option value="pctDesc">Sort: Highest %</option>
+          <option value="pctAsc">Sort: Lowest %</option>
+        </select>
+      </div>
+
+      {/* Spreadsheet Grid */}
+      {grid.length === 0 ? (
+        <div className="bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center">
+          <FiBook className="mx-auto text-slate-300 mb-2" size={28} />
+          <p className="text-sm text-slate-500">No attendance records yet</p>
+          <p className="text-xs text-slate-400 mt-1">Attendance data will appear here once the mentor starts taking attendance</p>
+        </div>
+      ) : (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse" style={{ minWidth: `${260 + grid.length * 60 + 200}px` }}>
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200">
+                  {/* Frozen columns */}
+                  <th className="sticky left-0 z-10 bg-slate-50 text-left px-3 py-2.5 text-[10px] font-bold text-slate-500 border-r border-slate-200 w-8">#</th>
+                  <th className="sticky left-8 z-10 bg-slate-50 text-left px-3 py-2.5 text-[10px] font-bold text-slate-500 border-r border-slate-200 min-w-[180px]">Student</th>
+                  {/* Date columns */}
+                  {grid.map((session, idx) => (
+                    <th key={session._id || idx} className="text-center px-1 py-2.5 text-[9px] font-bold text-slate-500 min-w-[52px] border-r border-slate-100 last:border-r-0"
+                      title={session.classTitle || fmtCol(session.date)}>
+                      <div>{fmtCol(session.date)}</div>
+                      {session.classTitle && <div className="text-[8px] font-normal text-slate-400 truncate max-w-[50px]">{session.classTitle}</div>}
+                    </th>
+                  ))}
+                  {/* Summary columns */}
+                  <th className="text-center px-2 py-2.5 text-[10px] font-bold text-emerald-600 bg-emerald-50/50 border-l-2 border-emerald-200 min-w-[40px]">P</th>
+                  <th className="text-center px-2 py-2.5 text-[10px] font-bold text-amber-600 bg-amber-50/50 min-w-[35px]">L</th>
+                  <th className="text-center px-2 py-2.5 text-[10px] font-bold text-red-600 bg-red-50/50 min-w-[35px]">A</th>
+                  <th className="text-center px-2 py-2.5 text-[10px] font-bold text-slate-600 bg-slate-100 min-w-[55px]">%</th>
+                  <th className="text-center px-2 py-2.5 text-[10px] font-bold text-slate-600 bg-slate-100 min-w-[60px]">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sorted.map((s, i) => {
+                  const pct = s.attendancePct || 0;
+                  const present = s.attendancePresent || 0;
+                  const late = s.attendanceLate || 0;
+                  const total = s.attendanceTotal || s.attendanceSessions || 0;
+                  const absent = Math.max(0, total - present);
+                  const isAtRisk = pct < 60 && total > 0;
+
+                  return (
+                    <tr key={s._id || i} className={`border-b border-slate-50 last:border-0 ${isAtRisk ? 'bg-red-50/20' : i % 2 === 0 ? 'bg-white' : 'bg-slate-50/30'}`}>
+                      {/* Frozen: # */}
+                      <td className="sticky left-0 z-10 bg-inherit px-3 py-2 text-[10px] text-slate-400 border-r border-slate-200">{i + 1}</td>
+                      {/* Frozen: Name */}
+                      <td className="sticky left-8 z-10 bg-inherit px-3 py-2 border-r border-slate-200">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-6 h-6 rounded flex items-center justify-center text-white text-[9px] font-bold shrink-0 ${isAtRisk ? 'bg-red-500' : 'bg-teal-500'}`}>
+                            {s.name?.charAt(0)?.toUpperCase() || '?'}
+                          </div>
+                          <span className="text-[11px] font-semibold text-slate-800 truncate max-w-[140px]">{s.name}</span>
+                        </div>
+                      </td>
+                      {/* Date cells */}
+                      {grid.map((session, idx) => {
+                        const status = getStatus(session.records, s._id);
+                        return (
+                          <td key={session._id || idx} className="text-center px-1 py-2 border-r border-slate-50">
+                            {statusCell(status)}
+                          </td>
+                        );
+                      })}
+                      {/* Summary cells */}
+                      <td className="text-center px-2 py-2 border-l-2 border-emerald-200 bg-emerald-50/30">
+                        <span className="text-[11px] font-bold text-emerald-600">{present}</span>
+                      </td>
+                      <td className="text-center px-2 py-2 bg-amber-50/30">
+                        <span className={`text-[11px] font-bold ${late > 0 ? 'text-amber-600' : 'text-slate-300'}`}>{late}</span>
+                      </td>
+                      <td className="text-center px-2 py-2 bg-red-50/30">
+                        <span className={`text-[11px] font-bold ${absent > 0 ? 'text-red-600' : 'text-slate-300'}`}>{absent}</span>
+                      </td>
+                      <td className="text-center px-2 py-2 bg-slate-50/50">
+                        <span className={`text-[11px] font-bold ${pct >= 90 ? 'text-emerald-600' : pct >= 75 ? 'text-teal-600' : pct >= 60 ? 'text-amber-600' : 'text-red-500'}`}>
+                          {pct}%
+                        </span>
+                      </td>
+                      <td className="text-center px-2 py-2 bg-slate-50/50">
+                        {total === 0 ? (
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-400">—</span>
+                        ) : isAtRisk ? (
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-red-100 text-red-600">Risk</span>
+                        ) : pct >= 90 ? (
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-600">A+</span>
+                        ) : pct >= 75 ? (
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-teal-100 text-teal-600">Good</span>
+                        ) : (
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-600">Fair</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* At Risk Alert */}
+      {atRisk.length > 0 && (
+        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3">
+          <p className="text-xs font-bold text-red-700 mb-1">⚠ At-Risk Students ({atRisk.length})</p>
+          <p className="text-[11px] text-red-600">
+            {atRisk.map(s => `${s.name} (${s.attendancePct}%)`).join(', ')}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Batch Dropdown Content ─────────────────────────────────
 function BatchDropdown({ batchId, batchStatus }) {
   const [details, setDetails] = useState(null);
@@ -426,14 +617,15 @@ function BatchDropdown({ batchId, batchStatus }) {
   const { classes, attendance, students, payment, certificates, batch } = details;
 
   const sections = batchStatus === 'completed'
-    ? ['overview', 'students', 'payment', 'certificates']
+    ? ['overview', 'students', 'attendance', 'payment', 'certificates']
     : batchStatus === 'upcoming'
       ? ['overview', 'students', 'payment']
-      : ['overview', 'students', 'payment'];
+      : ['overview', 'students', 'attendance', 'payment'];
 
   const sectionLabels = {
     overview: batchStatus === 'running' ? '📊 Classes & Attendance' : batchStatus === 'upcoming' ? '📅 Timeline' : '✅ Summary',
     students: '👥 Students',
+    attendance: '📋 Attendance',
     payment: '💰 Payment',
     certificates: '🎓 Certificates',
   };
@@ -531,6 +723,11 @@ function BatchDropdown({ batchId, batchStatus }) {
         {/* ═══ STUDENTS SECTION ═══ */}
         {activeSection === 'students' && (
           <StudentSection students={students} batchId={batchId} onRefresh={loadDetails} />
+        )}
+
+        {/* ═══ ATTENDANCE SECTION ═══ */}
+        {activeSection === 'attendance' && (
+          <AttendanceSection students={students} details={details} batchId={batchId} />
         )}
 
         {/* ═══ PAYMENT SECTION ═══ */}

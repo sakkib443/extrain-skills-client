@@ -148,6 +148,7 @@ export default function AdminDashboard() {
   const DONUT_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#3b82f6'];
 
   const totals = monthlyData?.totals || {};
+  const dues = monthlyData?.dues || {};
 
   const stats = [
     {
@@ -198,6 +199,30 @@ export default function AdminDashboard() {
       icon: FiShoppingCart,
       iconBg: 'bg-gradient-to-br from-rose-400 to-rose-600',
     },
+    {
+      title: 'TOTAL DUE AMOUNT',
+      value: `৳${(dues.totalDueAmount ?? 0).toLocaleString()}`,
+      subtitle: `${dues.studentsWithDue ?? 0} students with due`,
+      change: null, // no change comparison for this
+      icon: FiAlertCircle,
+      iconBg: 'bg-gradient-to-br from-red-400 to-red-600',
+    },
+    {
+      title: 'DUE COLLECTED',
+      value: `৳${(dues.dueCollectedThisMonth ?? 0).toLocaleString()}`,
+      subtitle: `This month's due collection`,
+      change: dues.dueCollectionChange ?? 0,
+      icon: FiCheckCircle,
+      iconBg: 'bg-gradient-to-br from-cyan-400 to-cyan-600',
+    },
+    {
+      title: 'OVERDUE',
+      value: dues.overdueCount ?? 0,
+      subtitle: `৳${(dues.overdueAmount ?? 0).toLocaleString()} overdue amount`,
+      change: null,
+      icon: FiClock,
+      iconBg: 'bg-gradient-to-br from-amber-500 to-red-500',
+    },
   ];
 
   return (
@@ -238,7 +263,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         {stats.map((stat) => {
           const Icon = stat.icon;
           const isPositive = stat.change >= 0;
@@ -256,7 +281,7 @@ export default function AdminDashboard() {
                   <Icon size={20} />
                 </div>
               </div>
-              {!loading && (
+              {!loading && stat.change !== null && stat.change !== undefined && (
                 <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-100">
                   <div className={`flex items-center gap-0.5 text-xs font-semibold px-1.5 py-0.5 rounded-md ${isPositive ? 'text-emerald-600 bg-emerald-50' : 'text-red-500 bg-red-50'
                     }`}>

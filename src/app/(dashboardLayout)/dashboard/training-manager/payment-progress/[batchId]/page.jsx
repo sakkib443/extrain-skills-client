@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   FiDollarSign, FiUsers, FiCalendar, FiChevronDown, FiCheckCircle,
   FiClock, FiAlertCircle, FiSearch, FiX, FiLoader, FiRefreshCw,
-  FiArrowLeft, FiPhone, FiMail, FiPlus, FiBell,
+  FiArrowLeft, FiPhone, FiMail, FiPlus, FiBell, FiEdit3, FiSave,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
@@ -35,6 +35,11 @@ export default function BatchPaymentPage({ params }) {
   const [addLoading, setAddLoading] = useState(false);
   const [addForm, setAddForm] = useState({ amount: '', method: 'manual', status: 'due', notes: '', dueDate: '' });
 
+  // Inline edit states
+  const [editingField, setEditingField] = useState(null); // { studentId, field: 'customFee' | 'admissionPayment' }
+  const [editValue, setEditValue] = useState('');
+  const [editLoading, setEditLoading] = useState(false);
+
   const load = async () => {
     setLoading(true);
     try {
@@ -46,6 +51,37 @@ export default function BatchPaymentPage({ params }) {
   };
 
   useEffect(() => { load(); }, [batchId]);
+
+  // Save inline edit (customFee or admissionPayment)
+  const saveEdit = async (enrollmentId, field, value) => {
+    setEditLoading(true);
+    try {
+      const body = { enrollmentId };
+      if (field === 'customFee') body.customFee = Number(value);
+      if (field === 'admissionPayment') body.admissionPayment = Number(value);
+
+      const res = await fetch(`${API}/analytics/update-payment-details`, {
+        method: 'PATCH', headers: jsonHdrs(), body: JSON.stringify(body),
+      });
+      const r = await res.json();
+      if (r.success) {
+        setEditingField(null);
+        setEditValue('');
+        load(); // reload data
+      } else alert(r.message || 'Failed');
+    } catch { alert('Network error'); }
+    finally { setEditLoading(false); }
+  };
+
+  const startEdit = (studentId, field, currentValue) => {
+    setEditingField({ studentId, field });
+    setEditValue(String(currentValue || ''));
+  };
+
+  const cancelEdit = () => {
+    setEditingField(null);
+    setEditValue('');
+  };
 
   const handleAdd = async () => {
     if (!showAdd || !addForm.amount) return;
@@ -91,6 +127,39 @@ export default function BatchPaymentPage({ params }) {
       });
       alert('Reminder sent!');
     } catch { alert('Failed'); }
+  };
+
+  // Editable value cell component
+  const EditableCell = ({ studentId, enrollmentId, field, value, label, color }) => {
+    const isEditing = editingField?.studentId === studentId && editingField?.field === field;
+
+    if (isEditing) {
+      return (
+        <div className="flex items-center gap-1">
+          <input type="number" value={editValue} onChange={e => setEditValue(e.target.value)}
+            className="w-20 px-1.5 py-0.5 text-xs border border-teal-300 rounded focus:outline-none focus:ring-1 focus:ring-teal-400"
+            autoFocus onKeyDown={e => {
+              if (e.key === 'Enter') saveEdit(enrollmentId, field, editValue);
+              if (e.key === 'Escape') cancelEdit();
+            }} />
+          <button onClick={() => saveEdit(enrollmentId, field, editValue)} disabled={editLoading}
+            className="text-emerald-600 hover:text-emerald-700 disabled:opacity-50">
+            {editLoading ? <FiLoader className="animate-spin" size={10} /> : <FiSave size={10} />}
+          </button>
+          <button onClick={cancelEdit} className="text-slate-400 hover:text-slate-600"><FiX size={10} /></button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="group flex items-center justify-center gap-1">
+        <span className={`text-xs font-bold ${color}`}>{formatTk(value)}</span>
+        <button onClick={(e) => { e.stopPropagation(); startEdit(studentId, field, value); }}
+          className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-teal-600 transition">
+          <FiEdit3 size={9} />
+        </button>
+      </div>
+    );
   };
 
   if (loading) return <div className="flex items-center justify-center min-h-[60vh]"><FiLoader className="animate-spin text-teal-500" size={28} /></div>;
@@ -169,7 +238,6 @@ export default function BatchPaymentPage({ params }) {
             const isOpen = expandedStudent === ps.studentId;
             const installments = ps.installments || [];
             const payPct = ps.coursePrice > 0 ? Math.min(Math.round((ps.totalPaid / ps.coursePrice) * 100), 100) : 0;
-            const isFullyPaid = ps.remainingDue <= 0;
 
             return (
               <div key={ps.studentId || i}
@@ -180,7 +248,7 @@ export default function BatchPaymentPage({ params }) {
                     onClick={() => setExpandedStudent(isOpen ? null : ps.studentId)}>
                     <div className="grid grid-cols-12 gap-3 items-center">
                       {/* # + Name */}
-                      <div className="col-span-4 flex items-center gap-3 min-w-0">
+                      <div className="col-span-3 flex items-center gap-3 min-w-0">
                         <span className="text-xs text-slate-400 w-5 shrink-0">{i + 1}</span>
                         <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
                           {ps.name?.charAt(0)?.toUpperCase() || '?'}
@@ -188,35 +256,37 @@ export default function BatchPaymentPage({ params }) {
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-slate-800 truncate">{ps.name}</p>
                           <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400">
-                            <span className="flex items-center gap-0.5 truncate"><FiMail size={8} /> {ps.email || '—'}</span>
-                            <span className="flex items-center gap-0.5"><FiPhone size={8} /> {ps.phone || '—'}</span>
+                            <span className="flex items-center gap-0.5 truncate"><FiPhone size={8} /> {ps.phone || '—'}</span>
                           </div>
                         </div>
                       </div>
 
-                      {/* Total Payable */}
-                      <div className="col-span-1 text-center">
-                        <p className="text-[9px] text-slate-400 uppercase">Payable</p>
-                        <p className="text-xs font-bold text-slate-700">{formatTk(ps.coursePrice)}</p>
+                      {/* Total Payable (editable) */}
+                      <div className="col-span-2 text-center" onClick={e => e.stopPropagation()}>
+                        <p className="text-[9px] text-slate-400 uppercase">Total Payment</p>
+                        <EditableCell studentId={ps.studentId} enrollmentId={ps.enrollmentId}
+                          field="customFee" value={ps.coursePrice} label="Total" color="text-slate-700" />
+                        {ps.hasCustomFee && (
+                          <p className="text-[8px] text-violet-400">Custom (default: {formatTk(ps.defaultCoursePrice)})</p>
+                        )}
                       </div>
 
-                      {/* Admission */}
-                      <div className="col-span-1 text-center">
-                        <p className="text-[9px] text-slate-400 uppercase">Admission</p>
-                        <p className="text-xs font-bold text-blue-600">{formatTk(ps.admissionPayment)}</p>
+                      {/* Admission (editable) */}
+                      <div className="col-span-2 text-center" onClick={e => e.stopPropagation()}>
+                        <p className="text-[9px] text-slate-400 uppercase">Admission Paid</p>
+                        <EditableCell studentId={ps.studentId} enrollmentId={ps.enrollmentId}
+                          field="admissionPayment" value={ps.admissionPayment} label="Admission" color="text-blue-600" />
                       </div>
 
-                      {/* Total Paid */}
+                      {/* Paid / Due */}
                       <div className="col-span-1 text-center">
                         <p className="text-[9px] text-slate-400 uppercase">Paid</p>
                         <p className="text-xs font-bold text-emerald-600">{formatTk(ps.totalPaid)}</p>
                       </div>
-
-                      {/* Due */}
                       <div className="col-span-1 text-center">
                         <p className="text-[9px] text-slate-400 uppercase">Due</p>
                         <p className={`text-xs font-bold ${ps.remainingDue > 0 ? 'text-red-500' : 'text-emerald-500'}`}>
-                          {ps.remainingDue > 0 ? formatTk(ps.remainingDue) : '✓ Clear'}
+                          {ps.remainingDue > 0 ? formatTk(ps.remainingDue) : '✓'}
                         </p>
                       </div>
 
@@ -225,7 +295,7 @@ export default function BatchPaymentPage({ params }) {
                         <p className="text-[9px] text-slate-400 uppercase">Installments</p>
                         <div className="flex items-center justify-center gap-1.5 mt-0.5">
                           <span className="text-[10px] font-bold text-teal-600">{ps.paidCount}/{ps.installmentCount}</span>
-                          <div className="w-16 bg-slate-100 rounded-full h-1.5">
+                          <div className="w-14 bg-slate-100 rounded-full h-1.5">
                             <div className={`h-1.5 rounded-full transition-all ${payPct >= 100 ? 'bg-emerald-500' : payPct >= 50 ? 'bg-amber-500' : payPct > 0 ? 'bg-orange-400' : 'bg-red-300'}`}
                               style={{ width: `${payPct}%` }} />
                           </div>
@@ -242,30 +312,67 @@ export default function BatchPaymentPage({ params }) {
                     </div>
                   </div>
 
-                  {/* ═══ EXPANDED: Payment Details ═══ */}
+                  {/* ═══ EXPANDED ═══ */}
                   {isOpen && (
                     <div className="border-t border-slate-100 bg-gradient-to-b from-slate-50/80 to-white">
                       <div className="px-5 py-5 space-y-5">
                         {/* Payment Breakdown */}
                         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                           <div className="bg-white border border-slate-200 rounded-lg p-3">
-                            <p className="text-[10px] text-slate-400 font-medium">Course Fee</p>
-                            <p className="text-base font-bold text-slate-700">{formatTk(ps.coursePrice)}</p>
+                            <div className="flex items-center justify-between mb-1">
+                              <p className="text-[10px] text-slate-400 font-medium">Total Payment</p>
+                              <button onClick={() => startEdit(ps.studentId, 'customFee', ps.coursePrice)}
+                                className="text-slate-400 hover:text-teal-600"><FiEdit3 size={10} /></button>
+                            </div>
+                            {editingField?.studentId === ps.studentId && editingField?.field === 'customFee' ? (
+                              <div className="flex items-center gap-1">
+                                <input type="number" value={editValue} onChange={e => setEditValue(e.target.value)}
+                                  className="w-full px-2 py-1 text-sm border border-teal-300 rounded focus:outline-none"
+                                  autoFocus onKeyDown={e => {
+                                    if (e.key === 'Enter') saveEdit(ps.enrollmentId, 'customFee', editValue);
+                                    if (e.key === 'Escape') cancelEdit();
+                                  }} />
+                                <button onClick={() => saveEdit(ps.enrollmentId, 'customFee', editValue)} disabled={editLoading}
+                                  className="text-emerald-600"><FiSave size={12} /></button>
+                              </div>
+                            ) : (
+                              <p className="text-base font-bold text-slate-700">{formatTk(ps.coursePrice)}</p>
+                            )}
+                            {ps.hasCustomFee && <p className="text-[9px] text-violet-400 mt-0.5">Custom fee (default: {formatTk(ps.defaultCoursePrice)})</p>}
                           </div>
                           <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-3">
-                            <p className="text-[10px] text-blue-500 font-medium">Admission Paid</p>
-                            <p className="text-base font-bold text-blue-600">{formatTk(ps.admissionPayment)}</p>
+                            <div className="flex items-center justify-between mb-1">
+                              <p className="text-[10px] text-blue-500 font-medium">Admission Paid</p>
+                              <button onClick={() => startEdit(ps.studentId, 'admissionPayment', ps.admissionPayment)}
+                                className="text-blue-300 hover:text-blue-600"><FiEdit3 size={10} /></button>
+                            </div>
+                            {editingField?.studentId === ps.studentId && editingField?.field === 'admissionPayment' ? (
+                              <div className="flex items-center gap-1">
+                                <input type="number" value={editValue} onChange={e => setEditValue(e.target.value)}
+                                  className="w-full px-2 py-1 text-sm border border-blue-300 rounded focus:outline-none"
+                                  autoFocus onKeyDown={e => {
+                                    if (e.key === 'Enter') saveEdit(ps.enrollmentId, 'admissionPayment', editValue);
+                                    if (e.key === 'Escape') cancelEdit();
+                                  }} />
+                                <button onClick={() => saveEdit(ps.enrollmentId, 'admissionPayment', editValue)} disabled={editLoading}
+                                  className="text-blue-600"><FiSave size={12} /></button>
+                              </div>
+                            ) : (
+                              <p className="text-base font-bold text-blue-600">{formatTk(ps.admissionPayment)}</p>
+                            )}
                             <p className="text-[9px] text-blue-400 mt-0.5">{ps.enrolledAt ? fmtDate(ps.enrolledAt) : ''}</p>
                           </div>
                           <div className="bg-emerald-50/50 border border-emerald-200 rounded-lg p-3">
                             <p className="text-[10px] text-emerald-500 font-medium">Total Paid</p>
                             <p className="text-base font-bold text-emerald-600">{formatTk(ps.totalPaid)}</p>
+                            <p className="text-[9px] text-emerald-400 mt-0.5">Auto-calculated</p>
                           </div>
                           <div className={`${ps.remainingDue > 0 ? 'bg-red-50/50 border-red-200' : 'bg-emerald-50/50 border-emerald-200'} border rounded-lg p-3`}>
                             <p className={`text-[10px] font-medium ${ps.remainingDue > 0 ? 'text-red-500' : 'text-emerald-500'}`}>Remaining Due</p>
                             <p className={`text-base font-bold ${ps.remainingDue > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
                               {ps.remainingDue > 0 ? formatTk(ps.remainingDue) : '✓ Fully Paid'}
                             </p>
+                            <p className="text-[9px] text-slate-400 mt-0.5">Auto-calculated</p>
                           </div>
                           <div className="bg-white border border-slate-200 rounded-lg p-3 flex flex-col items-center justify-center">
                             <div className="relative w-12 h-12">
@@ -280,14 +387,12 @@ export default function BatchPaymentPage({ params }) {
                           </div>
                         </div>
 
-                        {/* Installment Plan Header */}
+                        {/* Installment Header */}
                         <div className="flex items-center justify-between">
                           <div>
                             <h4 className="text-sm font-bold text-slate-700">Installment Schedule</h4>
                             <p className="text-[11px] text-slate-400">
-                              {installments.length > 0
-                                ? `${ps.paidCount} of ${installments.length} installments paid`
-                                : 'No installment plan set — add one below'}
+                              {installments.length > 0 ? `${ps.paidCount} of ${installments.length} installments paid` : 'No installment plan set'}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
@@ -298,8 +403,7 @@ export default function BatchPaymentPage({ params }) {
                               </button>
                             )}
                             <button onClick={() => setShowAdd({
-                              ...ps,
-                              courseId: details.batch?.courseId?._id || details.batch?.courseId || '',
+                              ...ps, courseId: details.batch?.courseId?._id || details.batch?.courseId || '',
                             })}
                               className="flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">
                               <FiPlus size={10} /> Add Installment
@@ -312,7 +416,7 @@ export default function BatchPaymentPage({ params }) {
                           <div className="bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center">
                             <FiDollarSign className="mx-auto text-slate-300 mb-2" size={28} />
                             <p className="text-sm text-slate-500 mb-1">No installments added yet</p>
-                            <p className="text-xs text-slate-400">Click "Add Installment" to create a payment plan for this student</p>
+                            <p className="text-xs text-slate-400">Click "Add Installment" to create a payment plan</p>
                           </div>
                         ) : (
                           <div className="border border-slate-200 rounded-xl overflow-hidden">
@@ -336,7 +440,6 @@ export default function BatchPaymentPage({ params }) {
                                   const isDue = inst.status === 'due' && !isOverdue;
                                   const isUpcoming = inst.status === 'upcoming';
                                   const dLeft = inst.dueDate ? daysFrom(inst.dueDate) : null;
-                                  const isFirst = idx === 0;
 
                                   return (
                                     <tr key={inst._id || idx}
@@ -352,36 +455,28 @@ export default function BatchPaymentPage({ params }) {
                                           : isOverdue ? 'bg-red-100 text-red-600'
                                           : isDue ? 'bg-amber-100 text-amber-600'
                                           : 'bg-slate-100 text-slate-400'
-                                        }`}>
-                                          {isPaid ? '✓' : inst.installmentNumber || idx + 1}
-                                        </span>
+                                        }`}>{isPaid ? '✓' : inst.installmentNumber || idx + 1}</span>
                                       </td>
                                       <td className="px-4 py-3">
                                         <p className="text-xs font-medium text-slate-700">
-                                          {isFirst && isPaid ? 'Admission Payment' : `Installment ${inst.installmentNumber || idx + 1}`}
+                                          {idx === 0 && isPaid ? 'Admission Payment' : `Installment ${inst.installmentNumber || idx + 1}`}
                                         </p>
                                         {inst.notes && <p className="text-[10px] text-slate-400 mt-0.5">{inst.notes}</p>}
                                       </td>
                                       <td className="px-4 py-3 text-right">
-                                        <span className={`text-sm font-bold ${
-                                          isPaid ? 'text-emerald-600' : isOverdue ? 'text-red-600' : 'text-slate-700'
-                                        }`}>{formatTk(inst.amount)}</span>
+                                        <span className={`text-sm font-bold ${isPaid ? 'text-emerald-600' : isOverdue ? 'text-red-600' : 'text-slate-700'}`}>
+                                          {formatTk(inst.amount)}
+                                        </span>
                                       </td>
                                       <td className="px-4 py-3 text-center">
-                                        <span className={`text-xs ${isOverdue ? 'text-red-600 font-semibold' : 'text-slate-500'}`}>
-                                          {fmtDate(inst.dueDate)}
-                                        </span>
+                                        <span className={`text-xs ${isOverdue ? 'text-red-600 font-semibold' : 'text-slate-500'}`}>{fmtDate(inst.dueDate)}</span>
                                         {!isPaid && dLeft !== null && (
-                                          <p className={`text-[9px] font-bold mt-0.5 ${
-                                            isOverdue ? 'text-red-500' : dLeft <= 7 ? 'text-amber-500' : 'text-slate-400'
-                                          }`}>
+                                          <p className={`text-[9px] font-bold mt-0.5 ${isOverdue ? 'text-red-500' : dLeft <= 7 ? 'text-amber-500' : 'text-slate-400'}`}>
                                             {isOverdue ? `${Math.abs(dLeft)}d overdue` : `${dLeft}d left`}
                                           </p>
                                         )}
                                       </td>
-                                      <td className="px-4 py-3 text-center text-xs text-slate-500">
-                                        {isPaid && inst.paidDate ? fmtDate(inst.paidDate) : '—'}
-                                      </td>
+                                      <td className="px-4 py-3 text-center text-xs text-slate-500">{isPaid && inst.paidDate ? fmtDate(inst.paidDate) : '—'}</td>
                                       <td className="px-4 py-3 text-center">
                                         {inst.method ? (
                                           <span className="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
@@ -395,9 +490,7 @@ export default function BatchPaymentPage({ params }) {
                                           : isOverdue ? 'bg-red-100 text-red-600'
                                           : isDue ? 'bg-amber-100 text-amber-700'
                                           : 'bg-slate-100 text-slate-500'
-                                        }`}>
-                                          {isPaid ? 'PAID' : isOverdue ? 'OVERDUE' : isDue ? 'DUE' : 'UPCOMING'}
-                                        </span>
+                                        }`}>{isPaid ? 'PAID' : isOverdue ? 'OVERDUE' : isDue ? 'DUE' : 'UPCOMING'}</span>
                                       </td>
                                       <td className="px-4 py-3 text-center">
                                         {!isPaid && (
@@ -414,12 +507,12 @@ export default function BatchPaymentPage({ params }) {
                                 <tr className="bg-slate-50 border-t border-slate-200">
                                   <td colSpan={2} className="px-4 py-2.5 text-xs font-bold text-slate-600">Total</td>
                                   <td className="px-4 py-2.5 text-right text-sm font-bold text-slate-700">
-                                    {formatTk(installments.reduce((s, inst) => s + (inst.amount || 0), 0))}
+                                    {formatTk(installments.reduce((s, x) => s + (x.amount || 0), 0))}
                                   </td>
                                   <td colSpan={2} className="px-4 py-2.5 text-center">
                                     <span className="text-[10px] text-slate-400">
                                       Paid: {formatTk(installments.filter(x => x.status === 'paid').reduce((s, x) => s + (x.amount || 0), 0))}
-                                      {' '} | {' '}
+                                      {' | '}
                                       Due: {formatTk(installments.filter(x => x.status !== 'paid').reduce((s, x) => s + (x.amount || 0), 0))}
                                     </span>
                                   </td>
@@ -430,32 +523,26 @@ export default function BatchPaymentPage({ params }) {
                           </div>
                         )}
 
-                        {/* Remaining Warning */}
+                        {/* Balance Warning */}
                         {installments.length > 0 && (() => {
-                          const totalPlanned = installments.reduce((s, inst) => s + (inst.amount || 0), 0);
+                          const totalPlanned = installments.reduce((s, x) => s + (x.amount || 0), 0);
                           const diff = ps.coursePrice - totalPlanned;
                           if (diff > 0) return (
                             <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5 flex items-center gap-2">
                               <FiAlertCircle size={14} className="text-amber-500 shrink-0" />
-                              <p className="text-xs text-amber-700">
-                                Total installments ({formatTk(totalPlanned)}) are less than course fee ({formatTk(ps.coursePrice)}). Remaining {formatTk(diff)} needs to be planned.
-                              </p>
+                              <p className="text-xs text-amber-700">Installments total ({formatTk(totalPlanned)}) is less than total payment ({formatTk(ps.coursePrice)}). Remaining {formatTk(diff)} needs planning.</p>
                             </div>
                           );
                           if (diff < 0) return (
                             <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2.5 flex items-center gap-2">
                               <FiAlertCircle size={14} className="text-red-500 shrink-0" />
-                              <p className="text-xs text-red-700">
-                                Total installments ({formatTk(totalPlanned)}) exceed course fee ({formatTk(ps.coursePrice)}) by {formatTk(Math.abs(diff))}.
-                              </p>
+                              <p className="text-xs text-red-700">Installments ({formatTk(totalPlanned)}) exceed total payment ({formatTk(ps.coursePrice)}) by {formatTk(Math.abs(diff))}.</p>
                             </div>
                           );
                           return (
                             <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2.5 flex items-center gap-2">
                               <FiCheckCircle size={14} className="text-emerald-500 shrink-0" />
-                              <p className="text-xs text-emerald-700">
-                                Installment plan matches course fee perfectly ({formatTk(ps.coursePrice)}).
-                              </p>
+                              <p className="text-xs text-emerald-700">Installment plan matches total payment ({formatTk(ps.coursePrice)}) perfectly.</p>
                             </div>
                           );
                         })()}
@@ -482,10 +569,9 @@ export default function BatchPaymentPage({ params }) {
               <button onClick={() => setShowAdd(null)} className="p-1 hover:bg-slate-100 rounded-lg"><FiX size={16} /></button>
             </div>
             <div className="p-5 space-y-3">
-              {/* Summary */}
               <div className="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-lg p-3">
                 <div>
-                  <p className="text-[9px] text-slate-400 uppercase font-bold">Course Fee</p>
+                  <p className="text-[9px] text-slate-400 uppercase font-bold">Total Payment</p>
                   <p className="text-xs font-bold text-slate-700">{formatTk(showAdd.coursePrice)}</p>
                 </div>
                 <div>
