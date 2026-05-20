@@ -260,7 +260,7 @@ export default function UserDashboard() {
                                                     </Link>
                                                 ) : (
                                                     <Link
-                                                        href={`/courses/${course.id || course._id}`}
+                                                        href={`/dashboard/user/courses/${course._id}/details`}
                                                         className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 text-slate-600 text-xs font-semibold rounded-lg hover:bg-teal-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
                                                     >
                                                         <FiBook size={11} />

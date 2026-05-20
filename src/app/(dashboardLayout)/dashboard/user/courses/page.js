@@ -5,8 +5,7 @@ import Link from 'next/link';
 import {
     FiBook, FiClock, FiPlay, FiSearch, FiGrid, FiList,
     FiLoader, FiArrowRight, FiCheckCircle, FiBarChart2,
-    FiAward, FiFilter, FiAlertCircle, FiX, FiUser,
-    FiBriefcase, FiTrendingUp, FiBookOpen, FiTarget, FiCpu,
+    FiAward, FiFilter, FiAlertCircle,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
@@ -20,7 +19,6 @@ export default function UserCoursesPage() {
     const [courseProgress, setCourseProgress] = useState({});
     const [filter, setFilter] = useState('all');
     const [user, setUser] = useState(null);
-    const [detailsCourse, setDetailsCourse] = useState(null); // inline details modal
 
     useEffect(() => {
         const storedUser = localStorage.getItem('user');
@@ -388,15 +386,14 @@ export default function UserCoursesPage() {
                                                             Awaiting Approval
                                                         </div>
                                                     ) : (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setDetailsCourse(course)}
+                                                        <Link
+                                                            href={`/dashboard/user/courses/${course._id}/details`}
                                                             className="w-full flex items-center justify-center gap-2 py-2.5 text-xs font-bold rounded-xl transition-all duration-200 bg-teal-50 text-teal-600 border border-teal-200/60 hover:bg-gradient-to-r hover:from-teal-500 hover:to-teal-600 hover:text-white hover:border-teal-500"
                                                         >
                                                             <FiBook size={12} />
                                                             View Course Details
                                                             <FiArrowRight size={12} />
-                                                        </button>
+                                                        </Link>
                                                     )}
                                                 </div>
                                             </>
@@ -409,268 +406,6 @@ export default function UserCoursesPage() {
                 )}
             </div>
 
-            {/* ═══════ INLINE COURSE DETAILS MODAL ═══════ */}
-            {detailsCourse && (() => {
-                const c = detailsCourse;
-                const m = typeof c.mentor === 'object' ? c.mentor : null;
-                const curriculum = Array.isArray(c.curriculum) ? c.curriculum : [];
-                const software = Array.isArray(c.softwareYoullLearn) ? c.softwareYoullLearn : [];
-                const jobs = Array.isArray(c.jobPositions) ? c.jobPositions : [];
-                return (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-                        onClick={(e) => { if (e.target === e.currentTarget) setDetailsCourse(null); }}>
-                        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col">
-                            {/* Header */}
-                            <div className="relative h-40 flex-shrink-0 overflow-hidden">
-                                {c.image ? (
-                                    <img src={c.image} alt="" className="w-full h-full object-cover" />
-                                ) : (
-                                    <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#2d8a84]" />
-                                )}
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-                                <button onClick={() => setDetailsCourse(null)}
-                                    className="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 hover:bg-white flex items-center justify-center text-slate-600 transition shadow-sm">
-                                    <FiX size={16} />
-                                </button>
-                                <div className="absolute bottom-0 left-0 right-0 p-5 text-white">
-                                    {c.type && (
-                                        <span className="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white/20 backdrop-blur-sm mb-2 tracking-wider">
-                                            {c.type}
-                                        </span>
-                                    )}
-                                    <h2 className="text-xl sm:text-2xl font-bold drop-shadow-md">{c.title}</h2>
-                                </div>
-                            </div>
-
-                            {/* Body — two columns */}
-                            <div className="grid md:grid-cols-[2fr_1fr] gap-0 overflow-hidden flex-1">
-                                {/* LEFT — Course Details */}
-                                <div className="overflow-y-auto p-6 space-y-5 custom-scroll">
-                                    {/* Quick stats */}
-                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                        {c.durationMonth ? (
-                                            <div className="rounded-xl bg-slate-50/70 border border-slate-100 p-3 text-center">
-                                                <FiClock className="mx-auto text-blue-500 mb-1" size={14} />
-                                                <p className="text-sm font-bold text-slate-800">{c.durationMonth} mo</p>
-                                                <p className="text-[10px] text-slate-400 uppercase tracking-wider">Duration</p>
-                                            </div>
-                                        ) : null}
-                                        {c.lectures ? (
-                                            <div className="rounded-xl bg-slate-50/70 border border-slate-100 p-3 text-center">
-                                                <FiBookOpen className="mx-auto text-emerald-500 mb-1" size={14} />
-                                                <p className="text-sm font-bold text-slate-800">{c.lectures}</p>
-                                                <p className="text-[10px] text-slate-400 uppercase tracking-wider">Lectures</p>
-                                            </div>
-                                        ) : null}
-                                        {c.totalProject ? (
-                                            <div className="rounded-xl bg-slate-50/70 border border-slate-100 p-3 text-center">
-                                                <FiTarget className="mx-auto text-amber-500 mb-1" size={14} />
-                                                <p className="text-sm font-bold text-slate-800">{c.totalProject}</p>
-                                                <p className="text-[10px] text-slate-400 uppercase tracking-wider">Projects</p>
-                                            </div>
-                                        ) : null}
-                                        {c.totalExam ? (
-                                            <div className="rounded-xl bg-slate-50/70 border border-slate-100 p-3 text-center">
-                                                <FiAward className="mx-auto text-rose-500 mb-1" size={14} />
-                                                <p className="text-sm font-bold text-slate-800">{c.totalExam}</p>
-                                                <p className="text-[10px] text-slate-400 uppercase tracking-wider">Exams</p>
-                                            </div>
-                                        ) : null}
-                                    </div>
-
-                                    {/* Overview */}
-                                    {c.courseOverview && (
-                                        <div>
-                                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Course Overview</h3>
-                                            <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">{c.courseOverview}</p>
-                                        </div>
-                                    )}
-
-                                    {/* Details */}
-                                    {c.details && c.details !== c.courseOverview && (
-                                        <div>
-                                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Details</h3>
-                                            <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">{c.details}</p>
-                                        </div>
-                                    )}
-
-                                    {/* Technology */}
-                                    {c.technology && (
-                                        <div>
-                                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                                                <FiCpu size={11} /> Technology
-                                            </h3>
-                                            <p className="text-sm text-slate-700">{c.technology}</p>
-                                        </div>
-                                    )}
-
-                                    {/* Curriculum */}
-                                    {curriculum.length > 0 && (
-                                        <div>
-                                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Curriculum ({curriculum.length} modules)</h3>
-                                            <ul className="space-y-1.5">
-                                                {curriculum.map((item, i) => (
-                                                    <li key={i} className="flex items-start gap-2 text-sm text-slate-700">
-                                                        <span className="w-5 h-5 rounded-md bg-teal-50 text-teal-600 text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">{i + 1}</span>
-                                                        <span>{item}</span>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    )}
-
-                                    {/* Software / Tools */}
-                                    {software.length > 0 && (
-                                        <div>
-                                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">You&apos;ll Learn</h3>
-                                            <div className="flex flex-wrap gap-1.5">
-                                                {software.map((s, i) => (
-                                                    <span key={i} className="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-[11px] font-semibold border border-blue-100">
-                                                        {s}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* Career */}
-                                    {jobs.length > 0 && (
-                                        <div>
-                                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                                                <FiBriefcase size={11} /> Career Opportunities
-                                            </h3>
-                                            <div className="flex flex-wrap gap-1.5">
-                                                {jobs.map((j, i) => (
-                                                    <span key={i} className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-semibold border border-emerald-100">
-                                                        {j}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* Course start */}
-                                    {c.courseStart && (
-                                        <div>
-                                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Course Starts</h3>
-                                            <p className="text-sm text-slate-700">{c.courseStart}</p>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* RIGHT — Mentor */}
-                                <div className="overflow-y-auto bg-gradient-to-b from-violet-50/50 to-white border-l border-slate-100 custom-scroll">
-                                    {m ? (
-                                        <div className="p-6 space-y-4">
-                                            <div className="text-center">
-                                                <div className="w-24 h-24 mx-auto rounded-full overflow-hidden bg-gradient-to-br from-violet-400 to-purple-500 ring-4 ring-white shadow-lg mb-3">
-                                                    {m.image ? (
-                                                        <img src={m.image} alt={m.name} className="w-full h-full object-cover" />
-                                                    ) : (
-                                                        <div className="w-full h-full flex items-center justify-center text-white font-bold text-2xl">
-                                                            {m.name?.charAt(0) || 'M'}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                <p className="text-[10px] font-bold text-violet-500 uppercase tracking-widest mb-1">Your Mentor</p>
-                                                <h3 className="text-base font-bold text-slate-800">{m.name}</h3>
-                                                {m.designation && (
-                                                    <p className="text-xs text-slate-500 mt-0.5">{m.designation}</p>
-                                                )}
-                                                {m.subject && (
-                                                    <span className="inline-block mt-2 px-2.5 py-1 rounded-md bg-violet-100 text-violet-700 text-[10px] font-bold uppercase tracking-wider">
-                                                        {m.subject}
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            {m.training_experience && (
-                                                <div className="grid grid-cols-2 gap-2">
-                                                    {m.training_experience.years && (
-                                                        <div className="rounded-lg bg-white border border-violet-100 p-2.5 text-center">
-                                                            <p className="text-base font-bold text-violet-600">{m.training_experience.years}</p>
-                                                            <p className="text-[10px] text-slate-400 uppercase tracking-wider">Years Exp.</p>
-                                                        </div>
-                                                    )}
-                                                    {m.training_experience.students && (
-                                                        <div className="rounded-lg bg-white border border-violet-100 p-2.5 text-center">
-                                                            <p className="text-base font-bold text-violet-600">{m.training_experience.students}</p>
-                                                            <p className="text-[10px] text-slate-400 uppercase tracking-wider">Students</p>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )}
-
-                                            {Array.isArray(m.specialized_area) && m.specialized_area.length > 0 && (
-                                                <div>
-                                                    <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Specialized Areas</h4>
-                                                    <div className="flex flex-wrap gap-1">
-                                                        {m.specialized_area.map((s, i) => (
-                                                            <span key={i} className="px-2 py-0.5 rounded bg-violet-50 text-violet-600 text-[10px] font-semibold border border-violet-100">
-                                                                {s}
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            {Array.isArray(m.education_qualification) && m.education_qualification.length > 0 && (
-                                                <div>
-                                                    <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Education</h4>
-                                                    <ul className="space-y-1">
-                                                        {m.education_qualification.map((e, i) => (
-                                                            <li key={i} className="text-[11px] text-slate-600 flex items-start gap-1.5">
-                                                                <span className="text-violet-400 mt-0.5">•</span>
-                                                                <span>{e}</span>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                </div>
-                                            )}
-
-                                            {Array.isArray(m.work_experience) && m.work_experience.length > 0 && (
-                                                <div>
-                                                    <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Work Experience</h4>
-                                                    <ul className="space-y-1">
-                                                        {m.work_experience.map((w, i) => (
-                                                            <li key={i} className="text-[11px] text-slate-600 flex items-start gap-1.5">
-                                                                <span className="text-violet-400 mt-0.5">•</span>
-                                                                <span>{w}</span>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                </div>
-                                            )}
-
-                                            {m.details && (
-                                                <div>
-                                                    <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">About</h4>
-                                                    <p className="text-[11px] text-slate-600 leading-relaxed whitespace-pre-wrap">{m.details}</p>
-                                                </div>
-                                            )}
-                                        </div>
-                                    ) : (
-                                        <div className="p-8 text-center">
-                                            <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3">
-                                                <FiUser className="text-slate-300" size={20} />
-                                            </div>
-                                            <p className="text-sm font-semibold text-slate-600">Mentor not assigned</p>
-                                            <p className="text-xs text-slate-400 mt-1">Mentor info will appear here once assigned to this course.</p>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        <style jsx global>{`
-                          .custom-scroll::-webkit-scrollbar { width: 6px; }
-                          .custom-scroll::-webkit-scrollbar-track { background: transparent; }
-                          .custom-scroll::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
-                          .custom-scroll::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
-                        `}</style>
-                    </div>
-                );
-            })()}
 
         </div>
     );
