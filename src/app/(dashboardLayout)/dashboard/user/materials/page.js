@@ -86,81 +86,76 @@ export default function CourseMaterialsPage() {
     try {
       const token = localStorage.getItem('token') || '';
 
-      // Get enrolled courses
+      // Get enrolled batches
       const enrollRes = await fetch(`${API}/enrollments/my-enrollments`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const enrollData = await enrollRes.json();
       const enrollments = enrollData.data || [];
 
-      // Get batch IDs
-      const batchIds = enrollments
-        .filter(e => e.batchId && e.status === 'active')
-        .map(e => typeof e.batchId === 'object' ? e.batchId._id : e.batchId);
+      // Only active enrollments with a batch
+      const activeEnrollments = enrollments.filter(e =>
+        e.batchId && (e.status === 'active' || e.status === 'completed')
+      );
 
-      if (batchIds.length === 0) {
-        setCourseGroups([]);
-        setLoading(false);
-        return;
+      // Build a batch-keyed group from enrollments — always show every enrolled batch,
+      // even before mentor publishes any class material.
+      const batchGroups = {};
+      activeEnrollments.forEach(enr => {
+        const b = typeof enr.batchId === 'object' ? enr.batchId : null;
+        const c = typeof enr.courseId === 'object' ? enr.courseId : null;
+        const bId = b?._id || (typeof enr.batchId === 'string' ? enr.batchId : null);
+        if (!bId) return;
+        const mentor = b && typeof b.mentorId === 'object' ? b.mentorId : null;
+        batchGroups[bId] = {
+          batchObjectId: bId,
+          batchCode: b?.id || '—',
+          batchName: b?.name || '',
+          courseId: c?._id || '',
+          courseTitle: c?.title || 'Course',
+          courseImage: c?.image || '',
+          courseType: c?.type || '',
+          classDays: b?.classDays || [],
+          classTime: b?.classTime || '',
+          startDate: b?.startDate,
+          endDate: b?.endDate,
+          mentorName: mentor?.name || '',
+          mentorImage: mentor?.image || '',
+          classes: [],
+        };
+      });
+
+      const batchIds = Object.keys(batchGroups);
+
+      if (batchIds.length > 0) {
+        // Fetch class materials for these batches
+        const classRes = await fetch(
+          `${API}/classes/student/schedule?batchIds=${batchIds.join(',')}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        const classData = await classRes.json();
+        const allClasses = classData.success ? classData.data || [] : [];
+
+        // Bucket classes into their batch group
+        allClasses.forEach(cls => {
+          const cBatchId = typeof cls.batchId === 'object' ? cls.batchId?._id : cls.batchId;
+          if (cBatchId && batchGroups[cBatchId]) {
+            batchGroups[cBatchId].classes.push(cls);
+          }
+        });
+
+        // Sort classes by date (newest first)
+        Object.values(batchGroups).forEach(group => {
+          group.classes.sort((a, b) => new Date(b.date) - new Date(a.date));
+        });
       }
 
-      // Get all classes for enrolled batches
-      const classRes = await fetch(`${API}/classes/student/schedule?batchIds=${batchIds.join(',')}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const classData = await classRes.json();
-      const allClasses = classData.success ? classData.data || [] : [];
-
-      // Group classes by course
-      const courseMap = {};
-      enrollments.forEach(enrollment => {
-        const course = enrollment.courseId || {};
-        if (course._id) {
-          courseMap[course._id] = {
-            courseId: course._id,
-            courseTitle: course.title || 'Unknown Course',
-            courseImage: course.image || '',
-            courseType: course.type || '',
-            classes: [],
-          };
-        }
-      });
-
-      // Assign classes to courses
-      allClasses.forEach(cls => {
-        const courseId = typeof cls.courseId === 'object' ? cls.courseId?._id : cls.courseId;
-        const batchCourseId = typeof cls.batchId === 'object' ? cls.batchId?.courseId : null;
-        const matchId = courseId || batchCourseId;
-
-        if (matchId && courseMap[matchId]) {
-          courseMap[matchId].classes.push(cls);
-        } else {
-          // Try to match by batch
-          const enrollment = enrollments.find(e => {
-            const eBatchId = typeof e.batchId === 'object' ? e.batchId._id : e.batchId;
-            const clsBatchId = typeof cls.batchId === 'object' ? cls.batchId._id : cls.batchId;
-            return eBatchId === clsBatchId;
-          });
-          if (enrollment) {
-            const cId = enrollment.courseId?._id;
-            if (cId && courseMap[cId]) {
-              courseMap[cId].classes.push(cls);
-            }
-          }
-        }
-      });
-
-      // Sort classes by date (newest first)
-      Object.values(courseMap).forEach(group => {
-        group.classes.sort((a, b) => new Date(b.date) - new Date(a.date));
-      });
-
-      const groups = Object.values(courseMap).filter(g => g.classes.length > 0);
+      const groups = Object.values(batchGroups);
       setCourseGroups(groups);
 
-      // Expand first course by default
+      // Expand first batch by default
       if (groups.length > 0) {
-        setExpandedCourses({ [groups[0].courseId]: true });
+        setExpandedCourses({ [groups[0].batchObjectId]: true });
       }
     } catch (err) {
       console.error('Error loading materials:', err);
@@ -409,61 +404,82 @@ export default function CourseMaterialsPage() {
         </div>
       </div>
 
-      {/* No materials */}
+      {/* No batches at all */}
       {courseGroups.length === 0 && (
         <div className="bg-white rounded-2xl border border-slate-200/60 p-16 text-center shadow-sm">
           <div className="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
             <FiFolder className="text-slate-300" size={32} />
           </div>
-          <h3 className="text-lg font-bold text-slate-700 mb-2">No Materials Available</h3>
+          <h3 className="text-lg font-bold text-slate-700 mb-2">No Batch Assigned Yet</h3>
           <p className="text-sm text-slate-500 max-w-md mx-auto">
-            Course materials will appear here once your classes have recordings or documents uploaded.
+            Once you are enrolled in a batch, your class materials and recordings will appear here.
           </p>
         </div>
       )}
 
-      {/* Course Groups */}
+      {/* Batch Groups */}
       <div className="space-y-4">
         {courseGroups.map(group => {
-          const isExpanded = expandedCourses[group.courseId];
+          const isExpanded = expandedCourses[group.batchObjectId];
           const filtered = filterClasses(group.classes);
           const materialCount = countMaterials(group.classes);
-          const classesWithContent = group.classes.filter(c => getRecordings(c).length > 0 || c.materials?.length > 0);
 
           return (
-            <div key={group.courseId} className="bg-white rounded-2xl border border-slate-200/60 shadow-sm overflow-hidden">
-              {/* Course Header - Accordion */}
+            <div key={group.batchObjectId} className="bg-white rounded-2xl border border-slate-200/60 shadow-sm overflow-hidden">
+              {/* Batch Header - Accordion */}
               <button
-                onClick={() => toggleCourse(group.courseId)}
-                className="w-full flex items-center gap-4 p-4 hover:bg-slate-50/50 transition-colors text-left"
+                onClick={() => toggleCourse(group.batchObjectId)}
+                className="w-full flex items-start gap-4 p-4 hover:bg-slate-50/50 transition-colors text-left"
               >
                 {/* Course Image */}
-                <div className="w-12 h-12 rounded-xl overflow-hidden flex-shrink-0 bg-gradient-to-br from-teal-400 to-teal-600">
+                <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-gradient-to-br from-teal-400 to-teal-600">
                   {group.courseImage && (
                     <img src={group.courseImage} alt="" className="w-full h-full object-cover" />
                   )}
                 </div>
 
-                {/* Course Info */}
+                {/* Batch + Course Info */}
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-slate-800 text-sm truncate">{group.courseTitle}</h3>
-                  <div className="flex items-center gap-3 mt-0.5 text-xs text-slate-400">
-                    <span>{group.classes.length} classes</span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 text-[11px] font-mono font-bold border border-teal-100">
+                      {group.batchCode}
+                    </span>
+                    {group.courseType && (
+                      <span className="px-1.5 py-0.5 bg-slate-100 text-slate-500 rounded-md text-[10px] font-bold uppercase">
+                        {group.courseType}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-bold text-slate-800 text-sm truncate mt-1">{group.courseTitle}</h3>
+                  <div className="flex items-center gap-3 mt-1 text-[11px] text-slate-500 flex-wrap">
+                    {group.classDays?.length > 0 && (
+                      <span className="inline-flex items-center gap-1">
+                        <FiCalendar size={10} className="text-blue-500" />
+                        {group.classDays.map(d => d.slice(0, 3)).join(', ')}
+                      </span>
+                    )}
+                    {group.classTime && (
+                      <span className="inline-flex items-center gap-1">
+                        <FiClock size={10} className="text-amber-500" />
+                        {group.classTime}
+                      </span>
+                    )}
+                    {group.mentorName && (
+                      <span className="inline-flex items-center gap-1">
+                        <FiUser size={10} className="text-violet-500" />
+                        {group.mentorName}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3 mt-1 text-[11px] text-slate-400">
+                    <span>{group.classes.length} {group.classes.length === 1 ? 'class' : 'classes'}</span>
                     <span>•</span>
                     <span>{materialCount} materials</span>
-                    {group.courseType && (
-                      <>
-                        <span>•</span>
-                        <span className="px-1.5 py-0.5 bg-teal-50 text-teal-600 rounded-md text-[10px] font-bold uppercase">
-                          {group.courseType}
-                        </span>
-                      </>
-                    )}
                   </div>
                 </div>
 
                 {/* Expand Icon */}
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200 ${isExpanded ? 'bg-teal-50 text-teal-600 rotate-0' : 'bg-slate-100 text-slate-400'}`}>
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200 mt-1 ${isExpanded ? 'bg-teal-50 text-teal-600 rotate-0' : 'bg-slate-100 text-slate-400'}`}>
                   <FiChevronDown size={16} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
                 </div>
               </button>
@@ -471,7 +487,17 @@ export default function CourseMaterialsPage() {
               {/* Classes - Expanded */}
               {isExpanded && (
                 <div className="border-t border-slate-100">
-                  {filtered.length === 0 ? (
+                  {group.classes.length === 0 ? (
+                    <div className="p-10 text-center">
+                      <div className="w-12 h-12 rounded-full bg-slate-50 flex items-center justify-center mx-auto mb-3">
+                        <FiFolder className="text-slate-300" size={20} />
+                      </div>
+                      <p className="text-sm font-semibold text-slate-600">No class materials yet</p>
+                      <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+                        Your mentor will publish class recordings &amp; documents here after each class. Check back later.
+                      </p>
+                    </div>
+                  ) : filtered.length === 0 ? (
                     <div className="p-8 text-center">
                       <p className="text-sm text-slate-400">No classes match your search.</p>
                     </div>
