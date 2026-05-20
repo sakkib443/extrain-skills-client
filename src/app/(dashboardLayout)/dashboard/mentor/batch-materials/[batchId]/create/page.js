@@ -53,10 +53,26 @@ export default function CreateClassPage({ params }) {
   const [form, setForm] = useState({
     title: '', topic: '', date: '', startTime: '20:00', endTime: '22:00',
     type: 'live', meetingLink: '', meetingPlatform: 'zoom',
-    venue: '', notes: '', recordingUrl: '',
-    materials: [],
+    venue: '', notes: '',
+    recordings: [], // [{ title, url }]
+    materials: [],  // [{ title, fileUrl, fileType }]
   });
   const [newMaterial, setNewMaterial] = useState({ title: '', fileUrl: '', fileType: 'pdf' });
+  const [newRecording, setNewRecording] = useState({ title: '', url: '' });
+
+  const addRecording = () => {
+    const url = newRecording.url.trim();
+    if (!url) return;
+    setForm(prev => ({
+      ...prev,
+      recordings: [...prev.recordings, { title: (newRecording.title || `Recording ${prev.recordings.length + 1}`).trim(), url }],
+    }));
+    setNewRecording({ title: '', url: '' });
+  };
+
+  const removeRecording = (idx) => {
+    setForm(prev => ({ ...prev, recordings: prev.recordings.filter((_, i) => i !== idx) }));
+  };
 
   useEffect(() => {
     const fetchBatch = async () => {
@@ -148,7 +164,9 @@ export default function CreateClassPage({ params }) {
         meetingPlatform: form.meetingPlatform || undefined,
         venue: form.venue || undefined,
         notes: form.notes || undefined,
-        recordingUrl: form.recordingUrl || undefined,
+        recordings: form.recordings,
+        // legacy single-URL field — keep for back-compat readers
+        recordingUrl: form.recordings[0]?.url || undefined,
         materials: form.materials,
       };
 
@@ -279,15 +297,47 @@ export default function CreateClassPage({ params }) {
           </div>
         </div>
 
-        {/* Section 4: Recording */}
+        {/* Section 4: Recordings (multi) */}
         <div className="p-6 border-b border-slate-100">
           <h4 className="text-xs font-bold text-red-500 uppercase tracking-wider mb-4 flex items-center gap-1.5">
-            <FiVideo size={12} /> Class Recording Link (optional)
+            <FiVideo size={12} /> Class Recordings (optional, multiple supported)
           </h4>
-          <input type="url" value={form.recordingUrl} onChange={e => setForm({ ...form, recordingUrl: e.target.value })}
-            placeholder="https://youtube.com/watch?v=... or drive.google.com link"
-            className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
-          <p className="text-[10px] text-slate-400 mt-1">ক্লাস শেষ হলে recording link এখানে দিন — পরেও দিতে পারবেন edit করে।</p>
+
+          {/* Existing recordings */}
+          {form.recordings.length > 0 && (
+            <div className="space-y-2 mb-4">
+              {form.recordings.map((r, i) => (
+                <div key={i} className="flex items-center gap-2 px-3 py-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                  <FiVideo size={13} className="text-red-500 flex-shrink-0" />
+                  <span className="text-sm text-slate-700 font-medium flex-1 truncate">{r.title}</span>
+                  <span className="text-[10px] text-slate-400 truncate max-w-[200px]" title={r.url}>{r.url}</span>
+                  <a href={r.url} target="_blank" rel="noreferrer" className="text-blue-500 hover:text-blue-700"><FiExternalLink size={12} /></a>
+                  <button type="button" onClick={() => removeRecording(i)} className="text-rose-400 hover:text-rose-600"><FiTrash2 size={12} /></button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Add new recording */}
+          <div className="bg-rose-50/30 border border-dashed border-rose-200 rounded-lg p-3">
+            <label className="text-[10px] font-bold text-rose-600 uppercase mb-2 block">Add recording link</label>
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr_auto] gap-2">
+              <input type="text" value={newRecording.title}
+                onChange={e => setNewRecording({ ...newRecording, title: e.target.value })}
+                placeholder="Title (e.g. Part 1)"
+                className="px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:border-rose-400 bg-white" />
+              <input type="url" value={newRecording.url}
+                onChange={e => setNewRecording({ ...newRecording, url: e.target.value })}
+                placeholder="https://youtube.com/... or drive.google.com link"
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addRecording(); } }}
+                className="px-3 py-2 border border-slate-200 rounded-lg text-sm outline-none focus:border-rose-400 bg-white" />
+              <button type="button" onClick={addRecording}
+                className="px-4 py-2 bg-rose-500 text-white rounded-lg text-sm font-bold hover:bg-rose-600 transition flex items-center justify-center gap-1">
+                <FiPlus size={14} /> Add
+              </button>
+            </div>
+            <p className="text-[10px] text-slate-400 mt-2">ক্লাস শেষে একাধিক recording link এখানে যোগ করুন (YouTube, Drive, ইত্যাদি)। পরে edit করেও যোগ করা যাবে।</p>
+          </div>
         </div>
 
         {/* Section 5: Materials — Upload + Link */}

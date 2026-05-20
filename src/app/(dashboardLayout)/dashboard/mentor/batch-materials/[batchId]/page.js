@@ -91,12 +91,35 @@ export default function BatchMaterialDetailPage({ params }) {
   const defaultForm = {
     title: '', topic: '', date: '', startTime: '20:00', endTime: '22:00',
     type: 'live', meetingLink: '', meetingPlatform: 'zoom',
-    venue: '', notes: '', recordingUrl: '',
-    materials: [], // [{title, fileUrl, fileType}]
+    venue: '', notes: '',
+    recordings: [], // [{title, url}]
+    materials: [],  // [{title, fileUrl, fileType}]
   };
   const [form, setForm] = useState(defaultForm);
   const [newMaterial, setNewMaterial] = useState({ title: '', fileUrl: '', fileType: 'pdf' });
+  const [newRecording, setNewRecording] = useState({ title: '', url: '' });
   const [uploading, setUploading] = useState(false);
+
+  // Normalize: if a class only has legacy recordingUrl, build recordings[] from it
+  const normalizeRecordings = (cls) => {
+    if (Array.isArray(cls.recordings) && cls.recordings.length > 0) return cls.recordings;
+    if (cls.recordingUrl) return [{ title: 'Recording', url: cls.recordingUrl }];
+    return [];
+  };
+
+  const addRecordingToForm = () => {
+    const url = newRecording.url.trim();
+    if (!url) return;
+    setForm(prev => ({
+      ...prev,
+      recordings: [...prev.recordings, { title: (newRecording.title || `Recording ${prev.recordings.length + 1}`).trim(), url }],
+    }));
+    setNewRecording({ title: '', url: '' });
+  };
+
+  const removeRecordingFromForm = (idx) => {
+    setForm(prev => ({ ...prev, recordings: prev.recordings.filter((_, i) => i !== idx) }));
+  };
 
   useEffect(() => { fetchData(); }, [batchId]);
 
@@ -135,9 +158,11 @@ export default function BatchMaterialDetailPage({ params }) {
       type: cls.type || 'live', meetingLink: cls.meetingLink || '',
       meetingPlatform: cls.meetingPlatform || 'zoom',
       venue: cls.venue || '', notes: cls.notes || '',
-      recordingUrl: cls.recordingUrl || '',
+      recordings: normalizeRecordings(cls),
       materials: cls.materials || [],
     });
+    setNewRecording({ title: '', url: '' });
+    setNewMaterial({ title: '', fileUrl: '', fileType: 'pdf' });
     setEditingClass(cls);
     setError('');
     setShowModal(true);
@@ -213,7 +238,9 @@ export default function BatchMaterialDetailPage({ params }) {
         meetingPlatform: form.meetingPlatform || 'zoom',
         venue: form.venue || undefined,
         notes: form.notes || undefined,
-        recordingUrl: form.recordingUrl || undefined,
+        recordings: form.recordings,
+        // legacy single-URL field — keep for back-compat readers
+        recordingUrl: form.recordings[0]?.url || undefined,
         materials: form.materials,
         batchId: batchId,
         courseId: courseId,
@@ -380,7 +407,12 @@ export default function BatchMaterialDetailPage({ params }) {
                     </div>
                     <div className="flex items-center gap-1 text-slate-400">
                       {cls.meetingLink && <FiLink size={12} className="text-blue-500" />}
-                      {cls.recordingUrl && <FiVideo size={12} className="text-violet-500" />}
+                      {((cls.recordings?.length > 0) || cls.recordingUrl) && (
+                        <span className="inline-flex items-center gap-0.5 text-violet-500">
+                          <FiVideo size={12} />
+                          {cls.recordings?.length > 1 && <span className="text-[10px] font-bold">{cls.recordings.length}</span>}
+                        </span>
+                      )}
                       {cls.materials?.length > 0 && <span className="text-[10px] font-bold bg-teal-50 text-teal-600 px-1.5 rounded">{cls.materials.length}</span>}
                     </div>
                     <svg className={`w-4 h-4 text-slate-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -411,12 +443,25 @@ export default function BatchMaterialDetailPage({ params }) {
 
                     {cls.venue && <p className="text-xs text-slate-600 flex items-center gap-1.5"><FiMapPin size={12} /> {cls.venue}</p>}
 
-                    {cls.recordingUrl && (
-                      <button onClick={() => openViewer(cls.recordingUrl, `${cls.title} — Recording`)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 bg-violet-50 text-violet-700 rounded-lg text-xs font-medium hover:bg-violet-100 transition border border-violet-200 ml-2 cursor-pointer">
-                        <FiPlay size={11} /> Preview Recording
-                      </button>
-                    )}
+                    {(() => {
+                      const recs = Array.isArray(cls.recordings) && cls.recordings.length > 0
+                        ? cls.recordings
+                        : (cls.recordingUrl ? [{ title: 'Recording', url: cls.recordingUrl }] : []);
+                      if (recs.length === 0) return null;
+                      return (
+                        <div>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Recordings ({recs.length})</p>
+                          <div className="flex flex-wrap gap-2">
+                            {recs.map((r, i) => (
+                              <button key={i} onClick={() => openViewer(r.url, `${cls.title} — ${r.title || 'Recording'}`)}
+                                className="inline-flex items-center gap-1.5 px-3 py-2 bg-violet-50 text-violet-700 rounded-lg text-xs font-medium hover:bg-violet-100 transition border border-violet-200 cursor-pointer">
+                                <FiPlay size={11} /> {r.title || `Recording ${i + 1}`}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {cls.notes && (
                       <div className="bg-white rounded-lg border border-slate-200 p-3">
@@ -572,14 +617,46 @@ export default function BatchMaterialDetailPage({ params }) {
                 </div>
               </div>
 
-              {/* Section 4: Recording */}
+              {/* Section 4: Recordings (multi) */}
               <div>
                 <h4 className="text-xs font-bold text-red-500 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                  <FiVideo size={12} /> Class Recording (optional)
+                  <FiVideo size={12} /> Class Recordings (optional, multiple supported)
                 </h4>
-                <input type="url" value={form.recordingUrl} onChange={e => setForm({ ...form, recordingUrl: e.target.value })}
-                  placeholder="https://youtube.com/watch?v=... or drive.google.com link"
-                  className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
+
+                {/* Existing recordings */}
+                {form.recordings.length > 0 && (
+                  <div className="space-y-2 mb-3">
+                    {form.recordings.map((r, i) => (
+                      <div key={i} className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-lg border border-slate-200">
+                        <FiVideo size={12} className="text-red-500 flex-shrink-0" />
+                        <span className="text-xs text-slate-700 font-medium flex-1 truncate">{r.title}</span>
+                        <span className="text-[10px] text-slate-400 truncate max-w-[180px]" title={r.url}>{r.url}</span>
+                        <a href={r.url} target="_blank" rel="noreferrer" className="text-blue-500 hover:text-blue-700"><FiExternalLink size={11} /></a>
+                        <button onClick={() => removeRecordingFromForm(i)} className="text-rose-400 hover:text-rose-600"><FiTrash2 size={11} /></button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Add new recording */}
+                <div className="bg-rose-50/30 border border-dashed border-rose-200 rounded-lg p-3">
+                  <label className="text-[10px] font-bold text-rose-600 uppercase mb-2 block">Add recording link</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr_auto] gap-2">
+                    <input type="text" value={newRecording.title}
+                      onChange={e => setNewRecording({ ...newRecording, title: e.target.value })}
+                      placeholder="Title (e.g. Part 1)"
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-rose-400 bg-white" />
+                    <input type="url" value={newRecording.url}
+                      onChange={e => setNewRecording({ ...newRecording, url: e.target.value })}
+                      placeholder="https://youtube.com/... or drive.google.com link"
+                      onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addRecordingToForm(); } }}
+                      className="px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-rose-400 bg-white" />
+                    <button type="button" onClick={addRecordingToForm}
+                      className="px-3 py-2 bg-rose-500 text-white rounded-lg text-xs font-bold hover:bg-rose-600 transition flex items-center justify-center gap-1">
+                      <FiPlus size={12} /> Add
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* Section 5: Materials */}

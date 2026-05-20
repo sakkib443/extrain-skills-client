@@ -226,11 +226,18 @@ export default function CourseMaterialsPage() {
     );
   };
 
+  // Normalize recordings (back-compat with legacy single recordingUrl)
+  const getRecordings = (cls) => {
+    if (Array.isArray(cls?.recordings) && cls.recordings.length > 0) return cls.recordings;
+    if (cls?.recordingUrl) return [{ title: 'Recording', url: cls.recordingUrl }];
+    return [];
+  };
+
   // Count total materials for a course
   const countMaterials = (classes) => {
     let count = 0;
     classes.forEach(cls => {
-      if (cls.recordingUrl) count++;
+      count += getRecordings(cls).length;
       if (cls.materials?.length) count += cls.materials.length;
     });
     return count;
@@ -421,7 +428,7 @@ export default function CourseMaterialsPage() {
           const isExpanded = expandedCourses[group.courseId];
           const filtered = filterClasses(group.classes);
           const materialCount = countMaterials(group.classes);
-          const classesWithContent = group.classes.filter(c => c.recordingUrl || c.materials?.length > 0);
+          const classesWithContent = group.classes.filter(c => getRecordings(c).length > 0 || c.materials?.length > 0);
 
           return (
             <div key={group.courseId} className="bg-white rounded-2xl border border-slate-200/60 shadow-sm overflow-hidden">
@@ -471,11 +478,12 @@ export default function CourseMaterialsPage() {
                   ) : (
                     <div className="divide-y divide-slate-50">
                       {filtered.map((cls, idx) => {
-                        const hasMaterials = cls.recordingUrl || (cls.materials && cls.materials.length > 0);
+                        const recs = getRecordings(cls);
+                        const hasMaterials = recs.length > 0 || (cls.materials && cls.materials.length > 0);
                         const hasInfo = cls.meetingLink || cls.venue || cls.notes || hasMaterials;
                         const isClassExpanded = expandedClasses[cls._id];
                         const classDate = cls.date ? new Date(cls.date) : null;
-                        const materialCount = (cls.recordingUrl ? 1 : 0) + (cls.materials?.length || 0);
+                        const materialCount = recs.length + (cls.materials?.length || 0);
 
                         return (
                           <div key={cls._id}>
@@ -518,9 +526,9 @@ export default function CourseMaterialsPage() {
                                     {materialCount} items
                                   </span>
                                 )}
-                                {cls.recordingUrl && (
+                                {recs.length > 0 && (
                                   <span className="px-2 py-0.5 bg-blue-50 text-blue-600 text-[10px] font-bold rounded-md">
-                                    🎬 Recording
+                                    🎬 {recs.length > 1 ? `${recs.length} Recordings` : 'Recording'}
                                   </span>
                                 )}
                                 <FiChevronRight
@@ -568,26 +576,27 @@ export default function CourseMaterialsPage() {
                                     </div>
                                   )}
 
-                                  {/* ══════ Recording — INLINE VIEWER ══════ */}
-                                  {cls.recordingUrl && (
+                                  {/* ══════ Recordings — multiple ══════ */}
+                                  {recs.map((rec, rIdx) => (
                                     <button
-                                      onClick={() => openViewer(cls.recordingUrl, `${cls.title || 'Class'} — Recording`)}
+                                      key={`rec-${rIdx}`}
+                                      onClick={() => openViewer(rec.url, `${cls.title || 'Class'} — ${rec.title || `Recording ${rIdx + 1}`}`)}
                                       className="w-full flex items-center gap-3 p-3 bg-white rounded-xl border border-blue-200/60 hover:border-blue-400 hover:shadow-md transition-all group cursor-pointer text-left"
                                     >
                                       <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0 shadow-sm">
                                         <FiPlay size={16} className="text-white ml-0.5" />
                                       </div>
                                       <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-semibold text-slate-700 group-hover:text-blue-600 transition">
-                                          Class Recording
+                                        <p className="text-sm font-semibold text-slate-700 group-hover:text-blue-600 transition truncate">
+                                          {rec.title || `Class Recording ${rIdx + 1}`}
                                         </p>
-                                        <p className="text-[11px] text-slate-400">{getFileType(cls.recordingUrl)} • এখানেই দেখুন</p>
+                                        <p className="text-[11px] text-slate-400">{getFileType(rec.url)} • এখানেই দেখুন</p>
                                       </div>
                                       <span className="px-3 py-1.5 bg-blue-50 text-blue-600 text-xs font-bold rounded-lg group-hover:bg-blue-100 transition flex items-center gap-1">
                                         <FiPlay size={11} /> Watch
                                       </span>
                                     </button>
-                                  )}
+                                  ))}
 
                                   {/* ══════ Materials — INLINE VIEWER (no new tab) ══════ */}
                                   {cls.materials?.map((material, mIdx) => {
@@ -624,7 +633,7 @@ export default function CourseMaterialsPage() {
                                   )}
 
                                   {/* No content message */}
-                                  {!cls.meetingLink && !cls.venue && !cls.recordingUrl && (!cls.materials || cls.materials.length === 0) && !cls.notes && (
+                                  {!cls.meetingLink && !cls.venue && recs.length === 0 && (!cls.materials || cls.materials.length === 0) && !cls.notes && (
                                     <p className="text-xs text-slate-400 italic py-2">No materials or links added for this class yet.</p>
                                   )}
                                 </div>

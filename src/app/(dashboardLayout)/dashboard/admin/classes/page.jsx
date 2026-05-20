@@ -263,9 +263,12 @@ export default function AdminClassesPage() {
                         <FiUsers size={12} /> {cls.batchId.id || cls.batchId.courseName || 'Batch'}
                       </span>
                     )}
-                    {cls.recordingUrl && (
+                    {((cls.recordings?.length > 0) || cls.recordingUrl) && (
                       <span className="flex items-center gap-1 text-emerald-600">
-                        <FiVideo size={12} /> Recording Available
+                        <FiVideo size={12} />
+                        {cls.recordings?.length > 1
+                          ? `${cls.recordings.length} Recordings`
+                          : 'Recording Available'}
                       </span>
                     )}
                   </div>

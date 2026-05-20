@@ -420,9 +420,9 @@ export default function StudentSchedulePage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      {cls.recordingUrl && (
-                        <a href={cls.recordingUrl} target="_blank" rel="noopener" className="px-3 py-1.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-lg">
-                          Recording
+                      {((cls.recordings?.length > 0) || cls.recordingUrl) && (
+                        <a href={cls.recordings?.[0]?.url || cls.recordingUrl} target="_blank" rel="noopener" className="px-3 py-1.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-lg">
+                          Recording{cls.recordings?.length > 1 ? `s (${cls.recordings.length})` : ''}
                         </a>
                       )}
                       <span className={`px-2 py-1 text-[10px] font-bold rounded-full ${cls.type === 'live' ? 'bg-blue-50 text-blue-700' : cls.type === 'offline' ? 'bg-amber-50 text-amber-700' : 'bg-slate-50 text-slate-500'}`}>
@@ -435,20 +435,27 @@ export default function StudentSchedulePage() {
             </div>
           )}
 
-          {pastClasses.filter(c => c.recordingUrl).length > 0 && (
+          {pastClasses.filter(c => (c.recordings?.length > 0) || c.recordingUrl).length > 0 && (
             <div>
               <h2 className="text-base font-bold text-slate-800 mb-3">Past Recordings</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {pastClasses.filter(c => c.recordingUrl).map(cls => (
-                  <div key={cls._id} className="bg-white rounded-xl border border-slate-200 p-4">
-                    <h3 className="font-bold text-slate-800 text-sm">{cls.title}</h3>
-                    <p className="text-xs text-slate-500 mb-2">{new Date(cls.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
-                    <a href={cls.recordingUrl} target="_blank" rel="noopener"
-                      className="flex items-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-bold hover:bg-emerald-100">
-                      <FiVideo size={14} /> Watch Recording
-                    </a>
-                  </div>
-                ))}
+                {pastClasses.filter(c => (c.recordings?.length > 0) || c.recordingUrl).map(cls => {
+                  const recs = (cls.recordings?.length > 0) ? cls.recordings : (cls.recordingUrl ? [{ title: 'Recording', url: cls.recordingUrl }] : []);
+                  return (
+                    <div key={cls._id} className="bg-white rounded-xl border border-slate-200 p-4">
+                      <h3 className="font-bold text-slate-800 text-sm">{cls.title}</h3>
+                      <p className="text-xs text-slate-500 mb-2">{new Date(cls.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+                      <div className="space-y-1.5">
+                        {recs.map((r, i) => (
+                          <a key={i} href={r.url} target="_blank" rel="noopener"
+                            className="flex items-center gap-2 px-3 py-2 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-bold hover:bg-emerald-100">
+                            <FiVideo size={14} /> {r.title || `Recording ${i + 1}`}
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

@@ -126,10 +126,12 @@ export default function MentorSchedulePage() {
   const handleUploadRecording = async (classId) => {
     const url = prompt('Enter recording/video URL:');
     if (!url) return;
+    const title = prompt('Title for this recording:', 'Recording') || 'Recording';
     try {
+      // POST appends to recordings[] (multi-recording supported)
       await fetch(`${API}/classes/${classId}/recording`, {
-        method: 'PATCH', headers: getHeaders(),
-        body: JSON.stringify({ recordingUrl: url }),
+        method: 'POST', headers: getHeaders(),
+        body: JSON.stringify({ title, url }),
       });
       fetchData();
     } catch (err) { console.error(err); }
@@ -185,7 +187,7 @@ export default function MentorSchedulePage() {
           { label: 'Total Classes', value: filteredClasses.length, color: 'teal' },
           { label: 'Scheduled', value: filteredClasses.filter(c => c.status === 'scheduled').length, color: 'blue' },
           { label: 'Completed', value: filteredClasses.filter(c => c.status === 'completed').length, color: 'emerald' },
-          { label: 'With Recording', value: filteredClasses.filter(c => c.recordingUrl).length, color: 'amber' },
+          { label: 'With Recording', value: filteredClasses.filter(c => (c.recordings?.length > 0) || c.recordingUrl).length, color: 'amber' },
         ].map(s => (
           <div key={s.label} className={`bg-white rounded-xl border border-${s.color}-200 p-4`}>
             <p className="text-2xl font-bold text-slate-800">{s.value}</p>
@@ -263,13 +265,23 @@ export default function MentorSchedulePage() {
                         </a>
                       )}
 
-                      {/* Recording */}
-                      {cls.recordingUrl && (
-                        <a href={cls.recordingUrl} target="_blank" rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-violet-50 text-violet-700 rounded-lg text-xs font-medium hover:bg-violet-100 transition mt-1 ml-2">
-                          <FiVideo size={11} /> Recording <FiExternalLink size={10} />
-                        </a>
-                      )}
+                      {/* Recordings (multi) */}
+                      {(() => {
+                        const recs = (cls.recordings?.length > 0)
+                          ? cls.recordings
+                          : (cls.recordingUrl ? [{ title: 'Recording', url: cls.recordingUrl }] : []);
+                        if (recs.length === 0) return null;
+                        return (
+                          <div className="flex flex-wrap gap-1.5 mt-1 ml-2">
+                            {recs.map((r, i) => (
+                              <a key={i} href={r.url} target="_blank" rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-violet-50 text-violet-700 rounded-lg text-xs font-medium hover:bg-violet-100 transition">
+                                <FiVideo size={11} /> {r.title || `Recording ${i + 1}`} <FiExternalLink size={10} />
+                              </a>
+                            ))}
+                          </div>
+                        );
+                      })()}
 
                       {cls.notes && (
                         <p className="text-xs text-slate-400 bg-slate-50 rounded-lg p-3 mt-2 italic">📝 {cls.notes}</p>
@@ -280,7 +292,7 @@ export default function MentorSchedulePage() {
                     <div className="flex flex-col gap-2 flex-shrink-0">
                       <button onClick={() => handleUploadRecording(cls._id)}
                         className="flex items-center gap-1.5 px-3 py-2 border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-violet-50 hover:text-violet-700 hover:border-violet-200 transition">
-                        <FiUpload size={12} /> {cls.recordingUrl ? 'Update' : 'Add'} Recording
+                        <FiUpload size={12} /> Add Recording
                       </button>
                       <button onClick={() => { setMaterialModal(cls._id); setMaterialForm({ title: '', fileUrl: '', fileType: 'pdf' }); }}
                         className="flex items-center gap-1.5 px-3 py-2 border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-teal-50 hover:text-teal-700 hover:border-teal-200 transition">
