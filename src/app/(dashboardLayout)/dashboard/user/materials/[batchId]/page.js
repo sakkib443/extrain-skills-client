@@ -153,7 +153,7 @@ export default function BatchClassFoldersPage({ params }) {
             {/* All Recordings CTA — only if there is at least one recording */}
             {totalRecordings > 0 && (
               <Link
-                href={`/dashboard/user/materials/${batchId}/player`}
+                href={`/learn-batch/${batchId}`}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-bold shadow-md shadow-blue-500/20 hover:shadow-lg transition flex-shrink-0 group"
               >
                 <div className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center backdrop-blur-sm">
