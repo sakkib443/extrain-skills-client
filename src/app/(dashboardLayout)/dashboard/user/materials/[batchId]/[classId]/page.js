@@ -59,6 +59,16 @@ const getFileLabel = (url) => {
   return { youtube: 'YouTube', gdrive: 'Google Drive', pdf: 'PDF', video: 'Video', vimeo: 'Vimeo', image: 'Image', audio: 'Audio', link: 'Link' }[t] || 'File';
 };
 
+// Extract the class number from a title like "Class 03" -> "03".
+// Falls back to position-based numbering if title has no digits.
+const classNumberFrom = (title, fallbackIdx) => {
+  if (title) {
+    const m = String(title).match(/(\d+)/);
+    if (m) return m[1].padStart(2, '0');
+  }
+  return String((fallbackIdx ?? 0) + 1).padStart(2, '0');
+};
+
 export default function ClassDetailPage({ params }) {
   const { batchId, classId } = use(params);
   const [loading, setLoading] = useState(true);
@@ -165,6 +175,47 @@ export default function ClassDetailPage({ params }) {
         <span className="text-slate-700 font-semibold truncate max-w-[200px]">{classData.title}</span>
       </div>
 
+      {/* Top Prev/Next class navigation */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        {prevClass ? (
+          <Link href={`/dashboard/user/materials/${batchId}/${prevClass._id}`}
+            className="flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-teal-300 hover:bg-teal-50/50 transition text-sm group max-w-[45%]">
+            <FiArrowLeft size={14} className="text-slate-400 group-hover:text-teal-600 group-hover:-translate-x-1 transition flex-shrink-0" />
+            <div className="text-left min-w-0">
+              <p className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Previous Class</p>
+              <p className="text-xs font-semibold text-slate-700 truncate group-hover:text-teal-700">
+                <span className="text-teal-600 font-mono mr-1">{classNumberFrom(prevClass.title, classes.indexOf(prevClass))}</span>
+                {prevClass.title}
+              </p>
+            </div>
+          </Link>
+        ) : (
+          <span className="px-3 sm:px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-400 max-w-[45%]">
+            ◁ No previous class
+          </span>
+        )}
+        <span className="text-[11px] text-slate-400 font-semibold tabular-nums hidden sm:inline">
+          {idx >= 0 ? idx + 1 : 1} / {classes.length}
+        </span>
+        {nextClass ? (
+          <Link href={`/dashboard/user/materials/${batchId}/${nextClass._id}`}
+            className="flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-teal-300 hover:bg-teal-50/50 transition text-sm group max-w-[45%]">
+            <div className="text-right min-w-0">
+              <p className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Next Class</p>
+              <p className="text-xs font-semibold text-slate-700 truncate group-hover:text-teal-700">
+                <span className="text-teal-600 font-mono mr-1">{classNumberFrom(nextClass.title, classes.indexOf(nextClass))}</span>
+                {nextClass.title}
+              </p>
+            </div>
+            <FiArrowLeft size={14} className="text-slate-400 group-hover:text-teal-600 rotate-180 group-hover:translate-x-1 transition flex-shrink-0" />
+          </Link>
+        ) : (
+          <span className="px-3 sm:px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-400 max-w-[45%]">
+            No next class ▷
+          </span>
+        )}
+      </div>
+
       {/* Header */}
       <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm overflow-hidden">
         <div className="px-6 py-5 border-b border-slate-100 flex items-start gap-4 flex-wrap">
@@ -174,7 +225,7 @@ export default function ClassDetailPage({ params }) {
             : isOngoing ? 'bg-gradient-to-br from-amber-500 to-orange-600'
             : 'bg-gradient-to-br from-blue-500 to-indigo-600'
           }`}>
-            {String((idx >= 0 ? idx : 0) + 1).padStart(2, '0')}
+            {classNumberFrom(classData.title, idx)}
           </div>
 
           <div className="flex-1 min-w-0">

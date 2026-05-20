@@ -50,6 +50,16 @@ function getContentType(url) {
     return 'link';
 }
 
+// Extract the class number from a title like "Class 03" -> "03".
+// Falls back to position-based numbering if title has no digits.
+const classNumberFrom = (title, fallbackIdx) => {
+    if (title) {
+        const m = String(title).match(/(\d+)/);
+        if (m) return m[1].padStart(2, '0');
+    }
+    return String((fallbackIdx ?? 0) + 1).padStart(2, '0');
+};
+
 const normalizeRecordings = (cls) => {
     if (Array.isArray(cls.recordings) && cls.recordings.length > 0) return cls.recordings;
     if (cls.recordingUrl) return [{ title: 'Recording', url: cls.recordingUrl }];
@@ -450,7 +460,7 @@ export default function BatchPlayerPage({ params }) {
                                         className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition text-left group"
                                     >
                                         <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-500 flex-shrink-0 group-hover:bg-teal-50 group-hover:text-teal-600 transition">
-                                            {String(modIdx + 1).padStart(2, '0')}
+                                            {classNumberFrom(mod.title, modIdx)}
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <p className="text-[13px] text-slate-700 font-semibold truncate">{mod.title}</p>

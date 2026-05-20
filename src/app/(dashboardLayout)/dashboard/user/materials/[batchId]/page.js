@@ -10,6 +10,16 @@ import {
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
+// Extract the class number from a title like "Class 03 - Intro" -> "03".
+// Falls back to position-based numbering if title has no digits.
+const classNumberFrom = (title, fallbackIdx) => {
+  if (title) {
+    const m = String(title).match(/(\d+)/);
+    if (m) return m[1].padStart(2, '0');
+  }
+  return String((fallbackIdx ?? 0) + 1).padStart(2, '0');
+};
+
 export default function BatchClassFoldersPage({ params }) {
   const { batchId } = use(params);
   const [loading, setLoading] = useState(true);
@@ -289,7 +299,7 @@ export default function BatchClassFoldersPage({ params }) {
                       : 'bg-gradient-to-br from-blue-500 to-indigo-600'
                     }`}>
                       <FiFolder size={22} className="absolute opacity-20" />
-                      <span className="relative">{String(idx + 1).padStart(2, '0')}</span>
+                      <span className="relative">{classNumberFrom(cls.title, idx)}</span>
                     </div>
                     {cls.status && (
                       <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded border ${
