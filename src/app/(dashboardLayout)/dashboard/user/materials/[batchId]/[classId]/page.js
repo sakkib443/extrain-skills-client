@@ -59,6 +59,24 @@ const getFileLabel = (url) => {
   return { youtube: 'YouTube', gdrive: 'Google Drive', pdf: 'PDF', video: 'Video', vimeo: 'Vimeo', image: 'Image', audio: 'Audio', link: 'Link' }[t] || 'File';
 };
 
+/**
+ * Build a URL that will reliably render a PDF inside an <iframe>.
+ *
+ * - If the URL already has a `.pdf` extension, use it directly.
+ * - Cloudinary raw uploads strip the extension but still serve PDF
+ *   bytes; appending `.pdf` to the raw URL makes the browser treat it
+ *   as a PDF.
+ * - For everything else, fall back to Google Docs Viewer, which can
+ *   render any public PDF URL.
+ */
+const getPdfRenderUrl = (url) => {
+  if (!url) return url;
+  const lower = url.toLowerCase();
+  if (lower.endsWith('.pdf') || lower.includes('.pdf?') || lower.includes('.pdf#')) return url;
+  if (lower.includes('res.cloudinary.com') && lower.includes('/raw/upload/')) return url + '.pdf';
+  return `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
+};
+
 // Extract the class number from a title like "Class 03" -> "03".
 // Falls back to position-based numbering if title has no digits.
 const classNumberFrom = (title, fallbackIdx) => {
@@ -119,8 +137,17 @@ export default function ClassDetailPage({ params }) {
     }
   };
 
-  const openViewer = (url, title) => {
-    setViewer({ url, title, type: getContentType(url) });
+  const openViewer = (url, title, hint) => {
+    // Prefer explicit hint (eg. material.fileType === 'pdf') over URL sniffing
+    let type = getContentType(url);
+    if (hint) {
+      const h = String(hint).toLowerCase();
+      if (h === 'pdf') type = 'pdf';
+      else if (['video', 'mp4'].includes(h)) type = 'video';
+      else if (['image', 'png', 'jpg', 'jpeg', 'gif', 'webp'].includes(h)) type = 'image';
+      else if (['audio', 'mp3', 'wav'].includes(h)) type = 'audio';
+    }
+    setViewer({ url, title, type });
     setIsFullscreen(false);
   };
   const closeViewer = () => { setViewer(null); setIsFullscreen(false); };
@@ -366,7 +393,7 @@ export default function ClassDetailPage({ params }) {
                 : t === 'image' ? 'bg-emerald-50 text-emerald-600'
                 : 'bg-slate-50 text-slate-500';
               return (
-                <button key={i} onClick={() => openViewer(m.fileUrl, m.title || `Material ${i + 1}`)}
+                <button key={i} onClick={() => openViewer(m.fileUrl, m.title || `Material ${i + 1}`, m.fileType)}
                   className="text-left bg-white rounded-xl border border-slate-200/60 hover:border-teal-300 hover:shadow-md transition group p-4 flex items-center gap-3">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBg}`}>
                     <FiFileText size={20} />
@@ -491,7 +518,12 @@ export default function ClassDetailPage({ params }) {
                   </div>
                 )}
                 {type === 'pdf' && (
-                  <iframe src={url} className="w-full h-full absolute inset-0 bg-white" frameBorder="0" title={title} />
+                  <iframe
+                    src={getPdfRenderUrl(url)}
+                    className="w-full h-full absolute inset-0 bg-white"
+                    frameBorder="0"
+                    title={title}
+                  />
                 )}
                 {type === 'image' && (
                   <div className="w-full h-full flex items-center justify-center p-4">
