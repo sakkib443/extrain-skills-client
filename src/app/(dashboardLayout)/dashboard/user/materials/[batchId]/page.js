@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   FiLoader, FiFolder, FiArrowLeft, FiCalendar, FiClock,
   FiUser, FiVideo, FiFileText, FiSearch, FiHash, FiBookOpen,
-  FiMapPin,
+  FiMapPin, FiPlay, FiArrowRight,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
@@ -76,6 +76,8 @@ export default function BatchClassFoldersPage({ params }) {
     return { recs, mats: cls.materials?.length || 0 };
   };
 
+  const totalRecordings = classes.reduce((sum, cls) => sum + countContents(cls).recs, 0);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -108,57 +110,116 @@ export default function BatchClassFoldersPage({ params }) {
         <FiArrowLeft size={14} /> All Courses
       </Link>
 
-      {/* Course/Batch Header Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm overflow-hidden">
-        <div className="relative h-40">
-          {course?.image ? (
-            <img src={course.image} alt="" className="w-full h-full object-cover" />
-          ) : (
-            <div className="w-full h-full bg-gradient-to-br from-teal-400 to-teal-600" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-          <div className="absolute bottom-0 left-0 right-0 p-5 text-white">
-            <div className="flex items-center gap-2 mb-2 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/95 text-teal-700 text-[11px] font-mono font-bold">
-                <FiHash size={10} /> {batch?.id}
-              </span>
-              {course?.type && (
-                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white/20 backdrop-blur-sm tracking-wider">
-                  {course.type}
+      {/* ── Professional Batch Header (no background image) ── */}
+      <div className="relative rounded-2xl bg-white border border-slate-200/60 shadow-sm overflow-hidden">
+        {/* Decorative gradient corner accents */}
+        <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-teal-400/10 via-emerald-400/5 to-transparent rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-48 h-48 bg-gradient-to-tr from-violet-400/8 via-blue-400/5 to-transparent rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative p-6 sm:p-7">
+          <div className="flex items-start gap-5 flex-wrap">
+            {/* Big batch icon block */}
+            <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-teal-500 via-teal-600 to-emerald-600 flex items-center justify-center text-white shadow-lg shadow-teal-500/20 flex-shrink-0">
+              <FiBookOpen size={28} />
+              <div className="absolute inset-0 rounded-2xl ring-1 ring-white/30 ring-inset" />
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-2 flex-wrap">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 text-[11px] font-mono font-bold border border-teal-100">
+                  <FiHash size={10} /> {batch?.id}
                 </span>
+                {course?.type && (
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-100 tracking-wider">
+                    {course.type}
+                  </span>
+                )}
+                {batch?.status && (
+                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${
+                    batch.status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : batch.status === 'upcoming' ? 'bg-blue-50 text-blue-700 border-blue-200'
+                    : 'bg-slate-50 text-slate-600 border-slate-200'
+                  }`}>
+                    {batch.status}
+                  </span>
+                )}
+              </div>
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">{course?.title || 'Course'}</h1>
+              {batch?.name && (
+                <p className="text-sm text-slate-500 mt-0.5">{batch.name}</p>
               )}
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold drop-shadow-md">{course?.title || 'Course'}</h1>
-          </div>
-        </div>
 
-        {/* Schedule + Mentor strip */}
-        <div className="px-5 py-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600 bg-slate-50/40 border-t border-slate-100">
-          {batch?.classDays?.length > 0 && (
-            <span className="flex items-center gap-1.5">
-              <FiCalendar size={12} className="text-blue-500" />
-              {batch.classDays.map(d => d.slice(0, 3)).join(', ')}
-            </span>
-          )}
-          {batch?.classTime && (
-            <span className="flex items-center gap-1.5">
-              <FiClock size={12} className="text-amber-500" />
-              {batch.classTime}
-            </span>
-          )}
-          {mentor?.name && (
-            <span className="flex items-center gap-1.5">
-              <FiUser size={12} className="text-violet-500" />
-              {mentor.name}
-            </span>
-          )}
-          {batch?.startDate && (
-            <span className="flex items-center gap-1.5">
-              <FiBookOpen size={12} className="text-emerald-500" />
-              {new Date(batch.startDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-              {batch?.endDate && ` → ${new Date(batch.endDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`}
-            </span>
-          )}
+            {/* All Recordings CTA — only if there is at least one recording */}
+            {totalRecordings > 0 && (
+              <Link
+                href={`/dashboard/user/materials/${batchId}/player`}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-bold shadow-md shadow-blue-500/20 hover:shadow-lg transition flex-shrink-0 group"
+              >
+                <div className="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center backdrop-blur-sm">
+                  <FiPlay size={13} className="ml-0.5" />
+                </div>
+                <span>All Class Recordings</span>
+                <span className="px-2 py-0.5 rounded-md bg-white/20 text-[11px] font-bold">{totalRecordings}</span>
+                <FiArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+              </Link>
+            )}
+          </div>
+
+          {/* Schedule + mentor row */}
+          <div className="mt-5 pt-5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {batch?.classDays?.length > 0 && (
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0">
+                  <FiCalendar size={14} className="text-blue-600" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Class Days</p>
+                  <p className="text-xs font-bold text-slate-700 truncate">{batch.classDays.map(d => d.slice(0, 3)).join(', ')}</p>
+                </div>
+              </div>
+            )}
+            {batch?.classTime && (
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center flex-shrink-0">
+                  <FiClock size={14} className="text-amber-600" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Class Time</p>
+                  <p className="text-xs font-bold text-slate-700 truncate">{batch.classTime}</p>
+                </div>
+              </div>
+            )}
+            {mentor?.name && (
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-violet-50 flex items-center justify-center flex-shrink-0">
+                  {mentor.image ? (
+                    <img src={mentor.image} alt="" className="w-full h-full object-cover rounded-lg" />
+                  ) : (
+                    <FiUser size={14} className="text-violet-600" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Mentor</p>
+                  <p className="text-xs font-bold text-slate-700 truncate">{mentor.name}</p>
+                </div>
+              </div>
+            )}
+            {batch?.startDate && (
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center flex-shrink-0">
+                  <FiBookOpen size={14} className="text-emerald-600" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Duration</p>
+                  <p className="text-xs font-bold text-slate-700 truncate">
+                    {new Date(batch.startDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                    {batch?.endDate && ` → ${new Date(batch.endDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })}`}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
