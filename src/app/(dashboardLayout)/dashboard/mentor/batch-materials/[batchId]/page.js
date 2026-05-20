@@ -244,49 +244,63 @@ export default function BatchMaterialDetailPage({ params }) {
         materials.push({ ...newMaterial });
       }
 
-      const body = {
+      // Common editable fields
+      const common = {
         title: form.title,
         topic: form.topic,
         date: form.date,
         startTime: form.startTime,
         endTime: form.endTime,
         type: form.type,
-        meetingLink: form.meetingLink || undefined,
+        meetingLink: form.meetingLink || '',
         meetingPlatform: form.meetingPlatform || 'zoom',
-        venue: form.venue || undefined,
-        notes: form.notes || undefined,
+        venue: form.venue || '',
+        notes: form.notes || '',
         recordings,
         // legacy single-URL field — keep for back-compat readers
-        recordingUrl: recordings[0]?.url || undefined,
+        recordingUrl: recordings[0]?.url || '',
         materials,
-        batchId: batchId,
-        courseId: courseId,
-        mentorId: user._id,
       };
 
-      let res;
-      if (editingClass) {
-        res = await fetch(`${API}/classes/${editingClass._id}`, {
-          method: 'PATCH', headers, body: JSON.stringify(body),
-        });
-      } else {
-        res = await fetch(`${API}/classes`, {
-          method: 'POST', headers, body: JSON.stringify(body),
-        });
+      let res, data;
+      try {
+        if (editingClass?._id) {
+          // PATCH — only send editable fields; never overwrite ownership/parent refs
+          res = await fetch(`${API}/classes/${editingClass._id}`, {
+            method: 'PATCH', headers, body: JSON.stringify(common),
+          });
+        } else {
+          // POST — include batch / course / mentor for new records
+          res = await fetch(`${API}/classes`, {
+            method: 'POST', headers,
+            body: JSON.stringify({
+              ...common,
+              batchId: batchId,
+              courseId: courseId,
+              mentorId: user._id,
+            }),
+          });
+        }
+        data = await res.json();
+      } catch (netErr) {
+        console.error('Save network error:', netErr);
+        setError('Network error — check your connection and try again.');
+        setSaving(false);
+        return;
       }
 
-      const data = await res.json();
-      if (!data.success) {
-        setError(data.message || 'Failed to save');
+      if (!res.ok || !data?.success) {
+        console.error('Save failed:', { status: res?.status, data });
+        setError(data?.message || `Save failed (HTTP ${res?.status || '?'})`);
         setSaving(false);
         return;
       }
 
       setShowModal(false);
-      fetchData();
+      await fetchData();
     } catch (err) {
       console.error(err);
-      setError('Network error');
+      setError('Unexpected error: ' + (err?.message || 'try again'));
     }
     finally { setSaving(false); }
   };
