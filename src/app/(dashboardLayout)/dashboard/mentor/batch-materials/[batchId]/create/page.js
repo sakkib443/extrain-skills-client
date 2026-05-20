@@ -10,6 +10,37 @@ import {
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
+/**
+ * Convert a human-readable time string to 24h HH:MM for <input type="time">.
+ * Accepts: "6.30PM", "6:30 PM", "06:30", "18:30", "9.30 PM" etc.
+ */
+function to24h(raw) {
+  if (!raw) return '';
+  const s = String(raw).trim();
+  // Match: hour separator(.,:) minute optional space AM/PM
+  const m = s.match(/^(\d{1,2})\s*[.:]\s*(\d{2})\s*(AM|PM)?$/i)
+         || s.match(/^(\d{1,2})\s*(AM|PM)$/i);
+  if (!m) return '';
+  let h = parseInt(m[1], 10);
+  const min = (m[2] && /^\d{2}$/.test(m[2])) ? m[2] : '00';
+  const ampm = (m[3] || m[2] || '').toUpperCase();
+  if (ampm === 'PM' && h < 12) h += 12;
+  if (ampm === 'AM' && h === 12) h = 0;
+  if (h < 0 || h > 23) return '';
+  return `${String(h).padStart(2, '0')}:${min}`;
+}
+
+/**
+ * Parse a "Start - End" range string into [start24h, end24h].
+ * Tolerates separators: "-", "–", "to" with surrounding whitespace.
+ */
+function parseTimeRange(range) {
+  if (!range) return ['', ''];
+  const parts = String(range).split(/\s*(?:-|–|to)\s*/i).filter(Boolean);
+  if (parts.length < 2) return ['', ''];
+  return [to24h(parts[0]), to24h(parts[1])];
+}
+
 export default function CreateClassPage({ params }) {
   const { batchId } = use(params);
   const router = useRouter();
@@ -40,11 +71,13 @@ export default function CreateClassPage({ params }) {
       const count = classRes.data?.length || 0;
       setClassCount(count);
       const nextNum = count + 1;
+
+      const [parsedStart, parsedEnd] = parseTimeRange(found?.classTime);
       setForm(f => ({
         ...f,
         title: `Class ${String(nextNum).padStart(2, '0')}`,
-        startTime: found?.classTime?.split(' - ')[0]?.replace(/\s?(AM|PM)/i, '')?.trim() || '20:00',
-        endTime: found?.classTime?.split(' - ')[1]?.replace(/\s?(AM|PM)/i, '')?.trim() || '22:00',
+        startTime: parsedStart || '20:00',
+        endTime: parsedEnd || '22:00',
       }));
     };
     fetchBatch();
@@ -184,9 +217,16 @@ export default function CreateClassPage({ params }) {
 
         {/* Section 2: Schedule */}
         <div className="p-6 border-b border-slate-100">
-          <h4 className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-4 flex items-center gap-1.5">
-            <FiClock size={12} /> Schedule & Class Type
-          </h4>
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+            <h4 className="text-xs font-bold text-blue-600 uppercase tracking-wider flex items-center gap-1.5">
+              <FiClock size={12} /> Schedule & Class Type
+            </h4>
+            {batch?.classTime && (
+              <span className="text-[10px] text-slate-500 bg-slate-50 px-2 py-1 rounded-md border border-slate-100">
+                Batch default: <span className="font-bold text-slate-700">{batch.classTime}</span>
+              </span>
+            )}
+          </div>
           <div className="grid grid-cols-3 gap-4">
             <div>
               <label className="text-xs font-bold text-slate-500 mb-1 block">Start Time</label>
