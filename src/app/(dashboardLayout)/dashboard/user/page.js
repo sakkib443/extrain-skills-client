@@ -204,6 +204,7 @@ export default function UserDashboard() {
                                     const percent = enrollment.completionPercent || 0;
                                     const isPending = enrollment.status === 'pending';
                                     const isCompleted = enrollment.status === 'completed' || percent >= 100;
+                                    const isRecorded = (course.type || '').toLowerCase() === 'recorded';
 
                                     return (
                                         <div
@@ -249,13 +250,23 @@ export default function UserDashboard() {
 
                                             {/* Action */}
                                             {!isPending && (
-                                                <Link
-                                                    href={`/learn/${course._id}`}
-                                                    className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 text-slate-600 text-xs font-semibold rounded-lg hover:bg-teal-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
-                                                >
-                                                    <FiPlay size={11} />
-                                                    {isCompleted ? 'Review' : 'Continue'}
-                                                </Link>
+                                                isRecorded ? (
+                                                    <Link
+                                                        href={`/learn/${course._id}`}
+                                                        className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 text-slate-600 text-xs font-semibold rounded-lg hover:bg-teal-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
+                                                    >
+                                                        <FiPlay size={11} />
+                                                        {isCompleted ? 'Review' : 'Continue'}
+                                                    </Link>
+                                                ) : (
+                                                    <Link
+                                                        href={`/courses/${course.id || course._id}`}
+                                                        className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 text-slate-600 text-xs font-semibold rounded-lg hover:bg-teal-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
+                                                    >
+                                                        <FiBook size={11} />
+                                                        Details
+                                                    </Link>
+                                                )
                                             )}
                                         </div>
                                     );

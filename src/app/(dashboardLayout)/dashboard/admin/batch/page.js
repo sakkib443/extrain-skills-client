@@ -72,6 +72,10 @@ export default function AllBatchesPage() {
   };
 
   const handleEdit = async () => {
+    if (!editForm.id || !editForm.id.trim()) {
+      alert('Batch ID cannot be empty');
+      return;
+    }
     setSaving(true);
     const token = localStorage.getItem('token');
     try {
@@ -81,7 +85,7 @@ export default function AllBatchesPage() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(editForm),
+        body: JSON.stringify({ ...editForm, id: editForm.id.trim() }),
       });
       const data = await res.json();
       if (data.success) {
@@ -300,6 +304,7 @@ export default function AllBatchesPage() {
                           onClick={() => {
                             setEditModal(batch);
                             setEditForm({
+                              id: batch.id || '',
                               name: batch.name || '',
                               status: batch.status,
                               maxStudents: batch.maxStudents || 50,
@@ -338,6 +343,13 @@ export default function AllBatchesPage() {
           <div className="bg-white rounded-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-bold text-slate-800 mb-4">Edit Batch: {editModal.id}</h2>
             <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Batch ID *</label>
+                <input value={editForm.id || ''} onChange={e => setEditForm({ ...editForm, id: e.target.value })}
+                  placeholder="e.g., WEB-01"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:border-teal-400 outline-none font-mono uppercase" />
+                <p className="text-[10px] text-slate-400 mt-1">Manually set. Changing this updates the unique batch identifier.</p>
+              </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">Batch Name</label>
                 <input value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })}

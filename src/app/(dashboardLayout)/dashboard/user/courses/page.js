@@ -231,9 +231,12 @@ export default function UserCoursesPage() {
                             const percent = progress?.overallPercent || enrollment.completionPercent || 0;
                             const isComplete = percent === 100;
                             const isPending = enrollment.status === 'pending';
+                            const courseType = (course.type || '').toLowerCase();
+                            const isRecorded = courseType === 'recorded';
+                            const mentor = typeof course.mentor === 'object' ? course.mentor : null;
 
                             return (
-                                <div key={enrollment._id} className="bg-white rounded-2xl border border-slate-200/60 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+                                <div key={enrollment._id} className="bg-white rounded-2xl border border-slate-200/60 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group flex flex-col">
                                     {/* Thumbnail with overlay */}
                                     <div className="h-36 relative overflow-hidden">
                                         {course.image ? (
@@ -241,10 +244,8 @@ export default function UserCoursesPage() {
                                         ) : (
                                             <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#2d8a84]" />
                                         )}
-                                        {/* Gradient overlay */}
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-                                        
-                                        {/* Status Badge */}
+
                                         <div className={`absolute top-3 right-3 px-2.5 py-1 rounded-lg text-[10px] font-bold backdrop-blur-sm ${isComplete
                                             ? 'bg-emerald-500/90 text-white'
                                             : isPending
@@ -254,14 +255,12 @@ export default function UserCoursesPage() {
                                             {isComplete ? '✓ Completed' : isPending ? '⏳ Pending' : '● Active'}
                                         </div>
 
-                                        {/* Course type pill */}
                                         {course.type && (
                                             <div className="absolute top-3 left-3 px-2 py-0.5 rounded-md text-[9px] font-bold uppercase bg-black/30 text-white/90 backdrop-blur-sm tracking-wider">
                                                 {course.type}
                                             </div>
                                         )}
 
-                                        {/* Title on image */}
                                         <div className="absolute bottom-0 left-0 right-0 p-4">
                                             <h3 className="font-bold text-white text-sm leading-snug line-clamp-2 drop-shadow-md">
                                                 {course.title || 'Course'}
@@ -270,56 +269,134 @@ export default function UserCoursesPage() {
                                     </div>
 
                                     {/* Info Section */}
-                                    <div className="p-4">
-                                        {/* Meta info */}
-                                        <div className="flex items-center gap-3 text-xs text-slate-400 mb-4">
-                                            {course.durationMonth && (
-                                                <span className="flex items-center gap-1">
-                                                    <FiClock size={11} /> {course.durationMonth} mo
-                                                </span>
-                                            )}
-                                            {progress && (
-                                                <span className="flex items-center gap-1 text-teal-600">
-                                                    <FiCheckCircle size={11} /> {progress.completedLessons}/{progress.totalLessons}
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        {/* Progress */}
-                                        <div className="mb-4">
-                                            <div className="flex justify-between text-[11px] mb-1.5">
-                                                <span className="text-slate-400 font-medium">Progress</span>
-                                                <span className={`font-bold ${isComplete ? 'text-emerald-500' : 'text-teal-600'}`}>{percent}%</span>
-                                            </div>
-                                            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                                <div
-                                                    className={`h-full rounded-full transition-all duration-700 ease-out ${isComplete
-                                                        ? 'bg-gradient-to-r from-emerald-400 to-emerald-500'
-                                                        : 'bg-gradient-to-r from-teal-400 to-teal-500'
-                                                        }`}
-                                                    style={{ width: `${percent}%` }}
-                                                />
-                                            </div>
-                                        </div>
-
-                                        {/* Action Button */}
-                                        {isPending ? (
-                                            <div className="w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold rounded-xl bg-orange-50 text-orange-500 border border-orange-200/60">
-                                                <FiAlertCircle size={13} />
-                                                Awaiting Approval
-                                            </div>
+                                    <div className="p-4 flex-1 flex flex-col">
+                                        {isRecorded ? (
+                                            // ── RECORDED: progress + Start Course ──
+                                            <>
+                                                <div className="flex items-center gap-3 text-xs text-slate-400 mb-4">
+                                                    {course.durationMonth && (
+                                                        <span className="flex items-center gap-1">
+                                                            <FiClock size={11} /> {course.durationMonth} mo
+                                                        </span>
+                                                    )}
+                                                    {progress && (
+                                                        <span className="flex items-center gap-1 text-teal-600">
+                                                            <FiCheckCircle size={11} /> {progress.completedLessons}/{progress.totalLessons}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="mb-4">
+                                                    <div className="flex justify-between text-[11px] mb-1.5">
+                                                        <span className="text-slate-400 font-medium">Progress</span>
+                                                        <span className={`font-bold ${isComplete ? 'text-emerald-500' : 'text-teal-600'}`}>{percent}%</span>
+                                                    </div>
+                                                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                                        <div
+                                                            className={`h-full rounded-full transition-all duration-700 ease-out ${isComplete
+                                                                ? 'bg-gradient-to-r from-emerald-400 to-emerald-500'
+                                                                : 'bg-gradient-to-r from-teal-400 to-teal-500'
+                                                                }`}
+                                                            style={{ width: `${percent}%` }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                                <div className="mt-auto">
+                                                    {isPending ? (
+                                                        <div className="w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold rounded-xl bg-orange-50 text-orange-500 border border-orange-200/60">
+                                                            <FiAlertCircle size={13} />
+                                                            Awaiting Approval
+                                                        </div>
+                                                    ) : (
+                                                        <Link
+                                                            href={`/learn/${course._id}`}
+                                                            className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-bold rounded-xl transition-all duration-200 ${isComplete
+                                                                ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/60 hover:bg-emerald-500 hover:text-white hover:border-emerald-500'
+                                                                : 'bg-teal-50 text-teal-600 border border-teal-200/60 hover:bg-gradient-to-r hover:from-teal-500 hover:to-teal-600 hover:text-white hover:border-teal-500'
+                                                                }`}
+                                                        >
+                                                            <FiPlay size={12} />
+                                                            {isComplete ? 'Review Course' : percent > 0 ? 'Continue Learning' : 'Start Course'}
+                                                            <FiArrowRight size={12} />
+                                                        </Link>
+                                                    )}
+                                                </div>
+                                            </>
                                         ) : (
-                                            <Link
-                                                href={`/learn/${course._id}`}
-                                                className={`w-full flex items-center justify-center gap-2 py-2.5 text-xs font-bold rounded-xl transition-all duration-200 ${isComplete
-                                                    ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/60 hover:bg-emerald-500 hover:text-white hover:border-emerald-500'
-                                                    : 'bg-teal-50 text-teal-600 border border-teal-200/60 hover:bg-gradient-to-r hover:from-teal-500 hover:to-teal-600 hover:text-white hover:border-teal-500'
-                                                    }`}
-                                            >
-                                                <FiPlay size={12} />
-                                                {isComplete ? 'Review Course' : percent > 0 ? 'Continue Learning' : 'Start Course'}
-                                                <FiArrowRight size={12} />
-                                            </Link>
+                                            // ── ONLINE / OFFLINE: organized details, no video button ──
+                                            <>
+                                                <div className="grid grid-cols-2 gap-2 mb-3">
+                                                    {course.durationMonth ? (
+                                                        <div className="rounded-lg bg-slate-50/70 border border-slate-100 p-2.5">
+                                                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Duration</p>
+                                                            <p className="text-xs font-bold text-slate-700 mt-0.5 flex items-center gap-1">
+                                                                <FiClock size={11} className="text-slate-400" />
+                                                                {course.durationMonth} {course.durationMonth === 1 ? 'month' : 'months'}
+                                                            </p>
+                                                        </div>
+                                                    ) : null}
+                                                    {course.lectures ? (
+                                                        <div className="rounded-lg bg-slate-50/70 border border-slate-100 p-2.5">
+                                                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Lectures</p>
+                                                            <p className="text-xs font-bold text-slate-700 mt-0.5">{course.lectures}</p>
+                                                        </div>
+                                                    ) : null}
+                                                    {course.totalProject ? (
+                                                        <div className="rounded-lg bg-slate-50/70 border border-slate-100 p-2.5">
+                                                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Projects</p>
+                                                            <p className="text-xs font-bold text-slate-700 mt-0.5">{course.totalProject}</p>
+                                                        </div>
+                                                    ) : null}
+                                                    {course.totalExam ? (
+                                                        <div className="rounded-lg bg-slate-50/70 border border-slate-100 p-2.5">
+                                                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Exams</p>
+                                                            <p className="text-xs font-bold text-slate-700 mt-0.5">{course.totalExam}</p>
+                                                        </div>
+                                                    ) : null}
+                                                </div>
+
+                                                {mentor && (
+                                                    <div className="flex items-center gap-2 mb-3 p-2 rounded-lg bg-violet-50/40 border border-violet-100/60">
+                                                        <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-violet-400 to-purple-500 flex-shrink-0">
+                                                            {mentor.image ? (
+                                                                <img src={mentor.image} alt="" className="w-full h-full object-cover" />
+                                                            ) : (
+                                                                <div className="w-full h-full flex items-center justify-center text-white font-bold text-[10px]">
+                                                                    {mentor.name?.charAt(0)}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <p className="text-[9px] text-slate-400 uppercase tracking-wider font-bold">Mentor</p>
+                                                            <p className="text-[11px] font-bold text-slate-700 truncate">{mentor.name}</p>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {course.technology && (
+                                                    <div className="mb-3">
+                                                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">Technology</p>
+                                                        <p className="text-[11px] text-slate-600 line-clamp-1">{course.technology}</p>
+                                                    </div>
+                                                )}
+
+                                                <div className="mt-auto">
+                                                    {isPending ? (
+                                                        <div className="w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold rounded-xl bg-orange-50 text-orange-500 border border-orange-200/60">
+                                                            <FiAlertCircle size={13} />
+                                                            Awaiting Approval
+                                                        </div>
+                                                    ) : (
+                                                        <Link
+                                                            href={`/courses/${course.id || course._id}`}
+                                                            className="w-full flex items-center justify-center gap-2 py-2.5 text-xs font-bold rounded-xl transition-all duration-200 bg-teal-50 text-teal-600 border border-teal-200/60 hover:bg-gradient-to-r hover:from-teal-500 hover:to-teal-600 hover:text-white hover:border-teal-500"
+                                                        >
+                                                            <FiBook size={12} />
+                                                            View Course Details
+                                                            <FiArrowRight size={12} />
+                                                        </Link>
+                                                    )}
+                                                </div>
+                                            </>
                                         )}
                                     </div>
                                 </div>

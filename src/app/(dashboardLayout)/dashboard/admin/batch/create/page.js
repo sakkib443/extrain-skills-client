@@ -19,6 +19,7 @@ export default function CreateBatchPage() {
   const [courses, setCourses] = useState([]);
   const [mentors, setMentors] = useState([]);
   const [form, setForm] = useState({
+    id: '',
     courseId: '',
     courseName: '',
     mentorId: '',
@@ -66,8 +67,8 @@ export default function CreateBatchPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.courseId || !form.startDate || !form.endDate) {
-      alert('Please fill all required fields');
+    if (!form.id.trim() || !form.courseId || !form.startDate || !form.endDate) {
+      alert('Please fill all required fields (Batch ID, Course, Start & End Date)');
       return;
     }
 
@@ -76,7 +77,7 @@ export default function CreateBatchPage() {
       const res = await fetch(`${API}/batches`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...hdrs() },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, id: form.id.trim() }),
       });
       const data = await res.json();
       if (data.success) {
@@ -210,13 +211,22 @@ export default function CreateBatchPage() {
               </div>
             </div>
             <div className="p-5 space-y-4">
+              {/* Batch ID */}
+              <div>
+                <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Batch ID *</label>
+                <input type="text" value={form.id} onChange={e => setForm({ ...form, id: e.target.value })} required
+                  placeholder="e.g., WEB-01, PYT-02, BATCH-2025-A"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-700 placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-400/20 outline-none transition font-mono uppercase" />
+                <p className="text-[10px] text-slate-400 mt-1 flex items-center gap-1"><FiInfo size={9} /> Enter a unique batch ID manually. Must be unique across all batches.</p>
+              </div>
+
               {/* Batch Name */}
               <div>
                 <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Batch Name</label>
                 <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g., Web Development Batch 1 (auto-generated if empty)"
+                  placeholder="e.g., Web Development Batch 1 (optional)"
                   className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-700 placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-400/20 outline-none transition" />
-                <p className="text-[10px] text-slate-400 mt-1 flex items-center gap-1"><FiInfo size={9} /> Leave empty to auto-generate</p>
+                <p className="text-[10px] text-slate-400 mt-1 flex items-center gap-1"><FiInfo size={9} /> Optional display name (if empty, will use "CourseName - BatchID")</p>
               </div>
 
               {/* Dates + Max Students */}
@@ -294,7 +304,7 @@ export default function CreateBatchPage() {
               className="px-5 py-2.5 rounded-lg border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
               Cancel
             </Link>
-            <button type="submit" disabled={loading || !form.courseId}
+            <button type="submit" disabled={loading || !form.courseId || !form.id.trim()}
               className="flex items-center gap-2 px-7 py-2.5 rounded-lg bg-teal-500 text-white text-sm font-bold hover:bg-teal-600 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm shadow-teal-500/20">
               {loading ? <FiLoader className="animate-spin" size={14} /> : <FiSave size={14} />}
               {loading ? 'Creating...' : 'Create Batch'}
@@ -344,8 +354,12 @@ export default function CreateBatchPage() {
                   {/* Details */}
                   <div className="border-t border-slate-100 pt-3 space-y-2">
                     <div className="flex justify-between text-xs">
+                      <span className="text-slate-400">Batch ID</span>
+                      <span className="font-bold text-teal-600 font-mono">{form.id.trim() || '—'}</span>
+                    </div>
+                    <div className="flex justify-between text-xs">
                       <span className="text-slate-400">Batch Name</span>
-                      <span className="font-semibold text-slate-700">{form.name || 'Auto'}</span>
+                      <span className="font-semibold text-slate-700">{form.name || (form.courseName && form.id ? `${form.courseName} - ${form.id}` : '—')}</span>
                     </div>
                     <div className="flex justify-between text-xs">
                       <span className="text-slate-400">Start</span>

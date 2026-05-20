@@ -2,39 +2,62 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  FiCalendar, FiClock, FiVideo, FiLink, FiMapPin,
+  FiCalendar, FiClock, FiVideo, FiMapPin,
   FiLoader, FiChevronLeft, FiChevronRight, FiDownload,
-  FiCheckCircle, FiUser,
+  FiUser, FiBookOpen, FiHash,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
+const WEEKDAYS_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const WEEKDAY_SHORT = { Sunday: 'Sun', Monday: 'Mon', Tuesday: 'Tue', Wednesday: 'Wed', Thursday: 'Thu', Friday: 'Fri', Saturday: 'Sat' };
+
+function nextOccurrences(classDays, count = 5, fromDate = new Date()) {
+  if (!classDays || classDays.length === 0) return [];
+  const targetIdxs = classDays
+    .map(d => WEEKDAYS_FULL.indexOf(d))
+    .filter(i => i >= 0)
+    .sort((a, b) => a - b);
+  if (targetIdxs.length === 0) return [];
+
+  const out = [];
+  const cursor = new Date(fromDate);
+  cursor.setHours(0, 0, 0, 0);
+  let safety = 0;
+  while (out.length < count && safety < 90) {
+    if (targetIdxs.includes(cursor.getDay())) {
+      out.push(new Date(cursor));
+    }
+    cursor.setDate(cursor.getDate() + 1);
+    safety++;
+  }
+  return out;
+}
+
 export default function StudentSchedulePage() {
+  const [enrollments, setEnrollments] = useState([]);
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [view, setView] = useState('list'); // 'list' | 'calendar'
+  const [view, setView] = useState('list');
   const [attendanceSummary, setAttendanceSummary] = useState(null);
 
   useEffect(() => {
-    loadSchedule();
-    loadAttendance();
+    loadAll();
   }, []);
 
-  const loadSchedule = async () => {
+  const loadAll = async () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token') || '';
-      const user = JSON.parse(localStorage.getItem('user') || '{}');
-
-      // Get enrolled batches
       const enrollRes = await fetch(`${API}/enrollments/my-enrollments`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const enrollData = await enrollRes.json();
-      const batchIds = (enrollData.data || [])
-        .filter(e => e.batchId)
-        .map(e => typeof e.batchId === 'object' ? e.batchId._id : e.batchId);
+      const enrolled = (enrollData.data || []).filter(e => e.batchId);
+      setEnrollments(enrolled);
+
+      const batchIds = enrolled.map(e => typeof e.batchId === 'object' ? e.batchId._id : e.batchId);
 
       if (batchIds.length > 0) {
         const classRes = await fetch(`${API}/classes/student/schedule?batchIds=${batchIds.join(',')}`, {
@@ -43,19 +66,17 @@ export default function StudentSchedulePage() {
         const classData = await classRes.json();
         setClasses(classData.success ? classData.data || [] : []);
       }
+
+      // attendance
+      try {
+        const attRes = await fetch(`${API}/attendance/my/summary`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const attData = await attRes.json();
+        if (attData.success) setAttendanceSummary(attData.data);
+      } catch { /* ignore */ }
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
-  };
-
-  const loadAttendance = async () => {
-    try {
-      const token = localStorage.getItem('token') || '';
-      const res = await fetch(`${API}/attendance/my/summary`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (data.success) setAttendanceSummary(data.data);
-    } catch (e) { console.error(e); }
   };
 
   const today = new Date();
@@ -66,27 +87,62 @@ export default function StudentSchedulePage() {
     d.setHours(0, 0, 0, 0);
     return d.getTime() === today.getTime();
   });
-
   const upcomingClasses = classes.filter(c => new Date(c.date) > today).slice(0, 10);
   const pastClasses = classes.filter(c => new Date(c.date) < today);
 
-  // Calendar calculations
+  // Build batch info list with next sessions computed from classDays/classTime
+  const batchSchedules = useMemo(() => {
+    return enrollments.map(e => {
+      const b = typeof e.batchId === 'object' ? e.batchId : null;
+      if (!b) return null;
+      const next = nextOccurrences(b.classDays || [], 5);
+      return {
+        enrollmentId: e._id,
+        batch: b,
+        course: typeof e.courseId === 'object' ? e.courseId : null,
+        nextSessions: next,
+      };
+    }).filter(Boolean);
+  }, [enrollments]);
+
+  // Classes per weekday count (across all batches)
+  const weeklyClassCount = useMemo(() => {
+    const counts = {};
+    batchSchedules.forEach(bs => {
+      (bs.batch.classDays || []).forEach(d => {
+        counts[d] = (counts[d] || 0) + 1;
+      });
+    });
+    return counts;
+  }, [batchSchedules]);
+
+  // Calendar
   const calendarDays = useMemo(() => {
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
     const firstDay = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const days = [];
-
     for (let i = 0; i < firstDay; i++) days.push(null);
     for (let i = 1; i <= daysInMonth; i++) days.push(i);
-
     return days;
   }, [currentMonth]);
 
-  const getClassesForDay = (day) => {
+  const getRecurringForDay = (day) => {
     if (!day) return [];
     const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+    const wd = WEEKDAYS_FULL[date.getDay()];
+    return batchSchedules
+      .filter(bs => (bs.batch.classDays || []).includes(wd))
+      .map(bs => ({
+        title: bs.batch.id || bs.batch.name,
+        time: bs.batch.classTime,
+        courseName: bs.course?.title,
+      }));
+  };
+
+  const getScheduledClassesForDay = (day) => {
+    if (!day) return [];
     return classes.filter(c => {
       const d = new Date(c.date);
       return d.getDate() === day && d.getMonth() === currentMonth.getMonth() && d.getFullYear() === currentMonth.getFullYear();
@@ -102,71 +158,220 @@ export default function StudentSchedulePage() {
 
   if (loading) {
     return (
-      <div className="p-6 min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="p-6 min-h-screen flex items-center justify-center">
         <FiLoader className="animate-spin text-[#41bfb8]" size={30} />
       </div>
     );
   }
 
+  // Empty state — not enrolled in any batch
+  if (batchSchedules.length === 0) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">My Schedule</h1>
+          <p className="text-slate-500 text-sm mt-1">View your class schedule and join live sessions</p>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+          <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
+            <FiCalendar className="text-slate-400" size={22} />
+          </div>
+          <h3 className="text-lg font-bold text-slate-700">No batch assigned yet</h3>
+          <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+            Once you are enrolled in a batch, your weekly class schedule (days &amp; time) will appear here.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Stats: classes per week across all batches + today/upcoming
+  const totalPerWeek = batchSchedules.reduce((sum, bs) => sum + (bs.batch.classDays?.length || 0), 0);
+
   return (
     <div className="space-y-6">
-      <div className="mb-6">
+      <div>
         <h1 className="text-2xl font-bold text-slate-900">My Schedule</h1>
-        <p className="text-slate-500 text-sm mt-1">View your class schedule and join live sessions</p>
+        <p className="text-slate-500 text-sm mt-1">Your weekly class schedule and upcoming sessions</p>
       </div>
 
-      {/* Top Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <p className="text-xs text-slate-500">Today</p>
-          <p className="text-2xl font-bold text-[#41bfb8]">{todayClasses.length}</p>
-          <p className="text-xs text-slate-400">classes</p>
+      {/* ── Stats ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p className="text-[11px] text-slate-500 uppercase tracking-wide">Today</p>
+          <p className="text-2xl font-bold text-[#41bfb8] mt-1">{todayClasses.length || (batchSchedules.some(bs => (bs.batch.classDays || []).includes(WEEKDAYS_FULL[new Date().getDay()])) ? '•' : 0)}</p>
+          <p className="text-[11px] text-slate-400">{todayClasses.length > 0 ? 'scheduled' : (batchSchedules.some(bs => (bs.batch.classDays || []).includes(WEEKDAYS_FULL[new Date().getDay()])) ? 'class day' : 'no class')}</p>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <p className="text-xs text-slate-500">Upcoming</p>
-          <p className="text-2xl font-bold text-slate-900">{upcomingClasses.length}</p>
-          <p className="text-xs text-slate-400">classes</p>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p className="text-[11px] text-slate-500 uppercase tracking-wide">Per Week</p>
+          <p className="text-2xl font-bold text-slate-900 mt-1">{totalPerWeek}</p>
+          <p className="text-[11px] text-slate-400">classes</p>
         </div>
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <p className="text-xs text-slate-500">Completed</p>
-          <p className="text-2xl font-bold text-slate-900">{pastClasses.length}</p>
-          <p className="text-xs text-slate-400">classes</p>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p className="text-[11px] text-slate-500 uppercase tracking-wide">My Batches</p>
+          <p className="text-2xl font-bold text-slate-900 mt-1">{batchSchedules.length}</p>
+          <p className="text-[11px] text-slate-400">active</p>
         </div>
-        {attendanceSummary && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <p className="text-xs text-slate-500">Attendance</p>
-            <p className={`text-2xl font-bold ${attendanceSummary.rate >= 80 ? 'text-emerald-600' : attendanceSummary.rate >= 60 ? 'text-amber-600' : 'text-red-600'}`}>
+        {attendanceSummary ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <p className="text-[11px] text-slate-500 uppercase tracking-wide">Attendance</p>
+            <p className={`text-2xl font-bold mt-1 ${attendanceSummary.rate >= 80 ? 'text-emerald-600' : attendanceSummary.rate >= 60 ? 'text-amber-600' : 'text-red-600'}`}>
               {attendanceSummary.rate}%
             </p>
-            <p className="text-xs text-slate-400">{attendanceSummary.present}/{attendanceSummary.total} present</p>
+            <p className="text-[11px] text-slate-400">{attendanceSummary.present}/{attendanceSummary.total} present</p>
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <p className="text-[11px] text-slate-500 uppercase tracking-wide">Completed</p>
+            <p className="text-2xl font-bold text-slate-900 mt-1">{pastClasses.length}</p>
+            <p className="text-[11px] text-slate-400">classes</p>
           </div>
         )}
       </div>
 
+      {/* ── BATCH WEEKLY SCHEDULE — the main fix ── */}
+      <div className="space-y-4">
+        <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
+          <FiCalendar className="text-[#41bfb8]" size={16} />
+          Weekly Class Schedule
+        </h2>
+
+        {batchSchedules.map(bs => {
+          const days = bs.batch.classDays || [];
+          const time = bs.batch.classTime || '';
+          const mentor = typeof bs.batch.mentorId === 'object' ? bs.batch.mentorId : null;
+          return (
+            <div key={bs.enrollmentId} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              {/* Header */}
+              <div className="px-5 py-4 bg-gradient-to-r from-[#41bfb8]/8 to-transparent border-b border-slate-100 flex items-start justify-between gap-3 flex-wrap">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <FiBookOpen className="text-[#41bfb8] flex-shrink-0" size={15} />
+                    <h3 className="font-bold text-slate-800 truncate">{bs.course?.title || bs.batch.name || 'Course'}</h3>
+                  </div>
+                  <div className="flex items-center gap-3 mt-1 text-xs text-slate-500 flex-wrap">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 font-mono font-bold text-[11px]">
+                      <FiHash size={10} /> {bs.batch.id || bs.batch.name}
+                    </span>
+                    {mentor && (
+                      <span className="inline-flex items-center gap-1">
+                        <FiUser size={11} /> {mentor.name}
+                      </span>
+                    )}
+                    {bs.course?.type && (
+                      <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold uppercase text-slate-500">{bs.course.type}</span>
+                    )}
+                  </div>
+                </div>
+                <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase border ${
+                  bs.batch.status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                  bs.batch.status === 'upcoming' ? 'bg-blue-50 text-blue-700 border-blue-200' :
+                  'bg-slate-50 text-slate-600 border-slate-200'
+                }`}>
+                  {bs.batch.status || 'active'}
+                </span>
+              </div>
+
+              {/* Days + Time */}
+              <div className="p-5 space-y-4">
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Class Days</p>
+                  {days.length === 0 ? (
+                    <p className="text-sm text-slate-400 italic">Not set yet — please contact admin.</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {WEEKDAYS_FULL.map(d => {
+                        const isClassDay = days.includes(d);
+                        const isToday = WEEKDAYS_FULL[new Date().getDay()] === d;
+                        return (
+                          <div key={d} className={`flex flex-col items-center justify-center w-14 h-14 rounded-xl border-2 transition ${
+                            isClassDay
+                              ? (isToday ? 'bg-[#41bfb8] text-white border-[#41bfb8] shadow-md shadow-[#41bfb8]/30' : 'bg-[#41bfb8]/10 text-[#1f7e7a] border-[#41bfb8]/40')
+                              : 'bg-slate-50 text-slate-300 border-slate-100'
+                          }`}>
+                            <span className="text-[9px] font-bold uppercase opacity-80">{WEEKDAY_SHORT[d]}</span>
+                            <span className="text-xs font-bold">{isClassDay ? '✓' : ''}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-amber-50/60 border border-amber-100 p-3.5 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center text-amber-700 flex-shrink-0">
+                      <FiClock size={16} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold text-amber-700 uppercase tracking-wider">Class Time</p>
+                      <p className="text-sm font-bold text-slate-800 truncate">{time || 'Not set'}</p>
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-blue-50/60 border border-blue-100 p-3.5 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-700 flex-shrink-0">
+                      <FiCalendar size={16} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold text-blue-700 uppercase tracking-wider">Duration</p>
+                      <p className="text-sm font-bold text-slate-800 truncate">
+                        {bs.batch.startDate ? new Date(bs.batch.startDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                        {bs.batch.endDate ? ` → ${new Date(bs.batch.endDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Next sessions */}
+                {bs.nextSessions.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Next 5 sessions</p>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                      {bs.nextSessions.map((d, i) => {
+                        const isToday = d.getTime() === today.getTime();
+                        return (
+                          <div key={i} className={`rounded-lg border p-2.5 text-center ${isToday ? 'bg-[#41bfb8]/10 border-[#41bfb8]/40' : 'bg-slate-50/60 border-slate-100'}`}>
+                            <p className="text-[10px] font-bold text-slate-500 uppercase">{d.toLocaleDateString('en-US', { weekday: 'short' })}</p>
+                            <p className={`text-lg font-bold ${isToday ? 'text-[#41bfb8]' : 'text-slate-800'}`}>{d.getDate()}</p>
+                            <p className="text-[10px] text-slate-400">{d.toLocaleDateString('en-US', { month: 'short' })}</p>
+                            {time && <p className="text-[9px] font-semibold text-amber-600 mt-0.5">{time}</p>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
       {/* View Toggle */}
-      <div className="flex items-center gap-2 mb-6">
+      <div className="flex items-center gap-2 pt-2">
         <button onClick={() => setView('list')}
           className={`px-4 py-2 rounded-lg text-sm font-bold transition ${view === 'list' ? 'bg-[#41bfb8] text-white' : 'bg-white border text-slate-600'}`}>
-          📋 List View
+          List View
         </button>
         <button onClick={() => setView('calendar')}
           className={`px-4 py-2 rounded-lg text-sm font-bold transition ${view === 'calendar' ? 'bg-[#41bfb8] text-white' : 'bg-white border text-slate-600'}`}>
-          📅 Calendar View
+          Calendar View
         </button>
       </div>
 
       {view === 'list' ? (
         <div className="space-y-6">
-          {/* Today's Classes */}
+          {/* Today's scheduled classes (live events from mentor) */}
           {todayClasses.length > 0 && (
             <div>
-              <h2 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
-                🔴 Today&apos;s Classes
+              <h2 className="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                Today&apos;s Live Classes
               </h2>
               <div className="space-y-3">
                 {todayClasses.map(cls => (
                   <div key={cls._id} className="bg-white rounded-xl border-2 border-[#41bfb8]/30 shadow-sm p-5">
-                    <div className="flex items-start justify-between">
+                    <div className="flex items-start justify-between gap-3">
                       <div>
                         <h3 className="font-bold text-slate-800 text-lg">{cls.title}</h3>
                         <p className="text-sm text-slate-500">{cls.topic}</p>
@@ -177,12 +382,8 @@ export default function StudentSchedulePage() {
                         </div>
                       </div>
                       {cls.meetingLink && isJoinable(cls) && (
-                        <a
-                          href={cls.meetingLink}
-                          target="_blank"
-                          rel="noopener"
-                          className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#41bfb8] to-[#38a89d] text-white rounded-xl text-sm font-bold hover:shadow-lg animate-pulse"
-                        >
+                        <a href={cls.meetingLink} target="_blank" rel="noopener"
+                          className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#41bfb8] to-[#38a89d] text-white rounded-xl text-sm font-bold hover:shadow-lg animate-pulse">
                           <FiVideo size={16} /> Join Now
                         </a>
                       )}
@@ -202,10 +403,10 @@ export default function StudentSchedulePage() {
             </div>
           )}
 
-          {/* Upcoming */}
+          {/* Upcoming live classes */}
           {upcomingClasses.length > 0 && (
             <div>
-              <h2 className="text-lg font-bold text-slate-800 mb-3">📅 Upcoming Classes</h2>
+              <h2 className="text-base font-bold text-slate-800 mb-3">Upcoming Live Classes</h2>
               <div className="space-y-2">
                 {upcomingClasses.map(cls => (
                   <div key={cls._id} className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex items-center justify-between">
@@ -221,7 +422,7 @@ export default function StudentSchedulePage() {
                     <div className="flex items-center gap-2">
                       {cls.recordingUrl && (
                         <a href={cls.recordingUrl} target="_blank" rel="noopener" className="px-3 py-1.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-lg">
-                          🎬 Recording
+                          Recording
                         </a>
                       )}
                       <span className={`px-2 py-1 text-[10px] font-bold rounded-full ${cls.type === 'live' ? 'bg-blue-50 text-blue-700' : cls.type === 'offline' ? 'bg-amber-50 text-amber-700' : 'bg-slate-50 text-slate-500'}`}>
@@ -234,10 +435,9 @@ export default function StudentSchedulePage() {
             </div>
           )}
 
-          {/* Past with Recordings */}
           {pastClasses.filter(c => c.recordingUrl).length > 0 && (
             <div>
-              <h2 className="text-lg font-bold text-slate-800 mb-3">🎬 Past Recordings</h2>
+              <h2 className="text-base font-bold text-slate-800 mb-3">Past Recordings</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {pastClasses.filter(c => c.recordingUrl).map(cls => (
                   <div key={cls._id} className="bg-white rounded-xl border border-slate-200 p-4">
@@ -252,17 +452,23 @@ export default function StudentSchedulePage() {
               </div>
             </div>
           )}
+
+          {todayClasses.length === 0 && upcomingClasses.length === 0 && (
+            <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-8 text-center">
+              <p className="text-sm text-slate-500">No individual class sessions scheduled yet. Your regular weekly schedule is shown above.</p>
+            </div>
+          )}
         </div>
       ) : (
-        /* Calendar View */
+        /* Calendar View — combines recurring batch days + scheduled classes */
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
           <div className="flex items-center justify-between mb-6">
-            <button onClick={() => setCurrentMonth(new Date(currentMonth.setMonth(currentMonth.getMonth() - 1)))}
+            <button onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))}
               className="p-2 hover:bg-slate-100 rounded-lg"><FiChevronLeft /></button>
             <h3 className="text-lg font-bold text-slate-800">
               {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
             </h3>
-            <button onClick={() => setCurrentMonth(new Date(currentMonth.setMonth(currentMonth.getMonth() + 1)))}
+            <button onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))}
               className="p-2 hover:bg-slate-100 rounded-lg"><FiChevronRight /></button>
           </div>
 
@@ -271,17 +477,22 @@ export default function StudentSchedulePage() {
               <div key={d} className="text-center text-xs font-bold text-slate-400 py-2">{d}</div>
             ))}
             {calendarDays.map((day, i) => {
-              const dayClasses = getClassesForDay(day);
-              const isToday = day && new Date().getDate() === day && new Date().getMonth() === currentMonth.getMonth();
-
+              const recurring = getRecurringForDay(day);
+              const scheduled = getScheduledClassesForDay(day);
+              const isToday = day && new Date().getDate() === day && new Date().getMonth() === currentMonth.getMonth() && new Date().getFullYear() === currentMonth.getFullYear();
               return (
                 <div key={i} className={`min-h-[80px] p-1 border rounded-lg ${day ? 'bg-white' : 'bg-slate-50'} ${isToday ? 'border-[#41bfb8] border-2' : 'border-slate-100'}`}>
                   {day && (
                     <>
                       <span className={`text-xs font-bold ${isToday ? 'text-[#41bfb8]' : 'text-slate-600'}`}>{day}</span>
-                      {dayClasses.map(c => (
+                      {scheduled.map(c => (
                         <div key={c._id} className={`mt-0.5 px-1 py-0.5 rounded text-[9px] font-bold truncate ${c.type === 'live' ? 'bg-blue-100 text-blue-700' : c.type === 'offline' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}`}>
                           {c.startTime} {c.title}
+                        </div>
+                      ))}
+                      {scheduled.length === 0 && recurring.map((r, idx) => (
+                        <div key={idx} className="mt-0.5 px-1 py-0.5 rounded text-[9px] font-bold truncate bg-[#41bfb8]/15 text-[#1f7e7a]" title={r.courseName}>
+                          {r.time?.split('-')[0]?.trim() || ''} {r.title}
                         </div>
                       ))}
                     </>
@@ -289,6 +500,11 @@ export default function StudentSchedulePage() {
                 </div>
               );
             })}
+          </div>
+          <div className="mt-4 flex items-center gap-4 text-[11px] text-slate-500 flex-wrap">
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-[#41bfb8]/15 border border-[#41bfb8]/40"></span> Recurring class day</span>
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-blue-100 border border-blue-200"></span> Live session</span>
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-amber-100 border border-amber-200"></span> Offline session</span>
           </div>
         </div>
       )}
