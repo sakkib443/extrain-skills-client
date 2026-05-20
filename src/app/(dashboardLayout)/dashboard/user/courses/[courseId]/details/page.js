@@ -92,72 +92,76 @@ export default function CourseDetailsPage({ params }) {
         <FiArrowLeft size={14} /> Back to my courses
       </Link>
 
-      {/* ── HERO ── */}
-      <div className="relative rounded-3xl overflow-hidden shadow-lg">
-        <div className="relative h-64 sm:h-72">
-          {c.image ? (
-            <img src={c.image} alt={c.title} className="w-full h-full object-cover" />
-          ) : (
-            <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#2d8a84]" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
+      {/* ── HERO — image-free, brand colors ── */}
+      <div className="relative rounded-2xl bg-white border border-slate-200/60 shadow-sm overflow-hidden">
+        {/* Decorative gradient accents (no photo) */}
+        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-br from-[#41bfb8]/12 via-emerald-400/6 to-transparent rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-64 h-64 bg-gradient-to-tr from-[#41bfb8]/8 via-teal-300/5 to-transparent rounded-full blur-3xl pointer-events-none" />
 
-          {/* Hero content */}
-          <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-8 text-white">
-            <div className="flex items-center gap-2 mb-3 flex-wrap">
-              {c.type && (
-                <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded bg-white/20 backdrop-blur-sm tracking-wider">
-                  {c.type}
-                </span>
-              )}
-              {batch?.id && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-1 rounded bg-teal-500/90 text-white">
-                  {batch.id}
-                </span>
-              )}
-              {c.rating && (
-                <span className="inline-flex items-center gap-1 text-xs bg-amber-500/90 px-2 py-1 rounded font-bold">
-                  <FiStar size={11} fill="white" /> {c.rating}
-                </span>
+        <div className="relative p-6 sm:p-8">
+          <div className="flex items-start gap-5">
+            {/* Course icon block */}
+            <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#41bfb8] via-[#3aada6] to-[#2d8a84] flex items-center justify-center text-white shadow-lg shadow-[#41bfb8]/25 flex-shrink-0">
+              <FiBookOpen size={28} />
+              <div className="absolute inset-0 rounded-2xl ring-1 ring-white/30 ring-inset" />
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-2 flex-wrap">
+                {c.type && (
+                  <span className="text-[10px] font-bold uppercase px-2 py-1 rounded bg-[#41bfb8]/10 text-[#1f7e7a] border border-[#41bfb8]/20 tracking-wider">
+                    {c.type}
+                  </span>
+                )}
+                {batch?.id && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold px-2 py-1 rounded bg-[#41bfb8] text-white">
+                    {batch.id}
+                  </span>
+                )}
+                {c.rating && (
+                  <span className="inline-flex items-center gap-1 text-xs bg-amber-50 text-amber-700 border border-amber-200 px-2 py-1 rounded font-bold">
+                    <FiStar size={11} fill="currentColor" /> {c.rating}
+                  </span>
+                )}
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
+                {c.title}
+              </h1>
+              {c.technology && (
+                <p className="text-sm sm:text-base text-slate-500 mt-2 max-w-3xl line-clamp-2">
+                  {c.technology}
+                </p>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold drop-shadow-md max-w-3xl">
-              {c.title}
-            </h1>
-            {c.technology && (
-              <p className="text-sm sm:text-base text-white/80 mt-2 max-w-3xl line-clamp-2">
-                {c.technology}
-              </p>
-            )}
+          </div>
 
-            {/* Quick stats strip */}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 text-xs sm:text-sm">
-              {c.durationMonth ? (
-                <span className="flex items-center gap-1.5">
-                  <FiClock size={13} /> {c.durationMonth} {c.durationMonth === 1 ? 'month' : 'months'}
-                </span>
-              ) : null}
-              {c.lectures ? (
-                <span className="flex items-center gap-1.5">
-                  <FiBookOpen size={13} /> {c.lectures} lectures
-                </span>
-              ) : null}
-              {c.totalProject ? (
-                <span className="flex items-center gap-1.5">
-                  <FiTarget size={13} /> {c.totalProject} projects
-                </span>
-              ) : null}
-              {c.totalExam ? (
-                <span className="flex items-center gap-1.5">
-                  <FiAward size={13} /> {c.totalExam} exams
-                </span>
-              ) : null}
-              {c.totalStudentsEnroll ? (
-                <span className="flex items-center gap-1.5">
-                  <FiUsers size={13} /> {c.totalStudentsEnroll}+ students
-                </span>
-              ) : null}
-            </div>
+          {/* Quick stats strip */}
+          <div className="mt-5 pt-5 border-t border-slate-100 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm text-slate-600">
+            {c.durationMonth ? (
+              <span className="flex items-center gap-1.5">
+                <FiClock size={14} className="text-[#41bfb8]" /> {c.durationMonth} {c.durationMonth === 1 ? 'month' : 'months'}
+              </span>
+            ) : null}
+            {c.lectures ? (
+              <span className="flex items-center gap-1.5">
+                <FiBookOpen size={14} className="text-[#41bfb8]" /> {c.lectures} lectures
+              </span>
+            ) : null}
+            {c.totalProject ? (
+              <span className="flex items-center gap-1.5">
+                <FiTarget size={14} className="text-[#41bfb8]" /> {c.totalProject} projects
+              </span>
+            ) : null}
+            {c.totalExam ? (
+              <span className="flex items-center gap-1.5">
+                <FiAward size={14} className="text-[#41bfb8]" /> {c.totalExam} exams
+              </span>
+            ) : null}
+            {c.totalStudentsEnroll ? (
+              <span className="flex items-center gap-1.5">
+                <FiUsers size={14} className="text-[#41bfb8]" /> {c.totalStudentsEnroll}+ students
+              </span>
+            ) : null}
           </div>
         </div>
       </div>
@@ -210,7 +214,7 @@ export default function CourseDetailsPage({ params }) {
           {c.courseOverview && (
             <section className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-6">
               <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3 flex items-center gap-2">
-                <span className="w-1 h-5 rounded-full bg-teal-500"></span>
+                <span className="w-1 h-5 rounded-full bg-[#41bfb8]"></span>
                 Course Overview
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap">{c.courseOverview}</p>
@@ -243,7 +247,7 @@ export default function CourseDetailsPage({ params }) {
           {curriculum.length > 0 && (
             <section className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-6">
               <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
-                <span className="w-1 h-5 rounded-full bg-teal-500"></span>
+                <span className="w-1 h-5 rounded-full bg-[#41bfb8]"></span>
                 Curriculum
                 <span className="text-xs text-slate-400 font-medium normal-case">({curriculum.length} modules)</span>
               </h2>
@@ -325,27 +329,30 @@ export default function CourseDetailsPage({ params }) {
 
         {/* RIGHT — Mentor + Batch */}
         <div className="space-y-4 lg:sticky lg:top-6 self-start">
-          {/* Mentor card */}
+          {/* Mentor card — brand teal palette */}
           {m ? (
-            <div className="bg-gradient-to-b from-violet-50/60 to-white rounded-2xl border border-violet-100/60 shadow-sm overflow-hidden">
-              {/* Mentor header */}
-              <div className="p-5 text-center border-b border-violet-100/60">
-                <div className="w-24 h-24 mx-auto rounded-full overflow-hidden bg-gradient-to-br from-violet-400 to-purple-500 ring-4 ring-white shadow-lg mb-3">
+            <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm overflow-hidden">
+              {/* Mentor header with subtle teal gradient backdrop */}
+              <div className="relative px-5 pt-6 pb-5 text-center border-b border-slate-100 bg-gradient-to-b from-[#41bfb8]/8 to-transparent">
+                {/* Decorative accent ring */}
+                <div className="absolute top-3 right-3 w-20 h-20 bg-gradient-to-br from-[#41bfb8]/10 to-transparent rounded-full blur-2xl pointer-events-none" />
+
+                <div className="relative w-36 h-36 sm:w-40 sm:h-40 mx-auto rounded-full overflow-hidden bg-gradient-to-br from-[#41bfb8] to-[#2d8a84] ring-4 ring-white shadow-xl shadow-[#41bfb8]/20 mb-4">
                   {m.image ? (
                     <img src={m.image} alt={m.name} className="w-full h-full object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-white font-bold text-2xl">
+                    <div className="w-full h-full flex items-center justify-center text-white font-bold text-4xl">
                       {m.name?.charAt(0) || 'M'}
                     </div>
                   )}
                 </div>
-                <p className="text-[10px] font-bold text-violet-500 uppercase tracking-widest mb-1">Your Mentor</p>
-                <h3 className="text-base font-bold text-slate-800">{m.name}</h3>
+                <p className="text-[10px] font-bold text-[#1f7e7a] uppercase tracking-widest mb-1">Your Mentor</p>
+                <h3 className="text-lg font-bold text-slate-800">{m.name}</h3>
                 {m.designation && (
-                  <p className="text-xs text-slate-500 mt-0.5">{m.designation}</p>
+                  <p className="text-sm text-slate-500 mt-0.5">{m.designation}</p>
                 )}
                 {m.subject && (
-                  <span className="inline-block mt-2 px-2.5 py-1 rounded-md bg-violet-100 text-violet-700 text-[10px] font-bold uppercase tracking-wider">
+                  <span className="inline-block mt-2 px-2.5 py-1 rounded-md bg-[#41bfb8]/12 text-[#1f7e7a] text-[10px] font-bold uppercase tracking-wider border border-[#41bfb8]/20">
                     {m.subject}
                   </span>
                 )}
@@ -356,14 +363,14 @@ export default function CourseDetailsPage({ params }) {
                 {m.training_experience && (
                   <div className="grid grid-cols-2 gap-2">
                     {m.training_experience.years && (
-                      <div className="rounded-xl bg-white border border-violet-100 p-3 text-center">
-                        <p className="text-lg font-bold text-violet-600">{m.training_experience.years}</p>
+                      <div className="rounded-xl bg-[#41bfb8]/5 border border-[#41bfb8]/15 p-3 text-center">
+                        <p className="text-lg font-bold text-[#1f7e7a]">{m.training_experience.years}</p>
                         <p className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Years Exp.</p>
                       </div>
                     )}
                     {m.training_experience.students && (
-                      <div className="rounded-xl bg-white border border-violet-100 p-3 text-center">
-                        <p className="text-lg font-bold text-violet-600">{m.training_experience.students}</p>
+                      <div className="rounded-xl bg-[#41bfb8]/5 border border-[#41bfb8]/15 p-3 text-center">
+                        <p className="text-lg font-bold text-[#1f7e7a]">{m.training_experience.students}</p>
                         <p className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Students</p>
                       </div>
                     )}
@@ -375,7 +382,7 @@ export default function CourseDetailsPage({ params }) {
                     <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Specialized Areas</h4>
                     <div className="flex flex-wrap gap-1.5">
                       {m.specialized_area.map((s, i) => (
-                        <span key={i} className="px-2.5 py-1 rounded-md bg-violet-50 text-violet-700 text-[11px] font-semibold border border-violet-100">
+                        <span key={i} className="px-2.5 py-1 rounded-md bg-[#41bfb8]/8 text-[#1f7e7a] text-[11px] font-semibold border border-[#41bfb8]/20">
                           {s}
                         </span>
                       ))}
@@ -389,7 +396,7 @@ export default function CourseDetailsPage({ params }) {
                     <ul className="space-y-1.5">
                       {m.education_qualification.map((e, i) => (
                         <li key={i} className="text-[12px] text-slate-600 flex items-start gap-2 leading-relaxed">
-                          <span className="text-violet-400 mt-0.5">•</span>
+                          <span className="text-[#41bfb8] mt-0.5">•</span>
                           <span>{e}</span>
                         </li>
                       ))}
@@ -403,7 +410,7 @@ export default function CourseDetailsPage({ params }) {
                     <ul className="space-y-1.5">
                       {m.work_experience.map((w, i) => (
                         <li key={i} className="text-[12px] text-slate-600 flex items-start gap-2 leading-relaxed">
-                          <span className="text-violet-400 mt-0.5">•</span>
+                          <span className="text-[#41bfb8] mt-0.5">•</span>
                           <span>{w}</span>
                         </li>
                       ))}
