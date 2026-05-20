@@ -151,6 +151,24 @@ export default function CreateClassPage({ params }) {
     try {
       const token = localStorage.getItem('token');
       const courseId = batch?.courseId?._id || batch?.courseId || '';
+
+      // Auto-flush: if the user typed a recording URL but forgot to click
+      // "Add", include it anyway so it doesn't get lost.
+      let recordings = [...form.recordings];
+      const pendingUrl = newRecording.url.trim();
+      if (pendingUrl) {
+        recordings.push({
+          title: (newRecording.title || `Recording ${recordings.length + 1}`).trim(),
+          url: pendingUrl,
+        });
+      }
+
+      // Same for materials
+      let materials = [...form.materials];
+      if (newMaterial.title.trim() && newMaterial.fileUrl.trim()) {
+        materials.push({ ...newMaterial });
+      }
+
       const body = {
         title: form.title,
         topic: form.topic,
@@ -164,10 +182,10 @@ export default function CreateClassPage({ params }) {
         meetingPlatform: form.meetingPlatform || undefined,
         venue: form.venue || undefined,
         notes: form.notes || undefined,
-        recordings: form.recordings,
+        recordings,
         // legacy single-URL field — keep for back-compat readers
-        recordingUrl: form.recordings[0]?.url || undefined,
-        materials: form.materials,
+        recordingUrl: recordings[0]?.url || undefined,
+        materials,
       };
 
       const res = await fetch(`${API}/classes`, {
