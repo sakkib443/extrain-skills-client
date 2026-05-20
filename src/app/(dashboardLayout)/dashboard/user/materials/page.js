@@ -502,7 +502,7 @@ export default function CourseMaterialsPage() {
                       <p className="text-sm text-slate-400">No classes match your search.</p>
                     </div>
                   ) : (
-                    <div className="divide-y divide-slate-50">
+                    <div className="p-4 space-y-2.5 bg-slate-50/40">
                       {filtered.map((cls, idx) => {
                         const recs = getRecordings(cls);
                         const hasMaterials = recs.length > 0 || (cls.materials && cls.materials.length > 0);
@@ -510,64 +510,102 @@ export default function CourseMaterialsPage() {
                         const isClassExpanded = expandedClasses[cls._id];
                         const classDate = cls.date ? new Date(cls.date) : null;
                         const materialCount = recs.length + (cls.materials?.length || 0);
+                        const isCompleted = cls.status === 'completed';
+                        const isOngoing = cls.status === 'ongoing';
 
                         return (
-                          <div key={cls._id}>
-                            {/* Class Row — always clickable */}
+                          <div key={cls._id} className="bg-white rounded-xl border border-slate-200/60 overflow-hidden hover:shadow-md hover:border-teal-200 transition-all">
+                            {/* Class Folder Header — like teacher's view */}
                             <button
                               onClick={() => toggleClass(cls._id)}
-                              className="w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-slate-50/80 cursor-pointer"
+                              className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-slate-50/60 transition cursor-pointer"
                             >
-                              {/* Class Number */}
-                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${isClassExpanded ? 'bg-teal-500 text-white' : 'bg-slate-100 text-slate-600'}`}>
-                                {idx + 1}
+                              {/* Gradient number badge */}
+                              <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-sm flex-shrink-0 ${
+                                isCompleted ? 'bg-gradient-to-br from-emerald-500 to-teal-600'
+                                : isOngoing ? 'bg-gradient-to-br from-amber-500 to-orange-600'
+                                : 'bg-gradient-to-br from-blue-500 to-indigo-600'
+                              }`}>
+                                {String(idx + 1).padStart(2, '0')}
                               </div>
 
-                              {/* Class Info */}
+                              {/* Title + topic */}
                               <div className="flex-1 min-w-0">
-                                <p className="text-sm font-semibold truncate text-slate-700">
-                                  {cls.title || `Class ${idx + 1}`}
-                                </p>
-                                <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
-                                  {cls.topic && <span className="truncate max-w-[200px]">{cls.topic}</span>}
-                                  {classDate && (
-                                    <span className="flex items-center gap-0.5 flex-shrink-0">
-                                      <FiCalendar size={9} />
-                                      {classDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
-                                    </span>
-                                  )}
-                                  {cls.startTime && (
-                                    <span className="flex items-center gap-0.5 flex-shrink-0">
-                                      <FiClock size={9} />
-                                      {cls.startTime}
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h3 className="text-sm font-bold text-slate-800 truncate">{cls.title || `Class ${idx + 1}`}</h3>
+                                  {cls.status && (
+                                    <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                                      isCompleted ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
+                                      : isOngoing ? 'bg-amber-50 text-amber-600 border border-amber-200'
+                                      : 'bg-blue-50 text-blue-600 border border-blue-200'
+                                    }`}>
+                                      {cls.status}
                                     </span>
                                   )}
                                 </div>
+                                {cls.topic && (
+                                  <p className="text-xs text-slate-500 truncate mt-0.5">{cls.topic}</p>
+                                )}
                               </div>
 
-                              {/* Badge + expand */}
-                              <div className="flex items-center gap-2 flex-shrink-0">
-                                {materialCount > 0 && (
-                                  <span className="px-2 py-0.5 bg-teal-50 text-teal-600 text-[10px] font-bold rounded-md">
-                                    {materialCount} items
-                                  </span>
-                                )}
-                                {recs.length > 0 && (
-                                  <span className="px-2 py-0.5 bg-blue-50 text-blue-600 text-[10px] font-bold rounded-md">
-                                    🎬 {recs.length > 1 ? `${recs.length} Recordings` : 'Recording'}
-                                  </span>
-                                )}
-                                <FiChevronRight
-                                  size={14}
-                                  className={`text-slate-300 transition-transform duration-200 ${isClassExpanded ? 'rotate-90' : ''}`}
+                              {/* Right: date/time + badges + chevron */}
+                              <div className="flex items-center gap-3 flex-shrink-0">
+                                <div className="text-right hidden sm:block">
+                                  <p className="text-xs font-semibold text-slate-600">
+                                    {classDate ? classDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '—'}
+                                  </p>
+                                  <p className="text-[10px] text-slate-400">{cls.startTime || ''}{cls.endTime ? ` - ${cls.endTime}` : ''}</p>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  {cls.meetingLink && <FiLink size={12} className="text-blue-500" title="Has meeting link" />}
+                                  {recs.length > 0 && (
+                                    <span className="inline-flex items-center gap-0.5 text-violet-500" title={`${recs.length} recording${recs.length > 1 ? 's' : ''}`}>
+                                      <FiVideo size={12} />
+                                      {recs.length > 1 && <span className="text-[10px] font-bold">{recs.length}</span>}
+                                    </span>
+                                  )}
+                                  {cls.materials?.length > 0 && (
+                                    <span className="text-[10px] font-bold bg-teal-50 text-teal-600 px-1.5 py-0.5 rounded">
+                                      {cls.materials.length}
+                                    </span>
+                                  )}
+                                </div>
+                                <FiChevronDown
+                                  size={16}
+                                  className={`text-slate-400 transition-transform duration-200 ${isClassExpanded ? 'rotate-180' : ''}`}
                                 />
                               </div>
                             </button>
 
                             {/* Expanded Content */}
                             {isClassExpanded && (
-                              <div className="bg-slate-50/50 border-t border-slate-100 px-5 py-3">
-                                <div className="ml-11 space-y-2">
+                              <div className="border-t border-slate-100 px-4 py-3.5 bg-slate-50/40">
+                                {/* Meta row */}
+                                <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 mb-3">
+                                  {classDate && (
+                                    <span className="flex items-center gap-1">
+                                      <FiCalendar size={11} className="text-blue-500" />
+                                      {classDate.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
+                                    </span>
+                                  )}
+                                  {(cls.startTime || cls.endTime) && (
+                                    <span className="flex items-center gap-1">
+                                      <FiClock size={11} className="text-amber-500" />
+                                      {cls.startTime}{cls.endTime ? ` - ${cls.endTime}` : ''}
+                                    </span>
+                                  )}
+                                  {cls.type && (
+                                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                      cls.type === 'live' ? 'bg-red-50 text-red-600 border border-red-200'
+                                      : cls.type === 'offline' ? 'bg-slate-100 text-slate-600 border border-slate-200'
+                                      : 'bg-violet-50 text-violet-600 border border-violet-200'
+                                    }`}>
+                                      {cls.type === 'live' ? '🔴 Live' : cls.type === 'offline' ? '📍 Offline' : '📹 Recorded'}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="space-y-2">
                                   {/* Meeting Link — this one stays external since it's a live meeting */}
                                   {cls.meetingLink && (
                                     <a
