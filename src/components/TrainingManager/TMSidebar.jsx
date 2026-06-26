@@ -133,7 +133,7 @@ const TMSidebar = () => {
       label: 'Mentor Monitoring',
       items: [
         { title: 'All Batches', href: `${TM}/all-batches`, icon: FiLayers },
-        { title: 'Batch Materials', href: `${TM}/batch-materials`, icon: FiFolder },
+        { title: 'All Materials', href: `${TM}/batch-materials`, icon: FiFolder },
         { title: 'All Students', href: `${TM}/students`, icon: FiUsers },
         { title: 'Attendance', href: `${TM}/attendance`, icon: FiCheckSquare },
         { title: 'Performance', href: `${TM}/performance`, icon: FiTrendingUp },
@@ -173,17 +173,17 @@ const TMSidebar = () => {
             {!collapsed && (
               <Link href="/" className="flex items-center gap-2.5 group">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-md shadow-violet-500/20">
-                  <span className="text-white font-black text-xs">BD</span>
+                  <span className="text-white font-black text-xs">EX</span>
                 </div>
                 <div className="leading-tight">
-                  <p className="text-base font-bold text-slate-800">BdCalling</p>
+                  <p className="text-base font-bold text-slate-800">Extrain</p>
                   <p className="text-[10px] text-violet-600 font-semibold -mt-0.5">Training Manager</p>
                 </div>
               </Link>
             )}
             {collapsed && (
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-md shadow-violet-500/20">
-                <span className="text-white font-black text-xs">BD</span>
+                <span className="text-white font-black text-xs">EX</span>
               </div>
             )}
             <button

@@ -15,9 +15,9 @@ const ContactPage = () => {
 
   // Clean WhatsApp number - remove all non-numeric characters (+, spaces, dashes)
   const cleanWhatsAppNumber = (number) => {
-    return (number || '8801335202802').replace(/[^0-9]/g, '');
+    return (number || '8801711946614').replace(/[^0-9]/g, '');
   };
-  const whatsappNumber = '8801335202802';
+  const whatsappNumber = '8801711946614';
 
   const [messageSent, setMessageSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -68,22 +68,22 @@ const ContactPage = () => {
     {
       icon: LuMail,
       titleKey: "emailUs",
-      value: settings?.email || "info@bdcallingacademy.com",
-      link: `mailto:${settings?.email || "info@bdcallingacademy.com"}`,
+      value: settings?.email || "info.exrainweb@gmail.com",
+      link: `mailto:${settings?.email || "info.exrainweb@gmail.com"}`,
       color: "#41bfb8",
     },
     {
       icon: LuPhone,
       titleKey: "callUs",
-      value: "+88 01335202802",
-      link: "tel:+8801335202802",
+      value: "+880 1711-946614",
+      link: "tel:+8801711946614",
       color: "#F79952",
     },
     {
       icon: LuMapPin,
       titleKey: "visitUs",
-      value: settings?.address || "Daisy Garden, House 14 (Level-5), Block A, Banasree, Dhaka",
-      valueBn: settings?.addressBn || "ডেইজি গার্ডেন, বাড়ি ১৪ (লেভেল-৫), ব্লক এ, বনশ্রী, ঢাকা",
+      value: settings?.address || "House 25, Road - 11, DIT Project, Marul Badda, Badda, Dhaka, Bangladesh",
+      valueBn: settings?.addressBn || "বাড়ি ২৫, রোড - ১১, ডিআইটি প্রজেক্ট, মেরুল বাড্ডা, বাড্ডা, ঢাকা",
       link: "#map",
       color: "#8B5CF6",
     },
@@ -98,9 +98,9 @@ const ContactPage = () => {
 
   // Dynamic social links from settings
   const socialLinks = [
-    { icon: FaFacebookF, href: settings?.facebookUrl || "https://www.facebook.com/bdcallingacademy.bd", label: "Facebook", color: "#1877F2" },
-    { icon: FaYoutube, href: settings?.youtubeUrl || "https://www.youtube.com/@bdCalling", label: "YouTube", color: "#FF0000" },
-    { icon: FaLinkedinIn, href: settings?.linkedinUrl || "https://www.linkedin.com/company/bdcallingitltd", label: "LinkedIn", color: "#0A66C2" },
+    { icon: FaFacebookF, href: settings?.facebookUrl || "https://www.facebook.com/extrainweb", label: "Facebook", color: "#1877F2" },
+    { icon: FaYoutube, href: settings?.youtubeUrl || "https://extrainweb.com", label: "YouTube", color: "#FF0000" },
+    { icon: FaLinkedinIn, href: settings?.linkedinUrl || "https://extrainweb.com", label: "LinkedIn", color: "#0A66C2" },
     { icon: FaWhatsapp, href: `https://wa.me/${whatsappNumber}`, label: "WhatsApp", color: "#25D366" },
   ];
 
@@ -284,14 +284,14 @@ const ContactPage = () => {
             {/* Map */}
             <div id="map" className="bg-white border border-gray-200 rounded-md overflow-hidden shadow-sm">
               <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d8662.770468055722!2d90.41722969357912!3d23.765697600000006!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3755c754583dd209%3A0xdd0c5fcc7d2d3836!2sbdCalling%20IT%20Ltd.%20-%20Corporate%20Office!5e1!3m2!1sen!2sbd!4v1744982086149!5m2!1sen!2sbd"
+                src="https://www.google.com/maps?q=DIT+Project,+Marul+Badda,+Badda,+Dhaka,+Bangladesh&output=embed"
                 width="100%"
                 height="300"
                 className="border-0"
                 allowFullScreen
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                title="BD Calling Academy Location"
+                title="Extrain Skills Location"
               />
             </div>
 

@@ -19,11 +19,11 @@ const TopHeader = () => {
   const { settings } = useSettings();
 
   // Dynamic values from settings with fallbacks
-  const phoneNumber = "+880 1335-202802";
-  const email = settings?.email || "info@bdcallingacademy.com";
-  const facebookUrl = settings?.facebookUrl || "https://www.facebook.com/bdcallingacademy.bd";
-  const youtubeUrl = settings?.youtubeUrl || "https://www.youtube.com/@bdcallingacademy";
-  const linkedinUrl = settings?.linkedinUrl || "https://www.linkedin.com/company/bdcalling-academy/";
+  const phoneNumber = "+880 1711-946614";
+  const email = settings?.email || "info.exrainweb@gmail.com";
+  const facebookUrl = settings?.facebookUrl || "https://www.facebook.com/extrainweb";
+  const youtubeUrl = settings?.youtubeUrl || "https://extrainweb.com";
+  const linkedinUrl = settings?.linkedinUrl || "https://extrainweb.com";
 
   // Apply Bengali font class when language is Bengali
   const bengaliClass = language === "bn" ? "hind-siliguri" : "";
@@ -127,7 +127,7 @@ const TopHeader = () => {
 
               {/* Instagram */}
               <a
-                href="https://www.instagram.com/bdcallingacademy/"
+                href="https://extrainweb.com"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group relative w-9 h-9 flex items-center justify-center rounded-full bg-white/5 border border-white/10 hover:border-[#E4405F]/50 hover:bg-[#E4405F]/20 transition-all duration-300 overflow-hidden"

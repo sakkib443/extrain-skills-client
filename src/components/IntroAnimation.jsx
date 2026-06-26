@@ -285,9 +285,8 @@ const IntroAnimation = ({ onComplete }) => {
                     <div className="flex items-center justify-center gap-2 mb-2">
                         <LuSparkles className="text-[#41bfb8] text-lg" />
                         <h1 className="text-3xl font-bold outfit tracking-wide">
-                            <span className="text-[#41bfb8]">Bd</span>
-                            <span className="text-[#F79952]">calling</span>
-                            <span className="text-white"> Academy</span>
+                            <span className="text-[#41bfb8]">Extrain</span>
+                            <span className="text-[#F79952]"> Skills</span>
                         </h1>
                         <LuSparkles className="text-[#F79952] text-lg" />
                     </div>

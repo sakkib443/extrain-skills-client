@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { motion, useInView } from "framer-motion";
-import { HiOutlineBuildingOffice2, HiOutlineSparkles } from "react-icons/hi2";
+import { HiOutlineSparkles } from "react-icons/hi2";
 import { LuHandshake, LuUsers } from "react-icons/lu";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDispatch, useSelector } from "react-redux";
@@ -12,7 +12,7 @@ import { fetchPartners } from "@/redux/partnerSlice";
 const Concerns = () => {
   const dispatch = useDispatch();
   const { partners = [], loading } = useSelector((state) => state.partners || {});
-  const [selectedCategory, setSelectedCategory] = useState("Our Concern");
+  const [selectedCategory, setSelectedCategory] = useState("Colaboration With");
   const { t, language } = useLanguage();
   const bengaliClass = language === "bn" ? "hind-siliguri" : "";
 
@@ -80,12 +80,6 @@ const Concerns = () => {
   ];
 
   const categories = [
-    {
-      name: "Our Concern",
-      labelKey: "ourConcern",
-      icon: HiOutlineBuildingOffice2,
-      count: dynamicConcerns.length
-    },
     {
       name: "Colaboration With",
       labelKey: "collaborationWith",

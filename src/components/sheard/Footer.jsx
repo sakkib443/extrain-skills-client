@@ -15,12 +15,12 @@ const Footer = () => {
   const { settings, getSetting } = useSettings();
 
   // Dynamic values from settings with fallbacks
-  const phoneNumber = "+880 1335-202802";
-  const emailAddress = settings?.email || "info@bdcallingacademy.com";
-  const address = getSetting('address', language) || "Daisy Garden, House 14 (Level-5), Block A, Banasree, Dhaka";
-  const facebookUrl = settings?.facebookUrl || "https://www.facebook.com/bdcallingacademy.bd";
-  const linkedinUrl = settings?.linkedinUrl || "https://www.linkedin.com/company/bdcalling-academy/";
-  const youtubeUrl = settings?.youtubeUrl || "https://www.youtube.com/@bdcallingacademy";
+  const phoneNumber = "+880 1711-946614";
+  const emailAddress = settings?.email || "info.exrainweb@gmail.com";
+  const address = getSetting('address', language) || "House 25, Road - 11, DIT Project, Marul Badda, Badda, Dhaka, Bangladesh";
+  const facebookUrl = settings?.facebookUrl || "https://www.facebook.com/extrainweb";
+  const linkedinUrl = settings?.linkedinUrl || "https://extrainweb.com";
+  const youtubeUrl = settings?.youtubeUrl || "https://extrainweb.com";
 
   // Apply Bengali font class when language is Bengali
   const bengaliClass = language === "bn" ? "hind-siliguri" : "";
@@ -47,7 +47,7 @@ const Footer = () => {
     { icon: FaFacebook, href: facebookUrl, color: "#1877F2", label: "Facebook" },
     { icon: FaLinkedin, href: linkedinUrl, color: "#0A66C2", label: "LinkedIn" },
     { icon: FaYoutube, href: youtubeUrl, color: "#FF0000", label: "YouTube" },
-    { icon: FaInstagram, href: "https://www.instagram.com/bdcallingacademy/", color: "#E4405F", label: "Instagram" },
+    { icon: FaInstagram, href: "https://extrainweb.com", color: "#E4405F", label: "Instagram" },
   ];
 
   return (
@@ -89,7 +89,7 @@ const Footer = () => {
           {/* Brand Section */}
           <div className="lg:col-span-2 space-y-5">
             <Link href="/" className="inline-block">
-              <img src="/images/logo.png" alt="BD Calling Academy" className="h-12 lg:h-14" />
+              <img src="/images/Extrain Logo-06.png" alt="Extrain Skills" className="h-12 lg:h-14" />
             </Link>
             <p className={`text-gray-600 work text-sm leading-relaxed max-w-sm ${bengaliClass}`}>
               {t("footer.brandDescription")}

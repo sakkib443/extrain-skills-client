@@ -40,7 +40,7 @@ const LanguageProgramPage = () => {
     const { language } = useLanguage();
     const { settings } = useSettings();
     // Clean WhatsApp number - remove all non-numeric characters (+, spaces, dashes)
-    const rawWhatsappNumber = '8801335202802';
+    const rawWhatsappNumber = '8801711946614';
     const whatsappNumber = rawWhatsappNumber.replace(/[^0-9]/g, '');
     const bengaliClass = language === "bn" ? "hind-siliguri" : "";
     const fontClass = language === "bn" ? "hind-siliguri" : "outfit";
@@ -165,8 +165,8 @@ const LanguageProgramPage = () => {
             score: "8.0",
             image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&h=100&fit=crop",
             quote: language === "bn"
-                ? "BD Calling Academy এর IELTS কোর্স আমার জীবন বদলে দিয়েছে। ব্যান্ড ৮ পেয়ে UK তে স্কলারশিপ পেয়েছি!"
-                : "BD Calling Academy's IELTS course changed my life. Got Band 8 and scholarship to UK!"
+                ? "Extrain Skills এর IELTS কোর্স আমার জীবন বদলে দিয়েছে। ব্যান্ড ৮ পেয়ে UK তে স্কলারশিপ পেয়েছি!"
+                : "Extrain Skills's IELTS course changed my life. Got Band 8 and scholarship to UK!"
         },
         {
             name: language === "bn" ? "মোহাম্মদ রাফি" : "Mohammad Rafi",
@@ -240,7 +240,7 @@ const LanguageProgramPage = () => {
                                 </span>
                             </h1>
                             <p className={`text-xl sm:text-2xl font-semibold text-gray-600 mb-6 ${fontClass}`}>
-                                {language === "bn" ? "বিডি কলিং " : "BD Calling "}
+                                {language === "bn" ? "এক্সট্রেইন স্কিলস " : "Extrain Skills "}
                                 <span className="text-[#41bfb8]">{language === "bn" ? "একাডেমি" : "Academy"}</span>
                             </p>
 
@@ -538,8 +538,8 @@ const LanguageProgramPage = () => {
 
                             <p className={`text-gray-600 mb-8 ${bengaliClass}`}>
                                 {language === "bn"
-                                    ? "BD Calling Academy হলো British Council এর অফিসিয়াল পার্টনার এবং সার্টিফাইড IELTS এক্সাম সেন্টার। একই জায়গায় প্রস্তুতি নিন এবং পরীক্ষা দিন।"
-                                    : "BD Calling Academy is an official British Council partner and certified IELTS exam center. Prepare and take your exam at the same location."}
+                                    ? "Extrain Skills হলো British Council এর অফিসিয়াল পার্টনার এবং সার্টিফাইড IELTS এক্সাম সেন্টার। একই জায়গায় প্রস্তুতি নিন এবং পরীক্ষা দিন।"
+                                    : "Extrain Skills is an official British Council partner and certified IELTS exam center. Prepare and take your exam at the same location."}
                             </p>
 
                             {/* Features */}

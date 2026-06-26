@@ -84,8 +84,8 @@ const SuccessHistoryPage = () => {
             {/* Description */}
             <p className={`text-gray-600 work text-sm sm:text-base leading-relaxed mb-8 ${bengaliClass}`}>
               {language === "bn"
-                ? "বিডি কলিং একাডেমিতে আমাদের শিক্ষার্থীরা শুধু দক্ষতা অর্জন করে না — তারা সুযোগ অর্জন করে। রিয়েল ক্লায়েন্ট প্রজেক্ট-ভিত্তিক প্রশিক্ষণের মাধ্যমে তারা বাস্তব চ্যালেঞ্জের জন্য সম্পূর্ণ প্রস্তুত হয়ে স্নাতক হয়।"
-                : "At Bdcalling Academy, our students gain more than just skills — they gain opportunities. Through real client project-based training, they graduate fully prepared for real-world challenges."}
+                ? "এক্সট্রেইন স্কিলসতে আমাদের শিক্ষার্থীরা শুধু দক্ষতা অর্জন করে না — তারা সুযোগ অর্জন করে। রিয়েল ক্লায়েন্ট প্রজেক্ট-ভিত্তিক প্রশিক্ষণের মাধ্যমে তারা বাস্তব চ্যালেঞ্জের জন্য সম্পূর্ণ প্রস্তুত হয়ে স্নাতক হয়।"
+                : "At Extrain Skills, our students gain more than just skills — they gain opportunities. Through real client project-based training, they graduate fully prepared for real-world challenges."}
             </p>
 
             {/* Stats */}

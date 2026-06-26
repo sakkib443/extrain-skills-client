@@ -14,7 +14,7 @@ const CourseCard = ({ course, isGridView = true }) => {
   const courseId = course.id || course._id;
   const { items: categories = [] } = useSelector((state) => state.categories);
   const { settings } = useSettings();
-  const rawWhatsappNumber = '8801335202802';
+  const rawWhatsappNumber = '8801711946614';
   const whatsappNumber = rawWhatsappNumber.replace(/[^0-9]/g, '');
 
   // Get category name from ID

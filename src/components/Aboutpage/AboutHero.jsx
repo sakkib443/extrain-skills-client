@@ -26,7 +26,7 @@ const AboutHero = () => {
               <div className="relative h-80 md:h-[400px] rounded-md overflow-hidden shadow-lg group">
                 <Image
                   src="/images/aboutpage/02.jpg"
-                  alt="BD Calling Academy"
+                  alt="Extrain Skills"
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-500"
                 />

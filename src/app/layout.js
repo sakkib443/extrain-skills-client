@@ -59,9 +59,9 @@ const hindSiliguri = Hind_Siliguri({
 });
 
 export const metadata = {
-  title: "Bd Calling Academy",
+  title: "Extrain Skills",
   description:
-    "Bdcalling Academy — a leading IT training institute in Bangladesh and a proud part of Betopia Group. We specialize in career-oriented education designed to help you develop practical digital skills and grow professionally.",
+    "Extrain Skills — transforming your business into a trusted brand with premium, high-converting websites. Your ultimate partner for secure web engineering and digital growth.",
 };
 
 export default function RootLayout({ children }) {

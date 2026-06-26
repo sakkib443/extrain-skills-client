@@ -10,7 +10,7 @@ const RightSeminarSection = () => {
     setExpanded(!expanded);
   };
 
-  const eventDescription = `Join our offline seminar on MERN Stack Development and learn 'Level Up Your Career with MERN'! To expand your career in web development, join our offline "MERN Stack" seminar. With our expert mentor explore the world of opportunities. 🗓️ Seminar Date: 07 February, Friday 🕓 Time: 04 PM 📍Place: Daisy Garden, House 14 (Level-5), Block A, Main Road, Banasree, Dhaka, Bangladesh`;
+  const eventDescription = `Join our offline seminar on MERN Stack Development and learn 'Level Up Your Career with MERN'! To expand your career in web development, join our offline "MERN Stack" seminar. With our expert mentor explore the world of opportunities. 🗓️ Seminar Date: 07 February, Friday 🕓 Time: 04 PM 📍Place: House 25, Road - 11, DIT Project, Marul Badda, Badda, Dhaka, Bangladesh`;
   return (
     <>
       <div>

@@ -11,7 +11,7 @@ const CourseCard = ({ course }) => {
   const { id, title, category, type, image, fee, rating } = course;
   const { settings } = useSettings();
   // Clean the number - remove all non-numeric characters (+, spaces, dashes)
-  const rawNumber = '8801335202802';
+  const rawNumber = '8801711946614';
   const whatsappNumber = rawNumber.replace(/[^0-9]/g, '');
 
   return (

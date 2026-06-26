@@ -43,7 +43,7 @@ export default function UserSupportPage() {
         {
             icon: FiPhone,
             title: 'Phone Support',
-            value: '+880 1335-202802',
+            value: '+880 1711-946614',
             subtext: 'Mon-Fri, 9AM-6PM',
             color: 'text-emerald-600',
             bg: 'bg-emerald-100',
@@ -51,7 +51,7 @@ export default function UserSupportPage() {
         {
             icon: FiMail,
             title: 'Email Support',
-            value: 'support@bdcallingacademy.com',
+            value: 'support@extrainweb.com',
             subtext: '24-48 hours response',
             color: 'text-blue-600',
             bg: 'bg-blue-100',

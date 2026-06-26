@@ -115,7 +115,7 @@ export default function VerifyCertificatePage() {
 
         {/* Footer */}
         <div className="text-center mt-8">
-          <p className="text-xs text-slate-400">BD Calling Academy • Certificate Verification System</p>
+          <p className="text-xs text-slate-400">Extrain Skills • Certificate Verification System</p>
         </div>
       </div>
     </div>

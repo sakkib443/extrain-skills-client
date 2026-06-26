@@ -131,7 +131,7 @@ function ManualPaymentContent() {
               <div className="flex items-center justify-between bg-white rounded-xl px-4 py-3 border border-slate-200">
                 <div>
                   <p className="text-[10px] text-slate-400 uppercase font-bold">Bank</p>
-                  <p className="text-sm font-bold text-slate-800">BdCalling IT Ltd — Islami Bank Bangladesh</p>
+                  <p className="text-sm font-bold text-slate-800">Extrain — Islami Bank Bangladesh</p>
                   <p className="text-xs text-slate-500">A/C: 0123456789</p>
                 </div>
                 <button className="text-slate-400 hover:text-[#41bfb8] transition" onClick={() => navigator.clipboard.writeText('0123456789')}>

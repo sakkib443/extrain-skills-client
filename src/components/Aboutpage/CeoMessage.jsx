@@ -17,8 +17,8 @@ const CeoMessage = () => {
       heading: "Moving forward, limitless – together",
       headingBn: "একসাথে এগিয়ে যাওয়া, সীমাহীন",
       message:
-        "As part of Betopia Group, Bdcalling Academy carries forward the belief that true prosperity is built on empowering people. We are committed to expanding learning horizons, supporting youth employment, and bridging the gap between ambition and achievement — so everyone can move forward with shared purpose and limitless potential.",
-      messageBn: "বেটোপিয়া গ্রুপের অংশ হিসেবে, বিডিকলিং একাডেমি এই বিশ্বাস এগিয়ে নিয়ে যায় যে প্রকৃত সমৃদ্ধি মানুষকে ক্ষমতায়নের উপর নির্মিত। আমরা শেখার দিগন্ত প্রসারিত করতে, যুব কর্মসংস্থান সমর্থন করতে এবং উচ্চাকাঙ্ক্ষা ও অর্জনের মধ্যে ব্যবধান দূর করতে প্রতিশ্রুতিবদ্ধ — যাতে সবাই ভাগ করা উদ্দেশ্য এবং সীমাহীন সম্ভাবনার সাথে এগিয়ে যেতে পারে।",
+        "As part of Betopia Group, Extrain Skills carries forward the belief that true prosperity is built on empowering people. We are committed to expanding learning horizons, supporting youth employment, and bridging the gap between ambition and achievement — so everyone can move forward with shared purpose and limitless potential.",
+      messageBn: "বেটোপিয়া গ্রুপের অংশ হিসেবে, এক্সট্রেইন স্কিলস এই বিশ্বাস এগিয়ে নিয়ে যায় যে প্রকৃত সমৃদ্ধি মানুষকে ক্ষমতায়নের উপর নির্মিত। আমরা শেখার দিগন্ত প্রসারিত করতে, যুব কর্মসংস্থান সমর্থন করতে এবং উচ্চাকাঙ্ক্ষা ও অর্জনের মধ্যে ব্যবধান দূর করতে প্রতিশ্রুতিবদ্ধ — যাতে সবাই ভাগ করা উদ্দেশ্য এবং সীমাহীন সম্ভাবনার সাথে এগিয়ে যেতে পারে।",
       img: "/images/ceo.jpg",
     },
     {
@@ -28,8 +28,8 @@ const CeoMessage = () => {
       heading: "True growth starts with knowledge and purpose",
       headingBn: "প্রকৃত উন্নয়ন জ্ঞান এবং উদ্দেশ্য দিয়ে শুরু হয়",
       message:
-        "At Bdcalling Academy, we believe education is the foundation for unlocking the limitless potential within every learner. Our vision is to nurture confident, skilled individuals who can transform not only their own futures but also contribute meaningfully to society.",
-      messageBn: "বিডিকলিং একাডেমিতে, আমরা বিশ্বাস করি শিক্ষা প্রতিটি শিক্ষার্থীর মধ্যে সীমাহীন সম্ভাবনা আনলক করার ভিত্তি। আমাদের দৃষ্টিভঙ্গি হল আত্মবিশ্বাসী, দক্ষ ব্যক্তি তৈরি করা যারা শুধু তাদের নিজের ভবিষ্যত রূপান্তর করতে পারে না বরং সমাজে অর্থবহভাবে অবদান রাখতে পারে।",
+        "At Extrain Skills, we believe education is the foundation for unlocking the limitless potential within every learner. Our vision is to nurture confident, skilled individuals who can transform not only their own futures but also contribute meaningfully to society.",
+      messageBn: "এক্সট্রেইন স্কিলসতে, আমরা বিশ্বাস করি শিক্ষা প্রতিটি শিক্ষার্থীর মধ্যে সীমাহীন সম্ভাবনা আনলক করার ভিত্তি। আমাদের দৃষ্টিভঙ্গি হল আত্মবিশ্বাসী, দক্ষ ব্যক্তি তৈরি করা যারা শুধু তাদের নিজের ভবিষ্যত রূপান্তর করতে পারে না বরং সমাজে অর্থবহভাবে অবদান রাখতে পারে।",
       img: "/images/chirman mam.jpg",
     },
   ];

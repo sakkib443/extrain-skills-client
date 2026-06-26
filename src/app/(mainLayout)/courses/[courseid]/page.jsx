@@ -61,7 +61,7 @@ const SingleCourse = () => {
   const [paymentMethod, setPaymentMethod] = useState('bkash');
   const [paymentLoading, setPaymentLoading] = useState(false);
 
-  const rawWhatsappNumber = '8801335202802';
+  const rawWhatsappNumber = '8801711946614';
   const whatsappNumber = rawWhatsappNumber.replace(/[^0-9]/g, '');
 
   useEffect(() => {

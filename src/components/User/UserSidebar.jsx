@@ -97,17 +97,17 @@ const UserSidebar = () => {
                         {!collapsed && (
                             <Link href="/" className="flex items-center gap-2.5 group">
                                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0d9488] to-[#14b8a6] flex items-center justify-center shadow-md shadow-teal-500/20">
-                                    <span className="text-white font-black text-xs">BD</span>
+                                    <span className="text-white font-black text-xs">EX</span>
                                 </div>
                                 <div className="leading-tight">
-                                    <p className="text-base font-bold text-slate-800">BdCalling</p>
+                                    <p className="text-base font-bold text-slate-800">Extrain</p>
                                     <p className="text-[11px] text-slate-400 -mt-0.5">Academy</p>
                                 </div>
                             </Link>
                         )}
                         {collapsed && (
                             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0d9488] to-[#14b8a6] flex items-center justify-center shadow-md shadow-teal-500/20">
-                                <span className="text-white font-black text-xs">BD</span>
+                                <span className="text-white font-black text-xs">EX</span>
                             </div>
                         )}
                         <button

@@ -324,9 +324,9 @@ export default function CheckoutPage() {
                         <div className="p-3 rounded-md bg-white border border-gray-100">
                           <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">bKash (Personal)</p>
                           <div className="flex items-center justify-between">
-                            <span className="text-base font-bold text-gray-800 font-mono">01335-202802</span>
+                            <span className="text-base font-bold text-gray-800 font-mono">01711-946614</span>
                             <button
-                              onClick={() => copyToClipboard("01335202802")}
+                              onClick={() => copyToClipboard("1711946614")}
                               className="p-1.5 hover:bg-gray-100 rounded transition text-gray-400 hover:text-gray-600"
                             >
                               {copied ? <FiCheck size={14} className="text-green-500" /> : <FiCopy size={14} />}
@@ -336,9 +336,9 @@ export default function CheckoutPage() {
                         <div className="p-3 rounded-md bg-white border border-gray-100">
                           <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Nagad (Personal)</p>
                           <div className="flex items-center justify-between">
-                            <span className="text-base font-bold text-gray-800 font-mono">01335-202802</span>
+                            <span className="text-base font-bold text-gray-800 font-mono">01711-946614</span>
                             <button
-                              onClick={() => copyToClipboard("01335202802")}
+                              onClick={() => copyToClipboard("1711946614")}
                               className="p-1.5 hover:bg-gray-100 rounded transition text-gray-400 hover:text-gray-600"
                             >
                               {copied ? <FiCheck size={14} className="text-green-500" /> : <FiCopy size={14} />}
@@ -530,7 +530,7 @@ export default function CheckoutPage() {
                 {/* WhatsApp Help */}
                 <div className="mt-3 text-center">
                   <a
-                    href={`https://wa.me/8801335202802?text=${encodeURIComponent(`আমি "${course.title}" কোর্সের পেমেন্ট করতে চাই।`)}`}
+                    href={`https://wa.me/8801711946614?text=${encodeURIComponent(`আমি "${course.title}" কোর্সের পেমেন্ট করতে চাই।`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-[11px] text-green-600 hover:text-green-700 font-medium transition"

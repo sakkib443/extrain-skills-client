@@ -92,7 +92,7 @@ const Login = () => {
                 {/* Logo/Brand */}
                 <div className="mb-8">
                   <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mb-4 backdrop-blur-sm">
-                    <span className="text-2xl font-bold">BD</span>
+                    <span className="text-2xl font-bold">EX</span>
                   </div>
                   <h2 className={`text-3xl font-bold mb-2 outfit ${bengaliClass}`}>
                     {language === "bn" ? "স্বাগতম!" : "Welcome Back!"}

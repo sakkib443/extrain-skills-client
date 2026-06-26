@@ -8,13 +8,13 @@ const WhatsAppButton = () => {
     const [isHovered, setIsHovered] = useState(false);
     const { settings } = useSettings();
 
-    const rawNumber = '8801335202802';
+    const rawNumber = '8801711946614';
     // Remove everything except numbers (handles cases where user might put +, spaces, or dashes)
     const whatsappNumber = rawNumber.replace(/[^0-9]/g, '');
 
     return (
         <a
-            href={`https://wa.me/${whatsappNumber}?text=Hello%20BD%20Calling%20Academy!%20I%20want%20to%20know%20more%20about%20your%20courses.`}
+            href={`https://wa.me/${whatsappNumber}?text=Hello%20Extrain%20Skills!%20I%20want%20to%20know%20more%20about%20your%20courses.`}
             target="_blank"
             rel="noopener noreferrer"
             onMouseEnter={() => setIsHovered(true)}

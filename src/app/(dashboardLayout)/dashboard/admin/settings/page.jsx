@@ -6,6 +6,11 @@ import { LuGlobe, LuPhone, LuMail, LuMapPin, LuFacebook, LuYoutube, LuLinkedin }
 
 const SettingsPage = () => {
     const [settings, setSettings] = useState({
+        // Brand / Identity
+        brandName: '',
+        brandNameBn: '',
+        websiteUrl: '',
+
         // Hero Section - English
         heroBadge: '',
         heroHeading1: '',
@@ -124,6 +129,50 @@ const SettingsPage = () => {
 
             <form onSubmit={handleSubmit}>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* Brand / Identity */}
+                    <div className="bg-white rounded-xl border border-gray-200 p-6 lg:col-span-2">
+                        <div className="flex items-center gap-2 mb-4">
+                            <LuGlobe className="text-[#41bfb8]" />
+                            <h2 className="text-lg font-semibold text-gray-800">Brand / Identity</h2>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Brand Name (English)</label>
+                                <input
+                                    type="text"
+                                    name="brandName"
+                                    value={settings.brandName}
+                                    onChange={handleChange}
+                                    placeholder="Extrain Skills"
+                                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#41bfb8] focus:border-[#41bfb8] outline-none text-sm"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">ব্র্যান্ডের নাম (বাংলা)</label>
+                                <input
+                                    type="text"
+                                    name="brandNameBn"
+                                    value={settings.brandNameBn}
+                                    onChange={handleChange}
+                                    placeholder="এক্সট্রেইন স্কিলস"
+                                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#41bfb8] focus:border-[#41bfb8] outline-none text-sm"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Website URL</label>
+                                <input
+                                    type="url"
+                                    name="websiteUrl"
+                                    value={settings.websiteUrl}
+                                    onChange={handleChange}
+                                    placeholder="https://extrainweb.com"
+                                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#41bfb8] focus:border-[#41bfb8] outline-none text-sm"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
                     {/* Hero Section - English */}
                     <div className="bg-white rounded-xl border border-gray-200 p-6">
                         <div className="flex items-center gap-2 mb-4">
@@ -291,7 +340,7 @@ const SettingsPage = () => {
                                     name="phoneNumber"
                                     value={settings.phoneNumber}
                                     onChange={handleChange}
-                                    placeholder="+88 01335202802"
+                                    placeholder="+880 1711-946614"
                                     className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#41bfb8] focus:border-[#41bfb8] outline-none text-sm"
                                 />
                             </div>
@@ -311,7 +360,7 @@ const SettingsPage = () => {
                                         const value = e.target.value.replace(/[^0-9]/g, '');
                                         setSettings(prev => ({ ...prev, whatsappNumber: value }));
                                     }}
-                                    placeholder="8801335202802"
+                                    placeholder="8801711946614"
                                     maxLength={15}
                                     className="w-full px-4 py-3 border-2 border-gray-100 rounded-xl focus:ring-4 focus:ring-green-50 focus:border-green-400 outline-none text-lg font-mono transition-all"
                                 />
@@ -322,12 +371,12 @@ const SettingsPage = () => {
                                     <ul className="space-y-1.5 text-xs text-gray-600">
                                         <li className="flex items-center gap-2">
                                             <span className="text-green-500">✓</span>
-                                            <code className="bg-white px-2 py-0.5 rounded border">8801335202802</code>
+                                            <code className="bg-white px-2 py-0.5 rounded border">8801711946614</code>
                                             <span className="text-gray-400">- Country code সহ, শুধু সংখ্যা</span>
                                         </li>
                                         <li className="flex items-center gap-2">
                                             <span className="text-red-500">✗</span>
-                                            <code className="bg-red-50 px-2 py-0.5 rounded border border-red-200 line-through">+8801335202802</code>
+                                            <code className="bg-red-50 px-2 py-0.5 rounded border border-red-200 line-through">+8801711946614</code>
                                             <span className="text-gray-400">- প্লাস চিহ্ন দেবেন না</span>
                                         </li>
                                         <li className="flex items-center gap-2">

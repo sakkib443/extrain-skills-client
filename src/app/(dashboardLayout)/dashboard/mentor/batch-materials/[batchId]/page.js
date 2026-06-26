@@ -644,7 +644,7 @@ export default function BatchMaterialDetailPage({ params }) {
                 <div className="mt-3">
                   <label className="text-xs font-bold text-slate-500 mb-1 block">Venue (for offline class)</label>
                   <input type="text" value={form.venue} onChange={e => setForm({ ...form, venue: e.target.value })}
-                    placeholder="Room 301, BdCalling Academy HQ" className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
+                    placeholder="Room 301, Extrain Skills HQ" className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-sm outline-none focus:border-teal-400" />
                 </div>
               </div>
 

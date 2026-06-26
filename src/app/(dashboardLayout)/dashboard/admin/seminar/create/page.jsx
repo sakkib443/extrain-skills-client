@@ -427,7 +427,7 @@ export default function CreateEditSeminar() {
               <div className="space-y-3 p-4 bg-orange-50/50 rounded-lg border border-orange-100 mt-3">
                 <p className="text-xs font-bold text-orange-500 uppercase tracking-wider">Venue Details</p>
                 <input name="venue" value={formData.venue} onChange={handleChange}
-                  className={inputClass('')} placeholder="Venue Name (e.g. BdCalling Academy Office)" />
+                  className={inputClass('')} placeholder="Venue Name (e.g. Extrain Skills Office)" />
                 <input name="venueAddress" value={formData.venueAddress} onChange={handleChange}
                   className={inputClass('')} placeholder="Full Address" />
               </div>

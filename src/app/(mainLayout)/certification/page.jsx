@@ -21,7 +21,7 @@ const CertificationPage = () => {
   const { t, language } = useLanguage();
   const { settings } = useSettings();
   // Clean WhatsApp number - remove all non-numeric characters (+, spaces, dashes)
-  const rawWhatsappNumber = '8801335202802';
+  const rawWhatsappNumber = '8801711946614';
   const whatsappNumber = rawWhatsappNumber.replace(/[^0-9]/g, '');
   const bengaliClass = language === "bn" ? "hind-siliguri" : "";
 
