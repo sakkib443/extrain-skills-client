@@ -40,9 +40,9 @@ export function renderCertificateHTML(cert) {
             <!-- Header -->
             <div>
                 <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px;">
-                    <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#0d9488,#14b8a6);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:16px;box-shadow:0 4px 12px rgba(13,148,136,0.3);">BD</div>
+                    <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#0d9488,#14b8a6);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:16px;box-shadow:0 4px 12px rgba(13,148,136,0.3);">EX</div>
                     <div style="text-align:left;">
-                        <div style="font-size:22px;font-weight:800;color:#0f172a;letter-spacing:-0.5px;">BdCalling Academy</div>
+                        <div style="font-size:22px;font-weight:800;color:#0f172a;letter-spacing:-0.5px;">Extrain Skills</div>
                         <div style="font-size:10px;font-weight:500;color:#94a3b8;letter-spacing:2px;text-transform:uppercase;">Professional Training Institute</div>
                     </div>
                 </div>
@@ -81,7 +81,7 @@ export function renderCertificateHTML(cert) {
                     <div style="text-align:center;">
                         <div style="width:80px;height:80px;border-radius:50%;border:3px solid #14b8a6;display:flex;align-items:center;justify-content:center;margin:0 auto 4px;background:linear-gradient(135deg,#f0fdfa,#ccfbf1);">
                             <div style="width:60px;height:60px;border-radius:50%;border:2px solid #0d9488;display:flex;align-items:center;justify-content:center;flex-direction:column;">
-                                <div style="font-size:10px;font-weight:800;color:#0d9488;">BD</div>
+                                <div style="font-size:10px;font-weight:800;color:#0d9488;">EX</div>
                                 <div style="font-size:6px;font-weight:600;color:#0d9488;letter-spacing:0.5px;">ACADEMY</div>
                             </div>
                         </div>
@@ -90,14 +90,14 @@ export function renderCertificateHTML(cert) {
                     <div style="text-align:center;min-width:200px;">
                         <div style="border-top:2px solid #cbd5e1;padding-top:8px;">
                             <div style="font-size:14px;font-weight:600;color:#334155;">Authorized Signatory</div>
-                            <div style="font-size:10px;color:#94a3b8;font-weight:500;letter-spacing:1px;text-transform:uppercase;margin-top:2px;">BdCalling Academy</div>
+                            <div style="font-size:10px;color:#94a3b8;font-weight:500;letter-spacing:1px;text-transform:uppercase;margin-top:2px;">Extrain Skills</div>
                         </div>
                     </div>
                 </div>
                 <div style="margin-top:16px;font-size:10px;color:#94a3b8;display:flex;justify-content:center;align-items:center;gap:16px;">
                     <span>Certificate ID: <span style="font-weight:600;font-family:monospace;color:#64748b;">${cert.id || '—'}</span></span>
                     <span style="color:#e2e8f0;">|</span>
-                    <span>Verify at: <span style="font-weight:600;color:#0d9488;">bdcallingacademy.com/verify</span></span>
+                    <span>Verify at: <span style="font-weight:600;color:#0d9488;">extrainweb.com/verify</span></span>
                 </div>
             </div>
         </div>

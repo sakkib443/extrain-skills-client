@@ -146,9 +146,9 @@ export default function CertificateViewer({ certificate, onClose }) {
                                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                                         color: '#fff', fontWeight: '900', fontSize: '16px',
                                         boxShadow: '0 4px 12px rgba(13, 148, 136, 0.3)',
-                                    }}>BD</div>
+                                    }}>EX</div>
                                     <div style={{ textAlign: 'left' }}>
-                                        <div style={{ fontSize: '22px', fontWeight: '800', color: '#0f172a', letterSpacing: '-0.5px' }}>BdCalling Academy</div>
+                                        <div style={{ fontSize: '22px', fontWeight: '800', color: '#0f172a', letterSpacing: '-0.5px' }}>Extrain Skills</div>
                                         <div style={{ fontSize: '10px', fontWeight: '500', color: '#94a3b8', letterSpacing: '2px', textTransform: 'uppercase' }}>Professional Training Institute</div>
                                     </div>
                                 </div>
@@ -228,7 +228,7 @@ export default function CertificateViewer({ certificate, onClose }) {
                                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                                 flexDirection: 'column',
                                             }}>
-                                                <div style={{ fontSize: '10px', fontWeight: '800', color: '#0d9488' }}>BD</div>
+                                                <div style={{ fontSize: '10px', fontWeight: '800', color: '#0d9488' }}>EX</div>
                                                 <div style={{ fontSize: '6px', fontWeight: '600', color: '#0d9488', letterSpacing: '0.5px' }}>ACADEMY</div>
                                             </div>
                                         </div>
@@ -239,7 +239,7 @@ export default function CertificateViewer({ certificate, onClose }) {
                                     <div style={{ textAlign: 'center', minWidth: '200px' }}>
                                         <div style={{ borderTop: '2px solid #cbd5e1', paddingTop: '8px' }}>
                                             <div style={{ fontSize: '14px', fontWeight: '600', color: '#334155' }}>Authorized Signatory</div>
-                                            <div style={{ fontSize: '10px', color: '#94a3b8', fontWeight: '500', letterSpacing: '1px', textTransform: 'uppercase', marginTop: '2px' }}>BdCalling Academy</div>
+                                            <div style={{ fontSize: '10px', color: '#94a3b8', fontWeight: '500', letterSpacing: '1px', textTransform: 'uppercase', marginTop: '2px' }}>Extrain Skills</div>
                                         </div>
                                     </div>
                                 </div>
@@ -251,7 +251,7 @@ export default function CertificateViewer({ certificate, onClose }) {
                                 }}>
                                     <span>Certificate ID: <span style={{ fontWeight: '600', fontFamily: 'monospace', color: '#64748b' }}>{certificate.id}</span></span>
                                     <span style={{ color: '#e2e8f0' }}>|</span>
-                                    <span>Verify at: <span style={{ fontWeight: '600', color: '#0d9488' }}>bdcallingacademy.com/verify</span></span>
+                                    <span>Verify at: <span style={{ fontWeight: '600', color: '#0d9488' }}>extrainweb.com/verify</span></span>
                                 </div>
                             </div>
                         </div>

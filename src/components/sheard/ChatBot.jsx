@@ -138,8 +138,8 @@ const ChatBot = () => {
             role: "bot",
             content:
               language === "bn"
-                ? "আসসালামু আলাইকুম! 👋\nআমি বিডি কলিং একাডেমির AI সহকারী।\n\nআমি আপনাকে কোর্স, ভর্তি, ফি, সেমিনার এবং আরও অনেক বিষয়ে সাহায্য করতে পারি!"
-                : "Hello! 👋\nI'm BdCalling Academy's AI Assistant.\n\nI can help you with courses, admission, fees, seminars, and much more!",
+                ? "আসসালামু আলাইকুম! 👋\nআমি এক্সট্রেইন স্কিলসের AI সহকারী।\n\nআমি আপনাকে কোর্স, ভর্তি, ফি, সেমিনার এবং আরও অনেক বিষয়ে সাহায্য করতে পারি!"
+                : "Hello! 👋\nI'm Extrain Skills's AI Assistant.\n\nI can help you with courses, admission, fees, seminars, and much more!",
             quickReplies:
               language === "bn"
                 ? ["কোর্স দেখুন", "ভর্তি প্রক্রিয়া", "কোর্সের ফি", "ফ্রি সেমিনার", "যোগাযোগ"]
@@ -220,8 +220,8 @@ const ChatBot = () => {
             role: "bot",
             content:
               language === "bn"
-                ? "⚠️ সংযোগ সমস্যা হচ্ছে। অনুগ্রহ করে পরে আবার চেষ্টা করুন বা কল করুন: +8801335202802"
-                : "⚠️ Connection issue. Please try again later or call: +8801335202802",
+                ? "⚠️ সংযোগ সমস্যা হচ্ছে। অনুগ্রহ করে পরে আবার চেষ্টা করুন বা কল করুন: +8801711946614"
+                : "⚠️ Connection issue. Please try again later or call: +8801711946614",
             quickReplies: [],
             links: [],
             timestamp: new Date(),
@@ -305,7 +305,7 @@ const ChatBot = () => {
             </div>
             <div className="chatbot-header-info">
               <h3 className="chatbot-header-title">
-                {language === "bn" ? "বিডি কলিং একাডেমি" : "BdCalling Academy"}
+                {language === "bn" ? "এক্সট্রেইন স্কিলস" : "Extrain Skills"}
               </h3>
               <p className="chatbot-header-status">
                 <span className="chatbot-status-dot"></span>
@@ -507,7 +507,7 @@ const ChatBot = () => {
       {/* ─── Styles ──────────────────────────────── */}
       <style jsx global>{`
         /* ==========================================
-           BdCalling Academy ChatBot Styles
+           Extrain Skills ChatBot Styles
            Brand: #41bfb8 (teal), #F79952 (orange)
            ========================================== */
 
