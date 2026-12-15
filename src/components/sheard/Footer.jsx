@@ -29,8 +29,9 @@ const Footer = () => {
     { to: "/", label: t("navbar.home") },
     { to: "/about", label: t("navbar.about") },
     { to: "/courses", label: t("navbar.courses") },
-    { to: "/success-story", label: t("navbar.successHistory") },
+    // Success Story page is hidden for now: { to: "/success-story", label: t("navbar.successHistory") },
     { to: "/mentors", label: t("navbar.mentors") },
+    { to: "/certification", label: t("navbar.certification") },
     { to: "/contact", label: t("navbar.contact") },
   ];
 
@@ -57,12 +58,12 @@ const Footer = () => {
 
       {/* Gradient Orbs */}
       <div className="absolute top-20 left-10 w-72 h-72 bg-[#41bfb8]/5 rounded-full blur-3xl"></div>
-      <div className="absolute bottom-20 right-10 w-80 h-80 bg-[#F79952]/5 rounded-full blur-3xl"></div>
+      <div className="absolute bottom-20 right-10 w-80 h-80 bg-[#EA580C]/5 rounded-full blur-3xl"></div>
 
       {/* Top CTA Section */}
       <div className="relative border-b border-gray-200">
         <div className="container mx-auto px-4 lg:px-16 py-12">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-8 bg-gradient-to-r from-[#41bfb8]/10 to-[#F79952]/10 rounded-md p-6 lg:p-8 border border-gray-200">
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-8 bg-gradient-to-r from-[#41bfb8]/10 to-[#EA580C]/10 rounded-md p-6 lg:p-8 border border-gray-200">
             <div className="text-center lg:text-left">
               <h3 className={`text-xl lg:text-2xl font-bold text-gray-800 outfit mb-2 ${bengaliClass}`}>
                 {t("footer.ctaHeading")}
@@ -89,7 +90,7 @@ const Footer = () => {
           {/* Brand Section */}
           <div className="lg:col-span-2 space-y-5">
             <Link href="/" className="inline-block">
-              <img src="/images/Extrain Logo-06.png" alt="Extrain Skills" className="h-12 lg:h-14" />
+              <img src="/images/brand/extrain-skills-logo-v6.svg" alt="Extrain Skills" className="h-16 lg:h-20" />
             </Link>
             <p className={`text-gray-600 work text-sm leading-relaxed max-w-sm ${bengaliClass}`}>
               {t("footer.brandDescription")}
@@ -159,7 +160,7 @@ const Footer = () => {
           {/* Categories */}
           <div>
             <h4 className={`text-gray-800 font-semibold outfit mb-5 flex items-center gap-2 ${bengaliClass}`}>
-              <span className="w-2 h-2 bg-[#F79952] rounded-full"></span>
+              <span className="w-2 h-2 bg-[#EA580C] rounded-full"></span>
               {t("footer.categories")}
             </h4>
             <ul className="space-y-3">
@@ -167,9 +168,9 @@ const Footer = () => {
                 <li key={cat.key}>
                   <Link
                     href={`/courses?category=${encodeURIComponent(cat.key)}`}
-                    className={`text-gray-600 hover:text-[#F79952] text-sm work transition-colors inline-flex items-center gap-2 group ${bengaliClass}`}
+                    className={`text-gray-600 hover:text-[#EA580C] text-sm work transition-colors inline-flex items-center gap-2 group ${bengaliClass}`}
                   >
-                    <span className="w-0 group-hover:w-2 h-px bg-[#F79952] transition-all duration-300"></span>
+                    <span className="w-0 group-hover:w-2 h-px bg-[#EA580C] transition-all duration-300"></span>
                     {cat.label}
                   </Link>
                 </li>
@@ -197,12 +198,12 @@ const Footer = () => {
               </li>
               <li>
                 <a href={`mailto:${emailAddress}`} className="group flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-md bg-[#F79952]/10 flex items-center justify-center shrink-0 group-hover:bg-[#F79952]/20 transition-colors">
-                    <IoMailOutline className="text-[#F79952]" />
+                  <div className="w-9 h-9 rounded-md bg-[#EA580C]/10 flex items-center justify-center shrink-0 group-hover:bg-[#EA580C]/20 transition-colors">
+                    <IoMailOutline className="text-[#EA580C]" />
                   </div>
                   <div>
                     <p className={`text-xs text-gray-400 work ${bengaliClass}`}>{t("footer.email")}</p>
-                    <p className="text-gray-700 text-sm work group-hover:text-[#F79952] transition-colors break-all">{emailAddress}</p>
+                    <p className="text-gray-700 text-sm work group-hover:text-[#EA580C] transition-colors break-all">{emailAddress}</p>
                   </div>
                 </a>
               </li>

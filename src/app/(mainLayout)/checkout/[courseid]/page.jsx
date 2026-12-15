@@ -1,5 +1,6 @@
 "use client";
 
+import { priceLabel, toNumber } from "@/lib/coursePrice";
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -73,7 +74,7 @@ export default function CheckoutPage() {
     }
 
     setProcessing(true);
-    const feeNum = parseInt(String(course.fee).replace(/[^0-9]/g, "")) || 0;
+    const feeNum = toNumber(priceLabel(course));
 
     try {
       if (paymentMethod === "bkash") {
@@ -155,7 +156,7 @@ export default function CheckoutPage() {
     );
   }
 
-  const feeNum = parseInt(String(course.fee).replace(/[^0-9]/g, "")) || 0;
+  const feeNum = toNumber(priceLabel(course));
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#f8fafb] via-white to-[#f0fffe]">
@@ -213,7 +214,7 @@ export default function CheckoutPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-bold text-white bg-[#F79952] px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-bold text-white bg-[#EA580C] px-2 py-0.5 rounded">
                         {course.type}
                       </span>
                       <span className="flex items-center gap-1 text-xs text-gray-400">
@@ -228,7 +229,7 @@ export default function CheckoutPage() {
                     </div>
                   </div>
                   <div className="hidden sm:block text-right flex-shrink-0">
-                    <p className="text-xl font-extrabold text-[#41bfb8] outfit">{course.fee}</p>
+                    <p className="text-xl font-extrabold text-[#41bfb8] outfit">{priceLabel(course)}</p>
                   </div>
                 </div>
               </div>
@@ -348,8 +349,8 @@ export default function CheckoutPage() {
                       </div>
                       <p className={`text-[11px] text-gray-400 mt-2 ${bengaliClass}`}>
                         {language === "bn"
-                          ? `উপরের যেকোনো নম্বরে ${course.fee} "Send Money" করুন`
-                          : `Send ${course.fee} to any of the above numbers via "Send Money"`}
+                          ? `উপরের যেকোনো নম্বরে ${priceLabel(course)} "Send Money" করুন`
+                          : `Send ${priceLabel(course)} to any of the above numbers via "Send Money"`}
                       </p>
                     </div>
 
@@ -448,11 +449,11 @@ export default function CheckoutPage() {
                     <span className="text-gray-500">Platform Fee</span>
                     <span className="font-semibold text-green-600">FREE</span>
                   </div>
-                  {course.offerPrice && (
+                  {toNumber(course.fee) > feeNum && (
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-500">Discount</span>
                       <span className="font-semibold text-green-600">
-                        - ৳{feeNum - parseInt(String(course.offerPrice).replace(/[^0-9]/g, ""))}
+                        - ৳{toNumber(course.fee) - feeNum}
                       </span>
                     </div>
                   )}
@@ -462,7 +463,7 @@ export default function CheckoutPage() {
                 <div className="flex justify-between items-center py-4 border-b border-gray-100">
                   <span className="text-base font-bold text-gray-900">Total</span>
                   <span className="text-2xl font-extrabold text-[#41bfb8] outfit">
-                    {course.offerPrice || course.fee}
+                    {priceLabel(course)}
                   </span>
                 </div>
 

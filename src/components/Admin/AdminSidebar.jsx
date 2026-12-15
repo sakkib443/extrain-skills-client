@@ -53,6 +53,7 @@ const AdminSidebar = () => {
         { title: 'Student Progress', href: '/dashboard/admin/student-progress', icon: FiTrendingUp },
         { title: 'Payment Progress', href: '/dashboard/admin/payment-progress', icon: FiDollarSign },
         { title: 'Orders', href: '/dashboard/admin/orders', icon: FiShoppingCart },
+        { title: 'Incomplete Orders', href: '/dashboard/admin/incomplete-orders', icon: FiShoppingCart },
         { title: 'Enrollments', href: '/dashboard/admin/enrollments', icon: FiDollarSign },
         { title: 'Reports', href: '/dashboard/admin/reports', icon: FiFileText },
       ],

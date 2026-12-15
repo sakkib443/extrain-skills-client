@@ -141,7 +141,7 @@ export default function MentorMentorsPage() {
                                     )}
                                     {mentor.phone && (
                                         <div className="flex items-center gap-2 text-xs text-slate-600">
-                                            <FiPhone className="text-[#F79952] shrink-0" size={12} />
+                                            <FiPhone className="text-[#EA580C] shrink-0" size={12} />
                                             <span>{mentor.phone}</span>
                                         </div>
                                     )}

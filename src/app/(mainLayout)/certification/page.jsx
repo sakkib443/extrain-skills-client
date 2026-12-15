@@ -97,7 +97,7 @@ const CertificationPage = () => {
         <div className="container mx-auto px-4 lg:px-16">
           <div className="text-center max-w-3xl mx-auto">
             <div className="inline-flex items-center gap-2 mb-4 px-4 py-2 bg-white border border-gray-200 rounded-full shadow-sm">
-              <LuAward className="text-[#F79952] text-lg" />
+              <LuAward className="text-[#EA580C] text-lg" />
               <span className={`text-sm font-medium text-gray-700 work ${bengaliClass}`}>{t("certificationPage.badge")}</span>
             </div>
             <h1 className={`text-3xl lg:text-4xl font-bold outfit text-gray-800 mb-4 ${bengaliClass}`}>
@@ -277,7 +277,7 @@ const CertificationPage = () => {
                       </button>
                       <button
                         onClick={() => handleDownload(user.studentId)}
-                        className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-[#F79952] hover:bg-[#e68a47] text-white text-sm font-medium rounded-md transition-colors ${bengaliClass}`}
+                        className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-[#EA580C] hover:bg-[#e68a47] text-white text-sm font-medium rounded-md transition-colors ${bengaliClass}`}
                       >
                         <LuDownload />
                         {t("certificationPage.download")}

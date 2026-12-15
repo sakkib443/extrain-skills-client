@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import { useState, useEffect } from "react";
 import { FaCalendarAlt } from "react-icons/fa";
 import { IoMdClose } from "react-icons/io";
 
 const FloatingSeminarButton = () => {
+  const pathname = usePathname();
   const { language } = useLanguage();
   const fontClass = language === "bn" ? "hind-siliguri" : "outfit";
   const [isMobile, setIsMobile] = useState(false);
@@ -27,7 +29,8 @@ const FloatingSeminarButton = () => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  if (!mounted) return null;
+  // The home hero already has this link, and the button would cover its headline
+  if (!mounted || pathname === "/") return null;
 
   return (
     <>
@@ -83,8 +86,8 @@ const FloatingSeminarButton = () => {
             180deg,
             #41bfb8,
             #38a89d,
-            #f79952,
-            #e07832,
+            #EA580C,
+            #C2410C,
             #41bfb8
           );
           background-size: 100% 400%;

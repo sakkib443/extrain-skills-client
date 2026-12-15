@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b3a38"/><stop offset="1" stop-color="#c2410c"/></linearGradient></defs>
+<rect width="800" height="500" fill="url(#g)"/>
+<circle cx="700" cy="70" r="170" fill="#fff" opacity=".07"/><circle cx="90" cy="450" r="150" fill="#fff" opacity=".06"/>
+<g transform="translate(400 98) scale(.52)" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M0-110 100-55v110L0 110-100 55V-55z"/><path d="M-100-55 0 0l100-55M0 0v110"/><circle cx="-48" cy="22" r="7" fill="#fff"/><circle cx="-22" cy="36" r="7" fill="#fff"/></g>
+<g font-family="'Segoe UI', Arial, sans-serif" font-weight="800" text-anchor="middle">
+<text x="400" y="232" font-size="68" fill="#fff">AI 3D</text>
+<text x="400" y="312" font-size="68" fill="#ffd23f">Video Animation</text>
+<rect x="291" y="346" width="218" height="54" rx="8" fill="#ea580c" stroke="#fff" stroke-width="3"/>
+<text x="400" y="384" font-size="30" fill="#fff">Full Course</text>
+<text x="400" y="452" font-size="30" fill="#fff" opacity=".9">Quick Earning Course</text>
+</g>
+</svg>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import ChangePasswordForm from '@/components/dashboard/ChangePasswordForm';
 import { FiUser, FiMail, FiPhone, FiMapPin, FiCalendar, FiEdit3, FiSave, FiCamera, FiLoader, FiShield, FiLock } from 'react-icons/fi';
 
 export default function UserProfilePage() {
@@ -217,7 +218,7 @@ export default function UserProfilePage() {
                             <div>
                                 <h4 className="font-semibold text-amber-900">Profile Update Processing</h4>
                                 <p className="text-sm text-amber-700 mt-1">
-                                    Profile editing and password change features are currently being finalized.
+                                    Profile editing is currently being finalized.
                                     Your changes will be saved once this feature goes live.
                                 </p>
                             </div>
@@ -230,13 +231,7 @@ export default function UserProfilePage() {
                             <FiLock className="text-[#41bfb8]" />
                             Security
                         </h3>
-                        <button
-                            onClick={() => alert('🔄 Password change feature is coming soon!')}
-                            className="w-full md:w-auto px-6 py-3 border-2 border-dashed border-slate-300 rounded-xl text-slate-500 hover:border-[#41bfb8] hover:text-[#41bfb8] transition flex items-center justify-center gap-2"
-                        >
-                            <FiLoader className="animate-spin" />
-                            Change Password (Coming Soon)
-                        </button>
+                        <ChangePasswordForm />
                     </div>
                 </div>
             </div>

@@ -459,7 +459,7 @@ export default function UsersPage() {
                             <span className="truncate max-w-[180px]">{user.email || 'N/A'}</span>
                           </div>
                           <div className="flex items-center gap-2 text-sm text-slate-500">
-                            <FiPhone size={13} className="text-[#F79952]" />
+                            <FiPhone size={13} className="text-[#EA580C]" />
                             <span>{user.phoneNumber || 'N/A'}</span>
                           </div>
                         </div>

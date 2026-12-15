@@ -26,6 +26,10 @@ import {
 } from "react-icons/fi";
 
 import CourseCard from "@/components/sheard/CourseCard";
+import CourseHero from "@/components/coursepage/CourseHero";
+import CourseRoadmap from "@/components/coursepage/CourseRoadmap";
+import { fetchCategories } from "@/redux/categorySlice";
+import { priceLabel, toNumber } from "@/lib/coursePrice";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -42,6 +46,7 @@ const SingleCourse = () => {
 
   const { courses = [] } = useSelector((state) => state.courses || {});
   const { mentors = [] } = useSelector((state) => state.mentors || {});
+  const { items: categories = [] } = useSelector((state) => state.categories || {});
   const [activeTab, setActiveTab] = useState("overview");
   const [course, setCourse] = useState(null);
   const [instructor, setInstructor] = useState(null);
@@ -67,6 +72,7 @@ const SingleCourse = () => {
   useEffect(() => {
     dispatch(fetchCoursesData());
     dispatch(fetchMentorsData());
+    dispatch(fetchCategories());
   }, [dispatch]);
 
   useEffect(() => {
@@ -169,7 +175,7 @@ const SingleCourse = () => {
       return;
     }
     // Check if free course
-    const feeNum = parseInt(String(course.fee).replace(/[^0-9]/g, ''));
+    const feeNum = toNumber(priceLabel(course));
     if (!feeNum || feeNum === 0) {
       handleFreeEnroll();
     } else {
@@ -200,7 +206,7 @@ const SingleCourse = () => {
   const handlePayment = async () => {
     setPaymentLoading(true);
     const token = localStorage.getItem('token');
-    const feeNum = parseInt(String(course.fee).replace(/[^0-9]/g, ''));
+    const feeNum = toNumber(priceLabel(course));
 
     try {
       if (paymentMethod === 'bkash') {
@@ -272,23 +278,6 @@ const SingleCourse = () => {
   const totalLessons = Object.values(moduleLessons).flat().length;
   const totalDuration = Object.values(moduleLessons).flat().reduce((acc, l) => acc + (l.videoDuration || 0), 0);
 
-  const renderStars = (rating) => {
-    const stars = [];
-    const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 >= 0.5;
-
-    for (let i = 1; i <= 5; i++) {
-      if (i <= fullStars) {
-        stars.push(<FaStar key={i} className="text-amber-400" />);
-      } else if (i === fullStars + 1 && hasHalfStar) {
-        stars.push(<FaStarHalfAlt key={i} className="text-amber-400" />);
-      } else {
-        stars.push(<FaStar key={i} className="text-gray-200" />);
-      }
-    }
-    return stars;
-  };
-
   const renderIcon = (iconName) => {
     const iconClass = "text-xl";
     switch (iconName) {
@@ -315,147 +304,22 @@ const SingleCourse = () => {
 
   return (
     <div className="min-h-screen bg-[#FDFEFF]">
-      {/* Premium Hero Section - Light Theme with Animations */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#f0fffe] via-[#e8f9f8] to-[#f5f5ff] pt-10 pb-24 lg:pt-16 lg:pb-36">
-        {/* Animated Background Elements */}
-        <div className="absolute top-0 right-0 w-1/3 h-full bg-gradient-to-l from-teal-400/15 to-transparent blur-3xl pointer-events-none"></div>
-        <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-amber-400/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute top-20 right-20 w-64 h-64 bg-gradient-to-br from-teal-300/20 to-cyan-300/20 rounded-full blur-2xl pointer-events-none animate-pulse"></div>
-
-        {/* Floating Animated Shapes */}
-        <motion.div
-          animate={{ y: [0, -20, 0], rotate: [0, 5, 0] }}
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-32 right-1/4 w-20 h-20 bg-gradient-to-br from-teal-400/30 to-cyan-400/20 rounded-2xl blur-sm pointer-events-none"
-        ></motion.div>
-        <motion.div
-          animate={{ y: [0, 15, 0], rotate: [0, -5, 0] }}
-          transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute bottom-40 right-1/3 w-16 h-16 bg-gradient-to-br from-amber-400/25 to-orange-300/20 rounded-full blur-sm pointer-events-none"
-        ></motion.div>
-        <motion.div
-          animate={{ y: [0, -10, 0], x: [0, 10, 0] }}
-          transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-          className="absolute top-1/2 right-10 w-12 h-12 bg-gradient-to-br from-purple-400/20 to-pink-300/15 rounded-xl blur-sm pointer-events-none"
-        ></motion.div>
-
-        {/* Decorative Grid Pattern */}
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(0,0,0,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(0,0,0,0.02)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none"></div>
-
-        <div className="container mx-auto px-4 lg:px-24 relative z-10">
-          <div className="max-w-4xl space-y-6">
-            {/* Badges */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex flex-wrap gap-3"
-            >
-              <span className={`px-4 py-1.5 bg-gradient-to-r from-teal-500 to-cyan-500 rounded-md text-white text-xs font-bold uppercase tracking-widest work shadow-lg shadow-teal-200/50 ${bengaliClass}`}>
-                {t("courseDetails.bestSeller")}
-              </span>
-              <span className={`px-4 py-1.5 bg-white/80 backdrop-blur-sm border border-gray-200 rounded-md text-gray-700 text-xs font-bold uppercase tracking-widest work shadow-sm ${bengaliClass}`}>
-                {course.type} {t("courseDetails.learning")}
-              </span>
-            </motion.div>
-
-            {/* Title */}
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="text-3xl lg:text-5xl font-extrabold outfit leading-tight tracking-tight text-gray-900"
-            >
-              {course.title}
-            </motion.h1>
-
-            {/* Short Description */}
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="text-base lg:text-lg text-gray-600 work font-medium leading-relaxed max-w-3xl"
-            >
-              {course.courseOverview || course.details?.substring(0, 160) + "..."}
-            </motion.p>
-
-            {/* Meta Stats */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="flex flex-wrap items-center gap-6 pt-2"
-            >
-              <div className="flex items-center gap-3 bg-white/70 backdrop-blur-sm px-4 py-2 rounded-md border border-gray-200">
-                <div className="flex text-amber-400">
-                  {renderStars(course.rating)}
-                </div>
-                <span className="font-bold outfit text-lg text-gray-900">{course.rating}</span>
-                <span className={`text-gray-500 text-sm work ${bengaliClass}`}>({course.totalRating} {t("courseDetails.ratings")})</span>
-              </div>
-              <div className="flex items-center gap-3 bg-white/70 backdrop-blur-sm px-4 py-2 rounded-md border border-gray-200">
-                <div className="w-9 h-9 rounded-md bg-gradient-to-br from-teal-50 to-teal-100 flex items-center justify-center">
-                  <FaUsers className="text-teal-600 text-sm" />
-                </div>
-                <span className={`text-gray-700 font-medium work ${bengaliClass}`}>{course.totalStudentsEnroll}+ {t("courseDetails.studentsEnrolled")}</span>
-              </div>
-              <div className="flex items-center gap-3 bg-white/70 backdrop-blur-sm px-4 py-2 rounded-md border border-gray-200">
-                <div className="w-9 h-9 rounded-md bg-gradient-to-br from-purple-50 to-purple-100 flex items-center justify-center">
-                  <RiTranslate2 className="text-purple-600 text-sm" />
-                </div>
-                <span className="text-gray-700 font-medium work">Bengali / English</span>
-              </div>
-            </motion.div>
-
-            {/* Instructed by */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-              className="flex items-center gap-4 pt-3"
-            >
-              <div className="flex items-center gap-2 group cursor-pointer bg-white/60 backdrop-blur-sm px-4 py-2 rounded-md border border-gray-200 shadow-sm hover:shadow-md transition-all">
-                <span className={`text-gray-500 work ${bengaliClass}`}>{t("courseDetails.instructedBy")}</span>
-                <span className="text-teal-600 font-bold outfit underline decoration-teal-400/30 underline-offset-4 group-hover:decoration-teal-600 transition-all">
-                  {instructor?.name || t("courseDetails.seniorExpert")}
-                </span>
-                {instructor && <MdVerified className="text-blue-500 text-lg" />}
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
+      <CourseHero
+        course={course}
+        instructor={instructor}
+        categoryName={categories.find((c) => c._id === course.category)?.name}
+        isEnrolled={isEnrolled}
+        enrolling={enrolling}
+        onEnroll={handleEnroll}
+        bn={language === "bn"}
+      />
 
       {/* Main Content & Sticky Sidebar */}
-      <section className="container mx-auto px-4 lg:px-24 -mt-24 lg:-mt-32 pb-24 relative z-20">
+      <section className="container relative mx-auto px-4 pb-16 pt-8 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
           {/* Main Content Area */}
           <div className="lg:col-span-8 space-y-8">
-            {/* Mobile Video Toggle / Image Placeholder */}
-            <div className="lg:hidden w-full rounded-md overflow-hidden shadow-xl border border-gray-200 mb-8">
-              <img src={course.image} alt={course.title} className="w-full aspect-video object-cover" />
-              <div className="p-5 bg-white">
-                <span className="text-2xl font-bold text-gray-900 outfit block mb-3">{course.fee}</span>
-                {isEnrolled ? (
-                  <Link
-                    href={`/learn/${course._id}`}
-                    className={`w-full py-3.5 bg-[#43c3bc] text-white font-bold rounded-md shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95 ${bengaliClass}`}
-                  >
-                    <FiPlay /> Continue Learning
-                  </Link>
-                ) : (
-                  <button
-                    onClick={handleEnroll}
-                    disabled={enrolling}
-                    className={`w-full py-3.5 bg-[#43c3bc] text-white font-bold rounded-md shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95 ${bengaliClass}`}
-                  >
-                    {enrolling ? <FiLoader className="animate-spin" /> : <FiShoppingCart />}
-                    {t("courseDetails.enrollNow")}
-                  </button>
-                )}
-              </div>
-            </div>
-
             {/* Modern Tab System */}
             <div className="bg-white rounded-md border border-gray-200 overflow-hidden">
               <div className="flex border-b border-gray-100 bg-gray-50/50 p-2">
@@ -496,6 +360,8 @@ const SingleCourse = () => {
                       exit={{ opacity: 0, x: -20 }}
                       className="space-y-12"
                     >
+                      {course.roadmap?.length > 0 && <CourseRoadmap steps={course.roadmap} bn={language === "bn"} />}
+
                       <div className="space-y-6">
                         <h2 className={`text-3xl font-bold outfit text-gray-900 flex items-center gap-3 ${bengaliClass}`}>
                           <span className="w-2 h-8 bg-teal-500 rounded-full"></span>
@@ -770,25 +636,25 @@ const SingleCourse = () => {
           </div>
 
           {/* Sticky Sidebar Right */}
-          <div className="lg:col-span-4 lg:-mt-96 sticky top-28 space-y-8">
+          <div className="lg:col-span-4 sticky top-28 space-y-8">
             {/* Main Pricing Card */}
             <div className="hidden lg:block bg-white rounded-md shadow-xl border border-gray-200 overflow-hidden">
-              <div className="relative aspect-video group cursor-pointer overflow-hidden">
-                <img src={course.image} alt={course.title} className="w-full h-full object-cover transition-transform group-hover:scale-110 duration-700" />
-                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  <MdPlayCircleOutline className="text-white text-7xl animate-pulse" />
-                </div>
-              </div>
-              <div className="p-8 space-y-6">
-                <div className="space-y-2">
-                  <span className="text-3xl font-extrabold text-[#0A1D1C] outfit leading-none">{course.fee}</span>
+              <div className="p-6 space-y-5">
+                <div className="flex flex-wrap items-end gap-3">
+                  <span className="text-4xl font-extrabold text-[#EA580C] outfit leading-none">{course.offerPrice || course.fee}</span>
+                  {course.offerPrice && course.offerPrice !== course.fee && (
+                    <>
+                      <span className="text-lg font-semibold text-gray-400 line-through">{course.fee}</span>
+                      <span className="rounded-md bg-[#FFF3E8] px-2 py-1 text-xs font-bold text-[#C2410C]">{language === "bn" ? "অফার চলছে" : "Offer running"}</span>
+                    </>
+                  )}
                 </div>
 
                 <div>
                   {isEnrolled ? (
                     <Link
                       href={`/learn/${course._id}`}
-                      className={`w-full py-4 bg-[#43c3bc] hover:bg-[#38a89d] text-white font-bold rounded-md shadow-lg transform transition-all active:scale-95 flex items-center justify-center gap-3 ${bengaliClass}`}
+                      className={`w-full py-4 bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold rounded-md shadow-lg transform transition-all active:scale-95 flex items-center justify-center gap-3 ${bengaliClass}`}
                     >
                       <FiPlay /> Continue Learning
                       <FaArrowRight className="text-sm" />
@@ -797,7 +663,7 @@ const SingleCourse = () => {
                     <button
                       onClick={handleEnroll}
                       disabled={enrolling}
-                      className={`w-full py-4 bg-[#43c3bc] hover:bg-[#38a89d] text-white font-bold rounded-md shadow-lg transform transition-all active:scale-95 flex items-center justify-center gap-3 ${bengaliClass}`}
+                      className={`w-full py-4 bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold rounded-md shadow-lg transform transition-all active:scale-95 flex items-center justify-center gap-3 ${bengaliClass}`}
                     >
                       {enrolling ? <FiLoader className="animate-spin" /> : <FiShoppingCart />}
                       {t("courseDetails.enrollCourse")}
@@ -810,24 +676,24 @@ const SingleCourse = () => {
                   <h5 className={`font-bold outfit text-gray-900 ${bengaliClass}`}>{t("courseDetails.whatIncluded")}</h5>
                   <ul className="space-y-4">
                     <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
-                      <LuMonitor className="text-teal-500 text-lg" />
+                      <LuMonitor className="text-[#0b7f79] text-lg" />
                       {totalLessons || course.lectures}+ {t("courseDetails.videoLessons")}
                     </li>
                     <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
-                      <LuTarget className="text-teal-500 text-lg" />
+                      <LuTarget className="text-[#0b7f79] text-lg" />
                       {course.totalProject}+ {t("courseDetails.projects")}
                     </li>
                     <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
-                      <LuClock className="text-teal-500 text-lg" />
+                      <LuClock className="text-[#0b7f79] text-lg" />
                       {course.durationMonth || course.duration} {t("courseDetails.duration")}
                     </li>
                     <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
-                      <LuTrophy className="text-teal-500 text-lg" />
+                      <LuTrophy className="text-[#0b7f79] text-lg" />
                       {t("courseDetails.certificate")}
                     </li>
                     {modules.length > 0 && (
                       <li className="flex items-center gap-3 text-gray-600 work text-sm font-medium">
-                        <MdOutlineMenuBook className="text-teal-500 text-lg" />
+                        <MdOutlineMenuBook className="text-[#0b7f79] text-lg" />
                         {modules.length} Modules
                       </li>
                     )}
@@ -856,7 +722,7 @@ const SingleCourse = () => {
                         <FaStar />
                         <span className="text-gray-900 font-bold ml-1">{item.rating}</span>
                       </div>
-                      <span className="text-teal-600 font-bold work text-xs">{item.fee}</span>
+                      <span className="text-teal-600 font-bold work text-xs">{priceLabel(item)}</span>
                     </div>
                   </Link>
                 ))}
@@ -879,7 +745,7 @@ const SingleCourse = () => {
           >
             <div className="px-6 py-5 bg-gradient-to-r from-[#41bfb8] to-[#38a89d] text-white">
               <h3 className="text-lg font-bold">Select Payment Method</h3>
-              <p className="text-white/80 text-sm mt-1">{course.title} — {course.fee}</p>
+              <p className="text-white/80 text-sm mt-1">{course.title} — {priceLabel(course)}</p>
             </div>
             <div className="p-6 space-y-3">
               {[

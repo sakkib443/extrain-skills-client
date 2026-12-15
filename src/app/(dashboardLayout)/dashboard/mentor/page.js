@@ -62,14 +62,14 @@ export default function MentorDashboard() {
   const todaysClasses = activeBatches.filter(b => b.classDays?.includes(todayName));
 
   const stats = [
-    { title: 'My Batches', value: batches.length, icon: FiBook, color: '#F79952', bg: 'bg-orange-50', border: 'border-orange-200' },
+    { title: 'My Batches', value: batches.length, icon: FiBook, color: '#EA580C', bg: 'bg-orange-50', border: 'border-orange-200' },
     { title: 'Total Students', value: totalStudents, icon: FiUsers, color: '#41bfb8', bg: 'bg-teal-50', border: 'border-teal-200' },
     { title: 'Active Batches', value: activeBatches.length, icon: FiCheckCircle, color: '#10B981', bg: 'bg-emerald-50', border: 'border-emerald-200' },
     { title: "Today's Classes", value: todaysClasses.length, icon: FiCalendar, color: '#8B5CF6', bg: 'bg-purple-50', border: 'border-purple-200' },
   ];
 
   const quickActions = [
-    { title: 'My Batches', href: '/dashboard/mentor/my-batches', icon: FiBook, color: '#F79952' },
+    { title: 'My Batches', href: '/dashboard/mentor/my-batches', icon: FiBook, color: '#EA580C' },
     { title: 'My Students', href: '/dashboard/mentor/students', icon: FiUsers, color: '#41bfb8' },
     { title: 'My Courses', href: '/dashboard/mentor/courses', icon: FiBook, color: '#8B5CF6' },
     { title: 'Profile', href: '/dashboard/mentor/profile', icon: FiUsers, color: '#EF4444' },

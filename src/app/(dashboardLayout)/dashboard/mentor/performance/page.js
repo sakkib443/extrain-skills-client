@@ -84,7 +84,7 @@ export default function MentorPerformancePage() {
                 <div className="bg-white rounded-xl border border-orange-200 p-5">
                     <div className="flex items-center gap-3">
                         <div className="w-12 h-12 bg-orange-50 rounded-xl flex items-center justify-center">
-                            <FiAward className="text-xl text-[#F79952]" />
+                            <FiAward className="text-xl text-[#EA580C]" />
                         </div>
                         <div>
                             <p className="text-2xl font-bold text-slate-800 outfit">{performanceData.completionRate}%</p>

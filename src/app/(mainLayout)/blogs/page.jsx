@@ -51,7 +51,7 @@ const BlogCard = ({ blog, bengaliClass, language }) => {
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                     />
                 ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#F79952] flex items-center justify-center">
+                    <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#EA580C] flex items-center justify-center">
                         <HiOutlineNewspaper className="text-white text-5xl opacity-50" />
                     </div>
                 )}
@@ -64,7 +64,7 @@ const BlogCard = ({ blog, bengaliClass, language }) => {
                 {/* Featured Badge */}
                 {blog.featured && (
                     <div className="absolute top-4 right-4">
-                        <span className="px-3 py-1 bg-gradient-to-r from-[#F79952] to-[#f97316] rounded-full text-xs font-bold text-white flex items-center gap-1">
+                        <span className="px-3 py-1 bg-gradient-to-r from-[#EA580C] to-[#f97316] rounded-full text-xs font-bold text-white flex items-center gap-1">
                             <HiOutlineSparkles className="text-sm" />
                             Featured
                         </span>
@@ -153,7 +153,7 @@ const FeaturedBlogCard = ({ blog, bengaliClass, language }) => {
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                         />
                     ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#F79952] flex items-center justify-center min-h-[300px]">
+                        <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#EA580C] flex items-center justify-center min-h-[300px]">
                             <HiOutlineNewspaper className="text-white text-7xl opacity-50" />
                         </div>
                     )}
@@ -165,7 +165,7 @@ const FeaturedBlogCard = ({ blog, bengaliClass, language }) => {
                 <div className="p-8 lg:p-10 flex flex-col justify-center space-y-6">
                     {/* Badges */}
                     <div className="flex items-center gap-3">
-                        <span className="px-4 py-1.5 bg-gradient-to-r from-[#F79952] to-[#f97316] rounded-md text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                        <span className="px-4 py-1.5 bg-gradient-to-r from-[#EA580C] to-[#f97316] rounded-md text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
                             <HiOutlineSparkles />
                             Featured
                         </span>
@@ -270,7 +270,7 @@ const BlogContent = () => {
 
                 {/* Gradient Orbs */}
                 <div className="absolute top-10 left-10 w-60 h-60 bg-[#41bfb8]/10 rounded-full blur-3xl"></div>
-                <div className="absolute bottom-10 right-10 w-60 h-60 bg-[#F79952]/10 rounded-full blur-3xl"></div>
+                <div className="absolute bottom-10 right-10 w-60 h-60 bg-[#EA580C]/10 rounded-full blur-3xl"></div>
 
                 <div className="container mx-auto px-4 lg:px-16 py-10 lg:py-12 relative z-10">
                     <div className="text-center max-w-2xl mx-auto">
@@ -310,8 +310,8 @@ const BlogContent = () => {
                             </div>
                             <div className="w-px h-10 bg-gray-200 hidden sm:block"></div>
                             <div className="flex items-center gap-2">
-                                <div className="w-9 h-9 bg-[#F79952]/10 rounded-md flex items-center justify-center">
-                                    <HiOutlineTag className="text-[#F79952] text-base" />
+                                <div className="w-9 h-9 bg-[#EA580C]/10 rounded-md flex items-center justify-center">
+                                    <HiOutlineTag className="text-[#EA580C] text-base" />
                                 </div>
                                 <div className="text-left">
                                     <p className="text-lg font-bold text-gray-800 outfit">{categories.length}+</p>

@@ -199,7 +199,7 @@ const MentorEditCourse = () => {
                         <div className="bg-white p-6 rounded-2xl border shadow-sm">
                             <div className="flex justify-between items-center mb-4 border-b pb-2">
                                 <label className="text-[10px] font-black uppercase tracking-widest text-[#41bfb8]">Curriculum</label>
-                                <button type="button" onClick={() => curriculums.append('')} className="text-[10px] font-black text-[#F79952] underline">+ ADD MODULE</button>
+                                <button type="button" onClick={() => curriculums.append('')} className="text-[10px] font-black text-[#EA580C] underline">+ ADD MODULE</button>
                             </div>
                             <div className="space-y-2">
                                 {curriculums.fields.map((field, index) => (
@@ -214,7 +214,7 @@ const MentorEditCourse = () => {
                         <div className="bg-white p-6 rounded-2xl border shadow-sm">
                             <div className="flex justify-between items-center mb-4 border-b pb-2">
                                 <label className="text-[10px] font-black uppercase tracking-widest text-[#41bfb8]">Job Positions</label>
-                                <button type="button" onClick={() => jobs.append('')} className="text-[10px] font-black text-[#F79952] underline">+ ADD POSITION</button>
+                                <button type="button" onClick={() => jobs.append('')} className="text-[10px] font-black text-[#EA580C] underline">+ ADD POSITION</button>
                             </div>
                             <div className="space-y-2">
                                 {jobs.fields.map((f, i) => (

@@ -23,7 +23,7 @@ const mentorValidationSchema = z.object({
     years: z.string().min(1, 'Years is required'),
     students: z.string().min(1, 'Students count is required'),
   }),
-  image: z.string().url('Valid image URL is required'),
+  image: z.string().regex(/^(https?:\/\/|\/)\S+$/, 'Use a full link or a path starting with /'),
   details: z.string().min(1, 'Details is required'),
   lifeJourney: z.string().min(1, 'Life journey is required'),
 });
@@ -78,7 +78,7 @@ const EditMentor = () => {
     try {
       const response = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')}/api/mentors/${id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
         body: JSON.stringify(data),
       });
 
@@ -86,7 +86,7 @@ const EditMentor = () => {
         alert('Mentor profile updated successfully! ✨');
         router.push('/dashboard/admin/mentor');
       } else {
-        alert('Failed to update mentor');
+        alert((await response.json()).message || 'Failed to update mentor');
       }
     } catch (error) {
       alert('Network error!');
@@ -95,14 +95,14 @@ const EditMentor = () => {
     }
   };
 
-  const inputClass = "w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-[#f79952]/20 focus:border-[#f79952] outline-none text-[13px] transition-all bg-white";
+  const inputClass = "w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-[#EA580C]/20 focus:border-[#EA580C] outline-none text-[13px] transition-all bg-white";
   const labelClass = "block text-[11px] font-bold text-slate-600 mb-1.5 uppercase tracking-wider";
   const errorClass = "text-red-500 text-[10px] mt-1 font-medium";
 
   if (fetching) {
     return (
       <div className="flex h-screen items-center justify-center bg-white">
-        <FiLoader className="animate-spin text-[#f79952]" size={35} />
+        <FiLoader className="animate-spin text-[#EA580C]" size={35} />
       </div>
     );
   }
@@ -113,7 +113,7 @@ const EditMentor = () => {
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
-            <Link href="/dashboard/admin/mentor" className="flex items-center gap-2 text-slate-500 hover:text-[#f79952] text-xs mb-2">
+            <Link href="/dashboard/admin/mentor" className="flex items-center gap-2 text-slate-500 hover:text-[#EA580C] text-xs mb-2">
               <FiArrowLeft /> Cancel Editing
             </Link>
             <h1 className="text-2xl font-outfit font-bold text-slate-900">Update Mentor Details</h1>
@@ -121,7 +121,7 @@ const EditMentor = () => {
           <button
             onClick={handleSubmit(onSubmit)}
             disabled={loading}
-            style={{ backgroundColor: '#f79952' }}
+            style={{ backgroundColor: '#EA580C' }}
             className="flex items-center gap-2 text-white px-8 py-2.5 rounded-xl font-bold text-sm hover:opacity-90 shadow-lg disabled:bg-slate-300 transition-all"
           >
             {loading ? 'Updating...' : <><FiSave /> Save Changes</>}
@@ -205,7 +205,7 @@ const EditMentor = () => {
                   <button
                     type="button"
                     onClick={() => section.fields.append('')}
-                    style={{ color: '#f79952' }}
+                    style={{ color: '#EA580C' }}
                     className="text-[10px] flex items-center gap-1 font-black hover:bg-orange-50 px-2 py-1 rounded"
                   >
                     <FiPlus /> ADD NEW

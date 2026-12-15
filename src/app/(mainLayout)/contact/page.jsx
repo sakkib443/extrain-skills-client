@@ -7,6 +7,10 @@ import { LuMail, LuPhone, LuMapPin, LuSend, LuClock, LuArrowRight } from "react-
 import { FaFacebookF, FaYoutube, FaLinkedinIn, FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/context/LanguageContext";
 import { useSettings } from "@/context/SettingsContext";
+import SectionDecor from "@/components/Home/SectionDecor";
+
+// The house number is left off this page, whether the address comes from settings or the default
+const withoutHouseNumber = (address) => address.replace(/^\s*(?:house|বা\S*)\s*(?:no\.?|#|নং|:)?\s*[0-9০-৯][^,]*,\s*/i, "");
 
 const ContactPage = () => {
   const { t, language } = useLanguage();
@@ -77,13 +81,13 @@ const ContactPage = () => {
       titleKey: "callUs",
       value: "+880 1711-946614",
       link: "tel:+8801711946614",
-      color: "#F79952",
+      color: "#EA580C",
     },
     {
       icon: LuMapPin,
       titleKey: "visitUs",
-      value: settings?.address || "House 25, Road - 11, DIT Project, Marul Badda, Badda, Dhaka, Bangladesh",
-      valueBn: settings?.addressBn || "বাড়ি ২৫, রোড - ১১, ডিআইটি প্রজেক্ট, মেরুল বাড্ডা, বাড্ডা, ঢাকা",
+      value: withoutHouseNumber(settings?.address || "Road - 11, DIT Project, Marul Badda, Badda, Dhaka, Bangladesh"),
+      valueBn: withoutHouseNumber(settings?.addressBn || "রোড - ১১, ডিআইটি প্রজেক্ট, মেরুল বাড্ডা, বাড্ডা, ঢাকা"),
       link: "#map",
       color: "#8B5CF6",
     },
@@ -104,34 +108,32 @@ const ContactPage = () => {
     { icon: FaWhatsapp, href: `https://wa.me/${whatsappNumber}`, label: "WhatsApp", color: "#25D366" },
   ];
 
+  const field =
+    "w-full rounded-md border border-gray-200 bg-[#f8fbfa] px-4 py-3 text-sm outline-none transition-all focus:border-[#EA580C] focus:bg-white focus:ring-2 focus:ring-[#EA580C]/20";
+  const label = `mb-1.5 block text-sm font-semibold text-gray-700 ${bengaliClass}`;
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white pb-12 lg:pb-16">
       {/* Success Modal - Using inline styles to avoid transform interference */}
       {messageSent && (
         <>
           <div
-            style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9998 }}
+            style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 9998 }}
             className="bg-black/50 backdrop-blur-sm"
             onClick={() => setMessageSent(false)}
           ></div>
           <div
-            style={{
-              position: 'fixed',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              zIndex: 9999
-            }}
-            className="w-11/12 max-w-md bg-white rounded-xl shadow-2xl p-8 text-center"
+            style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 9999 }}
+            className="w-11/12 max-w-md rounded-md bg-white p-8 text-center shadow-2xl"
           >
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <LuSend className="text-green-600 text-2xl" />
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
+              <LuSend className="text-2xl text-green-600" />
             </div>
-            <h3 className={`text-xl font-bold text-gray-800 outfit mb-2 ${bengaliClass}`}>{t("contactPage.messageSent")}</h3>
-            <p className={`text-gray-500 work mb-6 ${bengaliClass}`}>{t("contactPage.messageResponse")}</p>
+            <h3 className={`outfit mb-2 text-xl font-bold text-gray-800 ${bengaliClass}`}>{t("contactPage.messageSent")}</h3>
+            <p className={`mb-6 text-gray-500 ${bengaliClass}`}>{t("contactPage.messageResponse")}</p>
             <button
               onClick={() => setMessageSent(false)}
-              className={`px-6 py-2.5 bg-[#41bfb8] hover:bg-[#38a89d] text-white font-medium rounded-md transition-colors ${bengaliClass}`}
+              className={`rounded-md bg-[#EA580C] px-6 py-2.5 font-semibold text-white transition-colors hover:bg-[#C2410C] ${bengaliClass}`}
             >
               {t("contactPage.close")}
             </button>
@@ -139,139 +141,85 @@ const ContactPage = () => {
         </>
       )}
 
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-[#e8f9f9] via-white to-[#fff8f0] border-b border-gray-200 py-12 lg:py-16">
-        <div className="container mx-auto px-4 lg:px-16">
-          <div className="text-center max-w-3xl mx-auto">
-            <div className="inline-flex items-center gap-2 mb-4 px-4 py-2 bg-white border border-gray-200 rounded-full shadow-sm">
-              <HiOutlineSparkles className="text-[#F79952] text-lg" />
-              <span className={`text-sm font-medium text-gray-700 work ${bengaliClass}`}>{t("contactPage.badge")}</span>
-            </div>
-            <h1 className={`text-3xl lg:text-4xl font-bold outfit text-gray-800 mb-4 ${bengaliClass}`}>
-              {t("contactPage.title1")}<span className="text-[#41bfb8]">{t("contactPage.title2")}</span>
-            </h1>
-            <p className={`text-lg text-gray-500 max-w-2xl mx-auto leading-relaxed work ${bengaliClass}`}>
-              {t("contactPage.subtitle")}
-            </p>
-          </div>
-        </div>
+      {/* Page header, matching the courses and mentors pages */}
+      <section className="relative overflow-hidden bg-[#f5faf9] px-4 py-10 text-center">
+        <SectionDecor />
+        <span className="relative mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#41bfb8]/30 bg-white px-3 py-1 text-xs font-semibold text-gray-700 shadow-sm">
+          <HiOutlineSparkles aria-hidden="true" className="text-sm text-[#41bfb8]" />
+          <span className={bengaliClass}>{t("contactPage.badge")}</span>
+        </span>
+        <h1 className={`outfit relative text-3xl font-bold text-gray-800 sm:text-4xl ${bengaliClass}`}>
+          {t("contactPage.title1")}
+          <span className="text-[#EA580C]">{t("contactPage.title2")}</span>
+        </h1>
+        <p className={`relative mx-auto mt-2 max-w-xl text-balance text-sm text-gray-600 sm:text-base ${bengaliClass}`}>{t("contactPage.subtitle")}</p>
       </section>
 
-      {/* Contact Info Cards */}
-      <section className="container mx-auto px-4 lg:px-16 -mt-8 relative z-10">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {contactInfo.map((item, idx) => (
-            <div
-              key={idx}
-              className="group bg-white border border-gray-200 rounded-md p-5 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
-            >
-              <div
-                className="w-12 h-12 rounded-md flex items-center justify-center mb-4"
-                style={{ backgroundColor: `${item.color}15` }}
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Contact details */}
+        <ul className="relative z-10 -mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {contactInfo.map((item) => {
+            const value = item.valueKey ? t(`contactPage.${item.valueKey}`) : language === "bn" && item.valueBn ? item.valueBn : item.value;
+            return (
+              <li
+                key={item.titleKey}
+                className="group rounded-md border border-gray-200 bg-white p-5 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#EA580C]/40 hover:shadow-lg"
               >
-                <item.icon className="text-xl" style={{ color: item.color }} />
-              </div>
-              <h3 className={`text-sm font-medium text-gray-500 work mb-1 ${bengaliClass}`}>{t(`contactPage.${item.titleKey}`)}</h3>
-              {item.link ? (
-                <a
-                  href={item.link}
-                  className={`text-gray-800 font-semibold outfit text-sm hover:text-[#41bfb8] transition-colors ${bengaliClass}`}
-                >
-                  {language === "bn" && item.valueBn ? item.valueBn : item.value}
-                </a>
-              ) : (
-                <p className={`text-gray-800 font-semibold outfit text-sm ${bengaliClass}`}>
-                  {item.valueKey ? t(`contactPage.${item.valueKey}`) : item.value}
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
+                <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-md bg-[#FFF7ED] text-xl text-[#EA580C] transition-colors group-hover:bg-[#EA580C] group-hover:text-white">
+                  <item.icon aria-hidden="true" />
+                </span>
+                <h2 className={`text-base font-bold text-gray-900 ${bengaliClass}`}>{t(`contactPage.${item.titleKey}`)}</h2>
+                {item.link ? (
+                  <a href={item.link} className={`mt-1 block break-words text-sm text-gray-600 transition-colors hover:text-[#EA580C] ${bengaliClass}`}>
+                    {value}
+                  </a>
+                ) : (
+                  <p className={`mt-1 text-sm text-gray-600 ${bengaliClass}`}>{value}</p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
 
-      {/* Main Content */}
-      <section className="container mx-auto px-4 lg:px-16 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Contact Form */}
-          <div className="bg-white border border-gray-200 rounded-md p-8 shadow-sm">
-            <h2 className={`text-2xl font-bold text-gray-800 outfit mb-6 ${bengaliClass}`}>{t("contactPage.sendMessage")}</h2>
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Form and map */}
+        <div className="mt-10 grid gap-6 lg:grid-cols-2">
+          <div className="rounded-md border border-gray-200 bg-white p-6 shadow-sm lg:p-8">
+            <h2 className={`outfit mb-6 text-2xl font-bold text-gray-900 ${bengaliClass}`}>
+              {t("contactPage.sendMessage")}
+            </h2>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="name" className={`block text-sm font-medium text-gray-700 work mb-1.5 ${bengaliClass}`}>
-                    {t("contactPage.yourName")}
-                  </label>
-                  <input
-                    type="text"
-                    id="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    className="w-full px-4 py-3 border border-gray-200 rounded-md focus:ring-2 focus:ring-[#41bfb8] focus:border-[#41bfb8] outline-none transition-all text-sm"
-                    placeholder="John Doe"
-                    required
-                  />
+                  <label htmlFor="name" className={label}>{t("contactPage.yourName")}</label>
+                  <input type="text" id="name" value={formData.name} onChange={handleChange} className={field} placeholder="John Doe" required />
                 </div>
                 <div>
-                  <label htmlFor="email" className={`block text-sm font-medium text-gray-700 work mb-1.5 ${bengaliClass}`}>
-                    {t("contactPage.emailAddress")}
-                  </label>
-                  <input
-                    type="email"
-                    id="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    className="w-full px-4 py-3 border border-gray-200 rounded-md focus:ring-2 focus:ring-[#41bfb8] focus:border-[#41bfb8] outline-none transition-all text-sm"
-                    placeholder="you@example.com"
-                    required
-                  />
+                  <label htmlFor="email" className={label}>{t("contactPage.emailAddress")}</label>
+                  <input type="email" id="email" value={formData.email} onChange={handleChange} className={field} placeholder="you@example.com" required />
                 </div>
               </div>
               <div>
-                <label htmlFor="subject" className={`block text-sm font-medium text-gray-700 work mb-1.5 ${bengaliClass}`}>
-                  {t("contactPage.subject")}
-                </label>
-                <input
-                  type="text"
-                  id="subject"
-                  value={formData.subject}
-                  onChange={handleChange}
-                  className={`w-full px-4 py-3 border border-gray-200 rounded-md focus:ring-2 focus:ring-[#41bfb8] focus:border-[#41bfb8] outline-none transition-all text-sm ${bengaliClass}`}
-                  placeholder={t("contactPage.howCanWeHelp")}
-                  required
-                />
+                <label htmlFor="subject" className={label}>{t("contactPage.subject")}</label>
+                <input type="text" id="subject" value={formData.subject} onChange={handleChange} className={`${field} ${bengaliClass}`} placeholder={t("contactPage.howCanWeHelp")} required />
               </div>
               <div>
-                <label htmlFor="message" className={`block text-sm font-medium text-gray-700 work mb-1.5 ${bengaliClass}`}>
-                  {t("contactPage.message")}
-                </label>
-                <textarea
-                  id="message"
-                  rows="5"
-                  value={formData.message}
-                  onChange={handleChange}
-                  className={`w-full px-4 py-3 border border-gray-200 rounded-md focus:ring-2 focus:ring-[#41bfb8] focus:border-[#41bfb8] outline-none transition-all text-sm resize-none ${bengaliClass}`}
-                  placeholder={t("contactPage.yourMessageHere")}
-                  required
-                ></textarea>
+                <label htmlFor="message" className={label}>{t("contactPage.message")}</label>
+                <textarea id="message" rows="6" value={formData.message} onChange={handleChange} className={`${field} resize-none ${bengaliClass}`} placeholder={t("contactPage.yourMessageHere")} required />
               </div>
-              {error && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-md text-red-600 text-sm">
-                  {error}
-                </div>
-              )}
+              {error && <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">{error}</div>}
               <button
                 type="submit"
                 disabled={loading}
-                className={`w-full flex items-center justify-center gap-2 px-6 py-3 bg-[#41bfb8] hover:bg-[#38a89d] text-white font-medium rounded-md transition-all hover:shadow-lg group disabled:opacity-50 disabled:cursor-not-allowed ${bengaliClass}`}
+                className={`group flex w-full items-center justify-center gap-2 rounded-md bg-[#EA580C] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:opacity-50 ${bengaliClass}`}
               >
                 {loading ? (
                   <>
-                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
                     <span>Sending...</span>
                   </>
                 ) : (
                   <>
-                    <LuSend className="text-lg group-hover:translate-x-1 transition-transform" />
+                    <LuSend aria-hidden="true" className="text-lg transition-transform group-hover:translate-x-1" />
                     <span>{t("contactPage.send")}</span>
                   </>
                 )}
@@ -279,63 +227,53 @@ const ContactPage = () => {
             </form>
           </div>
 
-          {/* Map & Social */}
-          <div className="space-y-6">
-            {/* Map */}
-            <div id="map" className="bg-white border border-gray-200 rounded-md overflow-hidden shadow-sm">
-              <iframe
-                src="https://www.google.com/maps?q=DIT+Project,+Marul+Badda,+Badda,+Dhaka,+Bangladesh&output=embed"
-                width="100%"
-                height="300"
-                className="border-0"
-                allowFullScreen
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                title="Extrain Skills Location"
-              />
-            </div>
+          <div id="map" className="flex flex-col overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
+            <iframe
+              src="https://www.google.com/maps?q=DIT+Project,+Marul+Badda,+Badda,+Dhaka,+Bangladesh&output=embed"
+              className="min-h-72 w-full flex-1 border-0"
+              allowFullScreen
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              title="Extrain Skills Location"
+            />
 
-            {/* Social Links */}
-            <div className="bg-white border border-gray-200 rounded-md p-6 shadow-sm">
-              <h3 className={`text-lg font-bold text-gray-800 outfit mb-4 ${bengaliClass}`}>{t("contactPage.followUs")}</h3>
-              <div className="flex flex-wrap gap-3">
-                {socialLinks.map((item, idx) => (
-                  <Link
-                    key={idx}
-                    href={item.href}
-                    target="_blank"
-                    className="group w-12 h-12 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition-all hover:scale-110"
-                    aria-label={item.label}
-                  >
-                    <item.icon className="text-lg text-gray-600 group-hover:text-gray-800" style={{ color: item.color }} />
-                  </Link>
-                ))}
+            {/* WhatsApp and social profiles */}
+            <div className="bg-gradient-to-br from-[#eef9f8] via-white to-[#FFF3E8] p-6">
+              <h3 className={`outfit text-lg font-bold text-gray-900 ${bengaliClass}`}>{t("contactPage.needQuickHelp")}</h3>
+              <p className={`mt-1 text-sm text-gray-600 ${bengaliClass}`}>{t("contactPage.whatsappDescription")}</p>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+                <a
+                  href={`https://wa.me/${whatsappNumber}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`group inline-flex items-center gap-2 rounded-md bg-[#25D366] px-5 py-2.5 font-semibold text-white transition-colors hover:bg-[#1EBE5A] ${bengaliClass}`}
+                >
+                  <FaWhatsapp aria-hidden="true" className="text-lg" />
+                  <span>{t("contactPage.chatWhatsapp")}</span>
+                  <LuArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-1" />
+                </a>
+                <div className="flex gap-2.5">
+                  {socialLinks
+                    .filter((item) => item.label !== "WhatsApp")
+                    .map((item) => (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        target="_blank"
+                        aria-label={item.label}
+                        title={item.label}
+                        className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-lg transition-all hover:-translate-y-0.5 hover:shadow-md"
+                        style={{ color: item.color }}
+                      >
+                        <item.icon aria-hidden="true" />
+                      </Link>
+                    ))}
+                </div>
               </div>
-              <p className={`mt-4 text-sm text-gray-500 work ${bengaliClass}`}>
-                {t("contactPage.socialDescription")}
-              </p>
-            </div>
-
-            {/* Quick Contact */}
-            <div className="bg-gradient-to-r from-[#41bfb8] to-[#38a89d] rounded-md p-6 text-white">
-              <h3 className={`text-lg font-bold outfit mb-2 ${bengaliClass}`}>{t("contactPage.needQuickHelp")}</h3>
-              <p className={`text-white/80 work text-sm mb-4 ${bengaliClass}`}>
-                {t("contactPage.whatsappDescription")}
-              </p>
-              <a
-                href={`https://wa.me/${whatsappNumber}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`inline-flex items-center gap-2 px-5 py-2.5 bg-white text-[#41bfb8] font-medium rounded-md hover:shadow-lg transition-all group ${bengaliClass}`}
-              >
-                <FaWhatsapp className="text-lg" />
-                <span>{t("contactPage.chatWhatsapp")}</span>
-                <LuArrowRight className="group-hover:translate-x-1 transition-transform" />
-              </a>
             </div>
           </div>
         </div>
-      </section>
+      </div>
     </div>
   );
 };

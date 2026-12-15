@@ -508,7 +508,7 @@ const ChatBot = () => {
       <style jsx global>{`
         /* ==========================================
            Extrain Skills ChatBot Styles
-           Brand: #41bfb8 (teal), #F79952 (orange)
+           Brand: #41bfb8 (teal), #EA580C (orange)
            ========================================== */
 
         /* ─── Floating Action Button ─────────────── */
@@ -573,7 +573,7 @@ const ChatBot = () => {
           width: 20px;
           height: 20px;
           border-radius: 50%;
-          background: #F79952;
+          background: #EA580C;
           color: white;
           font-size: 11px;
           font-weight: 700;
@@ -604,7 +604,7 @@ const ChatBot = () => {
           transform: translateX(10px);
           transition: all 0.3s;
           pointer-events: none;
-          font-family: 'Work Sans', sans-serif;
+          font-family: var(--font-anek), sans-serif;
         }
         .chatbot-fab:hover .chatbot-fab-tooltip {
           opacity: 1;
@@ -687,7 +687,7 @@ const ChatBot = () => {
           font-weight: 600;
           margin: 0;
           line-height: 1.2;
-          font-family: 'Outfit', sans-serif;
+          font-family: var(--font-anek), sans-serif;
         }
         .chatbot-header-status {
           font-size: 11px;
@@ -696,7 +696,7 @@ const ChatBot = () => {
           display: flex;
           align-items: center;
           gap: 4px;
-          font-family: 'Work Sans', sans-serif;
+          font-family: var(--font-anek), sans-serif;
         }
         .chatbot-status-dot {
           width: 6px;
@@ -808,7 +808,7 @@ const ChatBot = () => {
         .chatbot-bubble-content {
           font-size: 13.5px;
           line-height: 1.55;
-          font-family: 'Work Sans', 'Hind Siliguri', sans-serif;
+          font-family: var(--font-anek), sans-serif;
         }
         .chatbot-bubble-content .chatbot-line {
           display: block;
@@ -863,7 +863,7 @@ const ChatBot = () => {
           text-decoration: none;
           transition: all 0.2s;
           border: 1px solid #b2dfdb;
-          font-family: 'Work Sans', sans-serif;
+          font-family: var(--font-anek), sans-serif;
         }
         .chatbot-link-btn:hover {
           background: #41bfb8;
@@ -889,7 +889,7 @@ const ChatBot = () => {
           font-weight: 500;
           cursor: pointer;
           transition: all 0.2s;
-          font-family: 'Work Sans', 'Hind Siliguri', sans-serif;
+          font-family: var(--font-anek), sans-serif;
           white-space: nowrap;
         }
         .chatbot-quick-btn:hover {
@@ -952,7 +952,7 @@ const ChatBot = () => {
           font-size: 11px;
           cursor: pointer;
           transition: all 0.2s;
-          font-family: 'Work Sans', 'Hind Siliguri', sans-serif;
+          font-family: var(--font-anek), sans-serif;
           white-space: nowrap;
           line-height: 1.3;
         }
@@ -997,7 +997,7 @@ const ChatBot = () => {
           outline: none;
           font-size: 13.5px;
           color: #1f2937;
-          font-family: 'Work Sans', 'Hind Siliguri', sans-serif;
+          font-family: var(--font-anek), sans-serif;
         }
         .chatbot-input::placeholder {
           color: #9ca3af;
@@ -1035,7 +1035,7 @@ const ChatBot = () => {
           align-items: center;
           justify-content: center;
           gap: 4px;
-          font-family: 'Work Sans', sans-serif;
+          font-family: var(--font-anek), sans-serif;
         }
 
         /* ─── Responsive ─────────────────────────── */

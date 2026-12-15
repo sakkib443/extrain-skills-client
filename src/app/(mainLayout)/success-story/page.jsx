@@ -58,7 +58,7 @@ const SuccessHistoryPage = () => {
         {/* Background Decorations */}
         <div className="absolute inset-0 bg-gradient-to-br from-[#e8f9f9] via-white to-[#fff8f0]"></div>
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-gradient-to-br from-[#41bfb8]/10 to-transparent rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-gradient-to-tl from-[#F79952]/10 to-transparent rounded-full blur-3xl"></div>
+        <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-gradient-to-tl from-[#EA580C]/10 to-transparent rounded-full blur-3xl"></div>
 
         {/* Grid Pattern */}
         <div className="absolute inset-0 bg-[linear-gradient(rgba(65,191,184,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(65,191,184,0.03)_1px,transparent_1px)] bg-[size:50px_50px]"></div>
@@ -67,7 +67,7 @@ const SuccessHistoryPage = () => {
           <div className={`text-center max-w-3xl mx-auto transition-all duration-700 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'}`}>
             {/* Badge */}
             <div className="inline-flex items-center gap-2 mb-4 px-4 py-2 bg-white border border-gray-200 rounded-full shadow-sm">
-              <HiOutlineSparkles className="text-[#F79952] text-lg" />
+              <HiOutlineSparkles className="text-[#EA580C] text-lg" />
               <span className={`text-sm font-medium text-gray-700 work ${bengaliClass}`}>
                 {language === "bn" ? "আমাদের সাফল্যের গল্প" : "Our Success Stories"}
               </span>
@@ -110,7 +110,7 @@ const SuccessHistoryPage = () => {
             <div className="flex items-center justify-center gap-2">
               <div className="flex">
                 {[1, 2, 3, 4, 5].map(i => (
-                  <FaStar key={i} className="text-[#F79952] text-sm" />
+                  <FaStar key={i} className="text-[#EA580C] text-sm" />
                 ))}
               </div>
               <span className={`text-sm text-gray-600 work ${bengaliClass}`}>
@@ -168,7 +168,7 @@ const SuccessHistoryPage = () => {
                   </div>
 
                   {/* Badge */}
-                  <div className={`absolute top-3 left-3 px-3 py-1 bg-[#F79952] text-white text-xs font-medium rounded-lg ${bengaliClass}`}>
+                  <div className={`absolute top-3 left-3 px-3 py-1 bg-[#EA580C] text-white text-xs font-medium rounded-lg ${bengaliClass}`}>
                     {activeFilter === "journey"
                       ? (language === "bn" ? "সাফল্যের গল্প" : "Success Story")
                       : (language === "bn" ? "ফিডব্যাক" : "Feedback")}
@@ -187,7 +187,7 @@ const SuccessHistoryPage = () => {
 
         {/* CTA Section */}
         <div className={`text-center mt-12 transition-all duration-700 delay-500 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'}`}>
-          <div className="bg-gradient-to-r from-[#41bfb8]/10 via-white to-[#F79952]/10 rounded-2xl p-8 border border-gray-100">
+          <div className="bg-gradient-to-r from-[#41bfb8]/10 via-white to-[#EA580C]/10 rounded-2xl p-8 border border-gray-100">
             <h3 className={`text-2xl font-bold text-gray-800 outfit mb-3 ${bengaliClass}`}>
               {language === "bn" ? "পরবর্তী সাফল্যের গল্প আপনার হতে পারে!" : "Your Success Story Could Be Next!"}
             </h3>

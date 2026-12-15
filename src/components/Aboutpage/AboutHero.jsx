@@ -17,15 +17,15 @@ const AboutHero = () => {
       <div className="absolute top-20 left-10 w-72 h-72 bg-[#41bfb8]/10 rounded-full blur-3xl"></div>
       <div className="absolute bottom-20 right-10 w-80 h-80 bg-[#F79952]/10 rounded-full blur-3xl"></div>
 
-      <div className="container mx-auto px-4 lg:px-16 py-12 lg:py-16 relative z-10">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 relative z-10">
         <div className="flex flex-col lg:flex-row items-center gap-12">
           {/* Left - Original Image Layout */}
           <div className="w-full lg:w-1/2">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Large Image Left */}
-              <div className="relative h-80 md:h-[400px] rounded-md overflow-hidden shadow-lg group">
+              <div className="relative h-96 md:h-[31rem] rounded-md overflow-hidden shadow-lg group">
                 <Image
-                  src="/images/aboutpage/02.jpg"
+                  src="/images/aboutpage/seminar.webp"
                   alt="Extrain Skills"
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-500"
@@ -34,18 +34,18 @@ const AboutHero = () => {
 
               {/* Two Stacked Images Right */}
               <div className="grid grid-rows-2 gap-4">
-                <div className="relative h-[190px] rounded-md overflow-hidden shadow-lg group">
+                <div className="relative h-[15rem] rounded-md overflow-hidden shadow-lg group">
                   <Image
-                    src="/images/aboutpage/022.jpg"
-                    alt="Training Session"
+                    src="/images/events/training-session.webp"
+                    alt="A trainer presenting to a class"
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>
-                <div className="relative h-[190px] rounded-md overflow-hidden shadow-lg group">
+                <div className="relative h-[15rem] rounded-md overflow-hidden shadow-lg group">
                   <Image
-                    src="/images/aboutpage/033.jpg"
-                    alt="Students"
+                    src="/images/aboutpage/community.webp"
+                    alt="Our learning community"
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />

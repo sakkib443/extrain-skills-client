@@ -34,7 +34,7 @@ const WhatWeProvide = () => {
       titleKey: "lifetimeSupport",
       descKey: "lifetimeSupportDesc",
       emoji: "🚀",
-      color: "#F79952",
+      color: "#EA580C",
       bgColor: "#fffbeb"
     },
     {
@@ -48,15 +48,15 @@ const WhatWeProvide = () => {
   ];
 
   return (
-    <section className="relative py-16 lg:py-20 bg-gradient-to-b from-white via-slate-50/30 to-white overflow-hidden">
+    <section className="relative pt-8 pb-16 lg:pt-10 lg:pb-20 bg-gradient-to-b from-white via-slate-50/30 to-white overflow-hidden">
       {/* Animated Gradient Orbs */}
       <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-gradient-to-br from-[#41bfb8]/10 to-transparent rounded-full blur-3xl animate-blob"></div>
-      <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-gradient-to-tl from-[#F79952]/10 to-transparent rounded-full blur-3xl animate-blob animation-delay-2000"></div>
+      <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-gradient-to-tl from-[#EA580C]/10 to-transparent rounded-full blur-3xl animate-blob animation-delay-2000"></div>
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-purple-100/10 via-transparent to-[#41bfb8]/5 rounded-full blur-3xl animate-blob animation-delay-4000"></div>
 
       {/* Floating Geometric Shapes */}
       <div className="absolute top-20 right-[12%] w-16 h-16 border-2 border-[#41bfb8]/15 rounded-xl rotate-12 animate-float"></div>
-      <div className="absolute bottom-24 left-[10%] w-12 h-12 border-2 border-[#F79952]/15 rounded-lg -rotate-12 animate-float animation-delay-1000"></div>
+      <div className="absolute bottom-24 left-[10%] w-12 h-12 border-2 border-[#EA580C]/15 rounded-lg -rotate-12 animate-float animation-delay-1000"></div>
       <div className="absolute top-1/3 left-[5%] w-8 h-8 bg-[#41bfb8]/10 rounded-lg rotate-45 animate-float animation-delay-2000"></div>
       <div className="absolute bottom-1/3 right-[8%] w-10 h-10 border border-purple-200/20 rounded-full animate-float animation-delay-3000"></div>
 
@@ -64,7 +64,7 @@ const WhatWeProvide = () => {
       <svg className="absolute top-[15%] left-[20%] w-5 h-5 text-[#41bfb8]/30 animate-sparkle" viewBox="0 0 24 24" fill="currentColor">
         <path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z" />
       </svg>
-      <svg className="absolute bottom-[20%] right-[25%] w-4 h-4 text-[#F79952]/30 animate-sparkle animation-delay-2000" viewBox="0 0 24 24" fill="currentColor">
+      <svg className="absolute bottom-[20%] right-[25%] w-4 h-4 text-[#EA580C]/30 animate-sparkle animation-delay-2000" viewBox="0 0 24 24" fill="currentColor">
         <path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z" />
       </svg>
       <svg className="absolute top-[40%] right-[10%] w-3 h-3 text-[#41bfb8]/25 animate-sparkle animation-delay-4000" viewBox="0 0 24 24" fill="currentColor">
@@ -76,7 +76,7 @@ const WhatWeProvide = () => {
 
       {/* Floating Dots */}
       <div className="absolute top-[25%] right-[30%] w-2 h-2 bg-[#41bfb8] rounded-full animate-ping opacity-30"></div>
-      <div className="absolute bottom-[30%] left-[25%] w-1.5 h-1.5 bg-[#F79952] rounded-full animate-ping animation-delay-1000 opacity-30"></div>
+      <div className="absolute bottom-[30%] left-[25%] w-1.5 h-1.5 bg-[#EA580C] rounded-full animate-ping animation-delay-1000 opacity-30"></div>
       <div className="absolute top-[60%] left-[15%] w-2 h-2 bg-[#41bfb8]/50 rounded-full animate-ping animation-delay-3000 opacity-25"></div>
 
       <div ref={sectionRef} className="container mx-auto px-4 lg:px-16 relative z-10">
@@ -98,7 +98,7 @@ const WhatWeProvide = () => {
               hidden: { opacity: 0, y: 20, scale: 0.9 },
               visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.5, ease: [0.34, 1.56, 0.64, 1] } }
             }}
-            className="inline-flex items-center gap-2 mb-4 px-4 py-2 bg-gradient-to-r from-[#41bfb8]/10 to-[#F79952]/10 border border-[#41bfb8]/20 rounded-full"
+            className="inline-flex items-center gap-2 mb-4 px-4 py-2 bg-gradient-to-r from-[#41bfb8]/10 to-[#EA580C]/10 border border-[#41bfb8]/20 rounded-full"
           >
             <HiOutlineSparkles className="text-[#41bfb8] text-lg" />
             <span className={`text-sm font-medium text-gray-700 work ${bengaliClass}`}>{t("whatWeProvide.badge")}</span>

@@ -1,0 +1,76 @@
+/* The holder keeps its height, so the page never jumps when the bar becomes fixed. */
+.holder {
+  position: relative;
+  z-index: 40;
+  height: 92px;
+}
+
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  background: #fff;
+  transition: box-shadow 0.45s ease;
+}
+
+.row {
+  height: 92px;
+  transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.logo {
+  width: 184px;
+  flex-shrink: 0;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* After scrolling a little, the bar glides in from above, slightly slimmer. */
+.fixed {
+  position: fixed;
+  box-shadow: 0 10px 34px rgba(6, 27, 27, 0.1);
+  animation: glide 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.fixed .row {
+  height: 78px;
+}
+
+.fixed .logo {
+  width: 172px;
+}
+
+@media (min-width: 640px) {
+  .holder,
+  .row {
+    height: 104px;
+  }
+
+  .logo {
+    width: 220px;
+  }
+
+  .fixed .row {
+    height: 84px;
+  }
+
+  .fixed .logo {
+    width: 192px;
+  }
+}
+
+@keyframes glide {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fixed {
+    animation: none;
+  }
+
+  .bar,
+  .row,
+  .logo {
+    transition: none;
+  }
+}

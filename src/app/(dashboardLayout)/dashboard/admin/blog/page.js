@@ -156,7 +156,7 @@ export default function AdminBlogList() {
                                                         {blog.image ? (
                                                             <img src={blog.image} alt={blog.title} className="w-full h-full object-cover" />
                                                         ) : (
-                                                            <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#F79952] flex items-center justify-center text-white font-bold">
+                                                            <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#EA580C] flex items-center justify-center text-white font-bold">
                                                                 {blog.title?.charAt(0) || 'B'}
                                                             </div>
                                                         )}

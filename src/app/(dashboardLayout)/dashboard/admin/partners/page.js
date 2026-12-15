@@ -69,7 +69,7 @@ export default function AdminPartnerList() {
                 </div>
                 <div className="bg-white rounded-xl border border-slate-200 p-5">
                     <p className="text-slate-500 text-xs font-medium work uppercase tracking-wider">Colaboration</p>
-                    <p className="text-3xl font-bold text-[#F79952] mt-2 outfit">
+                    <p className="text-3xl font-bold text-[#EA580C] mt-2 outfit">
                         {partners.filter(p => p.category === 'Colaboration With').length}
                     </p>
                 </div>
@@ -143,7 +143,7 @@ export default function AdminPartnerList() {
                                             </td>
                                             <td className="px-6 py-4">
                                                 <span className={`px-3 py-1 rounded-full text-xs font-medium ${partner.category === 'Our Concern' ? 'bg-indigo-50 text-indigo-600' :
-                                                        partner.category === 'Colaboration With' ? 'bg-orange-50 text-[#F79952]' :
+                                                        partner.category === 'Colaboration With' ? 'bg-orange-50 text-[#EA580C]' :
                                                             'bg-purple-50 text-purple-600'
                                                     }`}>
                                                     {partner.category}

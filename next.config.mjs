@@ -5,6 +5,10 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const nextConfig = {
+  // The Success Story page is hidden for now; delete this block to bring it back
+  async redirects() {
+    return [{ source: "/success-story/:path*", destination: "/", permanent: false }];
+  },
   images: {
     remotePatterns: [
       {
@@ -26,6 +30,14 @@ const nextConfig = {
       {
         protocol: "https",
         hostname: "images.unsplash.com",
+      },
+      {
+        protocol: "https",
+        hostname: "img.freepik.com",
+      },
+      {
+        protocol: "https",
+        hostname: "randomuser.me",
       },
     ],
   },

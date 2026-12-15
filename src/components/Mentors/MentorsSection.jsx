@@ -2,191 +2,124 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { LuArrowRight, LuAward, LuUsers } from "react-icons/lu";
 import { useLanguage } from "@/context/LanguageContext";
 
-// Shimmer Loading Skeleton
-const MentorSkeleton = () => (
-  <div className="max-w-3xl mx-auto 2xl:w-[740px]">
-    <div className="bg-[#E1FCF9] border border-gray-200 rounded-md overflow-hidden p-6">
-      <div className="flex flex-col md:flex-row md:items-center gap-6">
-        {/* Image Skeleton with Shimmer */}
-        <div className="relative w-full lg:w-5/12 h-72 bg-gray-200 rounded-md overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 bg-[length:200%_100%] animate-shimmer"></div>
-        </div>
-
-        {/* Content Skeleton */}
-        <div className="flex-1 space-y-4">
-          {/* Name */}
-          <div className="relative h-8 bg-gray-200 rounded w-3/4 overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 bg-[length:200%_100%] animate-shimmer"></div>
-          </div>
-
-          {/* Designation */}
-          <div className="relative h-4 bg-gray-200 rounded w-1/2 overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 bg-[length:200%_100%] animate-shimmer"></div>
-          </div>
-
-          {/* Experience */}
-          <div className="relative h-4 bg-gray-200 rounded w-2/3 overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 bg-[length:200%_100%] animate-shimmer"></div>
-          </div>
-
-          {/* Work Experience Section */}
-          <div className="space-y-2 mt-6">
-            <div className="relative h-6 bg-gray-200 rounded w-1/3 overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 bg-[length:200%_100%] animate-shimmer"></div>
-            </div>
-            <div className="relative h-4 bg-gray-200 rounded w-full overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 bg-[length:200%_100%] animate-shimmer"></div>
-            </div>
-            <div className="relative h-4 bg-gray-200 rounded w-5/6 overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 bg-[length:200%_100%] animate-shimmer"></div>
-            </div>
-            <div className="relative h-4 bg-gray-200 rounded w-4/5 overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 bg-[length:200%_100%] animate-shimmer"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    {/* Shimmer Animation Style */}
-    <style jsx>{`
-      @keyframes shimmer {
-        0% { background-position: 200% 0; }
-        100% { background-position: -200% 0; }
-      }
-      .animate-shimmer {
-        animation: shimmer 1.5s infinite linear;
-      }
-    `}</style>
-  </div>
-);
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+// Four cards in a row on desktop; fewer mentors stay centred
+const CARD_WIDTH = "w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)] xl:w-[calc(31%-1rem)]";
 
 const MentorsSection = () => {
   const [mentors, setMentors] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [failed, setFailed] = useState(false);
   const { t, language } = useLanguage();
-  const bengaliClass = language === "bn" ? "hind-siliguri" : "";
+  const isBn = language === "bn";
+  const bengaliClass = isBn ? "hind-siliguri" : "";
+  const num = (value) => new Intl.NumberFormat(isBn ? "bn-BD" : "en-US").format(Number(value) || 0);
 
   useEffect(() => {
-    fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + "/api/mentors")
+    fetch(`${API_URL}/api/mentors`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch mentors");
         return res.json();
       })
-      .then((result) => {
-        // API returns {success: true, data: [...]}
-        setMentors(result.data || result);
-        setLoading(false);
-      })
+      .then((result) => setMentors(result.data || result))
       .catch((err) => {
         console.error("Error fetching mentors:", err);
-        setError("Failed to load mentors");
-        setLoading(false);
-      });
+        setFailed(true);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
-  if (error) {
-    return (
-      <div className="text-center py-16">
-        <p className="text-red-500">{error}</p>
-      </div>
-    );
-  }
+  const message = failed
+    ? isBn ? "মেন্টরদের তথ্য আনা যায়নি।" : "Could not load the mentors."
+    : !loading && mentors.length === 0
+      ? isBn ? "শিগগিরই মেন্টর যুক্ত হবে।" : "Mentors will be added soon."
+      : null;
 
   return (
-    <div>
-      <div className="w-full mt-10 pb-10">
-        <div className="mx-auto flex flex-wrap container justify-between gap-y-4 px-4">
-          {loading ? (
-            // Loading Skeletons
-            <>
-              <MentorSkeleton />
-              <MentorSkeleton />
-              <MentorSkeleton />
-              <MentorSkeleton />
-            </>
-          ) : (
-            mentors.map((mentor, index) => (
-              <div key={mentor._id || mentor.id || index}>
-                <div className="max-w-3xl mx-auto lg:h-84">
-                  <div className="group bg-[#E1FCF9] cursor-pointer hover:shadow-2xl 2xl:w-[740px] container transition-all duration-300 border border-gray-200 rounded-md overflow-hidden p-6 hover:border-[#41bfb8]/30">
-                    <Link href={`/mentors/${mentor._id || mentor.id}`}>
-                      <div className="flex flex-col md:flex-row md:items-center gap-6">
-                        <div className="relative w-full h-full lg:w-5/12 lg:h-72 rounded-md shadow-md overflow-hidden">
-                          <Image
-                            src={mentor?.image}
-                            alt={mentor?.name}
-                            width={300}
-                            height={300}
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                          {/* Hover Overlay with View Details */}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-end justify-center pb-6">
-                            <span className={`px-5 py-2.5 bg-white text-[#41bfb8] font-semibold rounded-md shadow-lg transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300 flex items-center gap-2 ${bengaliClass}`}>
-                              {t("mentorsPage.viewDetails")}
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                              </svg>
-                            </span>
-                          </div>
-                        </div>
-                        <div className="w-7/12">
-                          <h2 className="text-3xl font-bold text-gray-800 outfit">
-                            {mentor.name}
-                          </h2>
-                          <p className="csd work">
-                            {mentor?.designation}{" "}
-                            {mentor?.subject && `� ${mentor.subject}`}
-                          </p>
-                          <p className={`text-sm text-gray-500 mt-2 work ${bengaliClass}`}>
-                            ? {mentor?.training_experience?.years} {t("mentorsPage.yearsOfExperience")}
-                          </p>
+    <div className="container mx-auto px-4 py-8 sm:px-6 lg:px-8">
+      {message ? (
+        <p className={`py-10 text-center text-gray-500 ${bengaliClass}`}>{message}</p>
+      ) : (
+        <ul className="flex flex-wrap justify-center gap-6">
+          {loading
+            ? [1, 2, 3, 4].map((i) => <li key={i} className={`${CARD_WIDTH} h-[24rem] animate-pulse rounded-md bg-gray-100`} />)
+            : mentors.map((mentor, i) => {
+                const { years, students } = mentor.training_experience || {};
+                return (
+                  <li key={mentor._id || mentor.id} className={`course-in ${CARD_WIDTH}`} style={{ animationDelay: `${i * 60}ms` }}>
+                    <Link
+                      href={`/mentors/${mentor._id || mentor.id}`}
+                      className="group flex h-full flex-col overflow-hidden rounded-md border border-gray-200 bg-white transition-all duration-300 hover:-translate-y-1.5 hover:border-[#EA580C]/40 hover:shadow-xl"
+                    >
+                      {/* Cover banner */}
+                      <span className="relative block h-[clamp(7.5rem,17vh,10rem)] overflow-hidden bg-[#eef7f6]">
+                        <Image
+                          fill
+                          src={mentor.banner || "/images/mentor-banner.webp"}
+                          alt=""
+                          sizes="(min-width: 1280px) 30vw, (min-width: 640px) 60vw, 100vw"
+                          className="object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                        />
+                        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#061b1b]/60 via-[#061b1b]/25 to-[#0b7f79]/20" />
+                      </span>
 
-                          <div>
-                            <h3 className={`text-xl outfit mt-5 font-bold text-gray-800 mb-3 flex items-center ${bengaliClass}`}>
-                              <span className="w-3 h-3 bg-[#F79952] rounded-full mr-2"></span>
-                              {t("mentorsPage.workExperience")}
-                            </h3>
-                            <ul className="space-y-1 work">
-                              {mentor.work_experience
-                                ?.slice(0, 3)
-                                .map((work, idx) => (
-                                  <li
-                                    key={idx}
-                                    className="flex items-start text-[15px]"
-                                  >
-                                    <svg
-                                      className="h-5 w-5 cpr mr-2 mt-0.5 flex-shrink-0"
-                                      fill="none"
-                                      viewBox="0 0 24 24"
-                                      stroke="currentColor"
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                                      />
-                                    </svg>
-                                    <span className="crd">{work}</span>
-                                  </li>
-                                ))}
-                            </ul>
-                          </div>
-                        </div>
-                      </div>
+                      {/* Profile picture, overlapping the banner */}
+                      <span className="relative z-10 -mt-20 ml-4 block h-40 w-40 shrink-0 overflow-hidden rounded-md border-4 border-white bg-[#eef7f6] shadow-lg ring-2 ring-[#EA580C]/70">
+                        <Image fill src={mentor.image} alt={mentor.name} sizes="12rem" className="object-cover object-top" />
+                      </span>
+
+                      <span className="relative -mt-20 flex flex-1 flex-col bg-gradient-to-br from-[#eef9f8] via-white to-[#FFF3E8] px-4 pb-4 pt-[5.75rem]">
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                          <span className="absolute -bottom-12 -right-10 h-32 w-32 rounded-full bg-[#EA580C]/10 blur-2xl" />
+                          <span className="absolute -left-10 top-1/2 h-24 w-24 rounded-full bg-[#41bfb8]/10" />
+                          <span className="absolute right-4 top-4 h-14 w-20 bg-[radial-gradient(#41bfb8_1.5px,transparent_1.5px)] bg-[size:12px_12px] opacity-40" />
+                          <span className="absolute right-28 top-10 h-5 w-5 rotate-12 rounded-md border-[3px] border-[#EA580C]/20" />
+                        </span>
+                        <span className="relative flex flex-1 flex-col">
+                        <span className="text-2xl font-bold leading-snug text-gray-900">{mentor.name}</span>
+                        <span className="text-base font-semibold text-[#0b7f79]">{mentor.designation}</span>
+
+                        <span className="mt-3 flex h-6 flex-wrap gap-1.5 overflow-hidden">
+                          {mentor.specialized_area?.slice(0, 3).map((skill) => (
+                            <span key={skill} className="rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600">
+                              {skill}
+                            </span>
+                          ))}
+                        </span>
+
+                        <span className={`mt-auto flex items-center justify-between gap-2 border-t border-gray-100 pt-3 text-xs text-gray-500 ${bengaliClass}`}>
+                          <span className="flex flex-wrap gap-x-3 gap-y-1">
+                            {!years && !students && <span className="font-semibold text-gray-600">{t("mentorsPage.viewDetails")}</span>}
+                            {years && (
+                              <span className="inline-flex items-center gap-1.5">
+                                <LuAward aria-hidden="true" className="text-sm text-[#EA580C]" />
+                                {num(years)}+ {isBn ? "বছর" : "years"}
+                              </span>
+                            )}
+                            {students && (
+                              <span className="inline-flex items-center gap-1.5">
+                                <LuUsers aria-hidden="true" className="text-sm text-[#EA580C]" />
+                                {num(students)}+ {isBn ? "শিক্ষার্থী" : "students"}
+                              </span>
+                            )}
+                          </span>
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#061b1b] text-white transition-colors group-hover:bg-[#EA580C]">
+                            <LuArrowRight aria-hidden="true" />
+                            <span className="sr-only">{t("mentorsPage.viewDetails")}</span>
+                          </span>
+                        </span>
+                        </span>
+                      </span>
                     </Link>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+                  </li>
+                );
+              })}
+        </ul>
+      )}
     </div>
   );
 };

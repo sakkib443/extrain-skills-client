@@ -77,7 +77,7 @@ const LiveTodayModal = ({ seminar, onClose, onSuccess }) => {
     >
       <div className="relative bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden" style={{ maxHeight: '90vh', overflowY: 'auto' }}>
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#41bfb8] to-[#F79952] p-5 text-white relative">
+        <div className="bg-gradient-to-r from-[#41bfb8] to-[#EA580C] p-5 text-white relative">
           <button onClick={onClose} className="absolute top-4 right-4 text-white/80 hover:text-white">
             <FiX className="text-xl" />
           </button>
@@ -171,7 +171,7 @@ const LiveTodayModal = ({ seminar, onClose, onSuccess }) => {
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 px-4 py-2.5 bg-gradient-to-r from-[#41bfb8] to-[#F79952] text-white font-bold rounded-lg hover:shadow-lg transition-all flex items-center justify-center gap-2"
+              className="flex-1 px-4 py-2.5 bg-gradient-to-r from-[#41bfb8] to-[#EA580C] text-white font-bold rounded-lg hover:shadow-lg transition-all flex items-center justify-center gap-2"
             >
               {loading ? (
                 <><FiLoader className="animate-spin" /> Processing...</>

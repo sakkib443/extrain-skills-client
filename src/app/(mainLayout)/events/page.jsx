@@ -246,7 +246,7 @@ const LiveJoinModal = ({ seminar, onClose }) => {
         style={{ maxHeight: "90vh", overflowY: "auto" }}
       >
         {/* Header — Primary/Secondary gradient */}
-        <div className="bg-gradient-to-r from-[#41bfb8] to-[#F79952] p-5 text-white relative">
+        <div className="bg-gradient-to-r from-[#41bfb8] to-[#EA580C] p-5 text-white relative">
           <button onClick={onClose} className="absolute top-4 right-4 w-8 h-8 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-colors">
             <FiX className="text-lg" />
           </button>
@@ -266,7 +266,7 @@ const LiveJoinModal = ({ seminar, onClose }) => {
         <div className="p-6">
           {joined ? (
             <div className="text-center py-6">
-              <div className="w-20 h-20 bg-gradient-to-br from-[#41bfb8]/20 to-[#F79952]/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-20 h-20 bg-gradient-to-br from-[#41bfb8]/20 to-[#EA580C]/20 rounded-full flex items-center justify-center mx-auto mb-4">
                 <FiVideo className="text-3xl text-[#41bfb8]" />
               </div>
               <h4 className={`font-bold text-gray-800 text-xl mb-2 outfit ${bengaliClass}`}>
@@ -351,7 +351,7 @@ const LiveJoinModal = ({ seminar, onClose }) => {
 
               <button
                 type="submit" disabled={loading}
-                className={`w-full py-3.5 bg-gradient-to-r from-[#41bfb8] to-[#F79952] text-white font-bold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 text-base work ${bengaliClass}`}
+                className={`w-full py-3.5 bg-gradient-to-r from-[#41bfb8] to-[#EA580C] text-white font-bold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 text-base work ${bengaliClass}`}
               >
                 {loading ? (
                   <><FiLoader className="animate-spin" /> {language === "bn" ? "অপেক্ষা করুন..." : "Please wait..."}</>
@@ -393,7 +393,7 @@ const SeminarCard = ({ event, index, onRegister, isLive, onJoinLive }) => {
       {/* Live accent bar */}
       <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${isLive
         ? "bg-gradient-to-b from-red-400 to-red-600"
-        : "bg-gradient-to-b from-[#41bfb8] to-[#F79952] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+        : "bg-gradient-to-b from-[#41bfb8] to-[#EA580C] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
         }`}></div>
 
       <div className="flex flex-col md:flex-row items-stretch">
@@ -404,7 +404,7 @@ const SeminarCard = ({ event, index, onRegister, isLive, onJoinLive }) => {
               {String(index + 1).padStart(2, "0")}
             </span>
           </div>
-          <div className="relative w-32 h-20 rounded-lg overflow-hidden shrink-0 shadow-sm bg-gradient-to-br from-[#41bfb8]/10 to-[#F79952]/10">
+          <div className="relative w-32 h-20 rounded-lg overflow-hidden shrink-0 shadow-sm bg-gradient-to-br from-[#41bfb8]/10 to-[#EA580C]/10">
             {event.bannerImage ? (
               <Image src={event.bannerImage} alt={event.title} fill className="object-cover group-hover:scale-110 transition-transform duration-500" />
             ) : (
@@ -424,7 +424,7 @@ const SeminarCard = ({ event, index, onRegister, isLive, onJoinLive }) => {
               ) : event.type === "online" ? (
                 <><span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span> ONLINE</>
               ) : (
-                <><span className="w-1.5 h-1.5 bg-[#F79952] rounded-full"></span> VENUE</>
+                <><span className="w-1.5 h-1.5 bg-[#EA580C] rounded-full"></span> VENUE</>
               )}
             </div>
           </div>
@@ -435,7 +435,7 @@ const SeminarCard = ({ event, index, onRegister, isLive, onJoinLive }) => {
           <div className="flex items-center gap-2 mb-2">
             <span className={`px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider rounded-md
               ${event.type === "online" ? "bg-green-50 text-green-600 border border-green-100"
-                : "bg-[#F79952]/10 text-[#F79952] border border-[#F79952]/20"}`}
+                : "bg-[#EA580C]/10 text-[#EA580C] border border-[#EA580C]/20"}`}
             >
               {event.type === "online" ? (language === "bn" ? "অনলাইন" : "Online")
                 : event.type === "offline" ? (language === "bn" ? "অফলাইন" : "Offline")
@@ -570,11 +570,11 @@ const EventsPage = () => {
       <section className="relative bg-gradient-to-br from-[#e8f9f9] via-white to-[#fff8f0] overflow-hidden border-b border-gray-200">
         <div className="absolute inset-0 bg-[linear-gradient(rgba(65,191,184,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(65,191,184,0.03)_1px,transparent_1px)] bg-[size:40px_40px]"></div>
         <div className="absolute top-10 left-10 w-60 h-60 bg-[#41bfb8]/10 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-10 right-10 w-60 h-60 bg-[#F79952]/10 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-10 right-10 w-60 h-60 bg-[#EA580C]/10 rounded-full blur-3xl"></div>
         <div className="container mx-auto px-4 lg:px-16 py-10 lg:py-12 relative z-10">
           <div className="text-center max-w-2xl mx-auto">
-            <div className="inline-flex items-center gap-2 mb-3 px-3 py-1.5 bg-[#F79952]/10 border border-[#F79952]/20 rounded-full">
-              <HiOutlineCalendarDays className="text-[#F79952] text-base" />
+            <div className="inline-flex items-center gap-2 mb-3 px-3 py-1.5 bg-[#EA580C]/10 border border-[#EA580C]/20 rounded-full">
+              <HiOutlineCalendarDays className="text-[#EA580C] text-base" />
               <span className={`text-xs font-medium text-gray-700 work ${bengaliClass}`}>
                 {t("eventsPage.badge")}
               </span>

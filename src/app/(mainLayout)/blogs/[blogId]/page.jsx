@@ -138,7 +138,7 @@ const SingleBlog = () => {
                                 {blog.category || 'Blog'}
                             </span>
                             {blog.featured && (
-                                <span className="px-4 py-1.5 bg-gradient-to-r from-[#F79952] to-[#f97316] rounded-md text-white text-xs font-bold uppercase tracking-widest work shadow-lg shadow-orange-200/50">
+                                <span className="px-4 py-1.5 bg-gradient-to-r from-[#EA580C] to-[#f97316] rounded-md text-white text-xs font-bold uppercase tracking-widest work shadow-lg shadow-orange-200/50">
                                     Featured
                                 </span>
                             )}
@@ -215,7 +215,7 @@ const SingleBlog = () => {
                                     className="w-full aspect-video object-cover"
                                 />
                             ) : (
-                                <div className="w-full aspect-video bg-gradient-to-br from-[#41bfb8] to-[#F79952] flex items-center justify-center">
+                                <div className="w-full aspect-video bg-gradient-to-br from-[#41bfb8] to-[#EA580C] flex items-center justify-center">
                                     <HiOutlineNewspaper className="text-white text-7xl opacity-50" />
                                 </div>
                             )}
@@ -321,7 +321,7 @@ const SingleBlog = () => {
                                 {language === 'bn' ? 'লেখক' : 'About the Author'}
                             </h3>
                             <div className="flex items-center gap-4">
-                                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#41bfb8] to-[#F79952] flex items-center justify-center text-white text-2xl font-bold">
+                                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#41bfb8] to-[#EA580C] flex items-center justify-center text-white text-2xl font-bold">
                                     {blog.author?.charAt(0) || 'A'}
                                 </div>
                                 <div>
@@ -359,7 +359,7 @@ const SingleBlog = () => {
                                                             className="w-full h-full object-cover group-hover:scale-110 transition-transform"
                                                         />
                                                     ) : (
-                                                        <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#F79952] flex items-center justify-center">
+                                                        <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#EA580C] flex items-center justify-center">
                                                             <HiOutlineNewspaper className="text-white text-lg opacity-50" />
                                                         </div>
                                                     )}

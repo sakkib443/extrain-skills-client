@@ -6,14 +6,19 @@ import { useSelector } from "react-redux";
 import { BiCategory } from "react-icons/bi";
 import { FaStar } from "react-icons/fa";
 import { FiShoppingCart } from "react-icons/fi";
-import { LuBookOpenCheck, LuClock, LuUsers, LuEye } from "react-icons/lu";
+import { LuArrowRight, LuBookOpenCheck, LuCirclePlay, LuClock, LuEye, LuMonitorPlay, LuRadio, LuUsers } from "react-icons/lu";
 import { HiOutlinePlayCircle, HiOutlineCheckCircle } from "react-icons/hi2";
 import { useSettings } from "@/context/SettingsContext";
+import { useLanguage } from "@/context/LanguageContext";
+
+const toBn = (n) => new Intl.NumberFormat("bn-BD").format(n);
 
 const CourseCard = ({ course, isGridView = true }) => {
   const courseId = course.id || course._id;
   const { items: categories = [] } = useSelector((state) => state.categories);
   const { settings } = useSettings();
+  const { language } = useLanguage();
+  const isBn = language === "bn";
   const rawWhatsappNumber = '8801711946614';
   const whatsappNumber = rawWhatsappNumber.replace(/[^0-9]/g, '');
 
@@ -46,16 +51,16 @@ const CourseCard = ({ course, isGridView = true }) => {
 
               {/* Type Badge */}
               <div className="absolute top-3 left-3">
-                <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#F79952] text-white text-xs font-semibold rounded-md shadow-lg">
+                <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#EA580C] text-white text-xs font-semibold rounded-md shadow-lg">
                   {course.type}
                 </span>
               </div>
 
               {/* Rating Badge */}
               <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 bg-white/95 backdrop-blur-sm rounded-md shadow-lg">
-                <FaStar className="text-[#F79952] text-sm" />
+                <FaStar className="text-[#EA580C] text-sm" />
                 <span className="text-sm font-bold text-gray-800">{course.rating || 5}</span>
-                <span className="text-xs text-gray-500">({Math.floor(Math.random() * 50) + 10})</span>
+                <span className="text-xs text-gray-500">{course.totalRating && `(${course.totalRating})`}</span>
               </div>
 
               {/* Student Count Badge */}
@@ -126,7 +131,7 @@ const CourseCard = ({ course, isGridView = true }) => {
                     {[...Array(5)].map((_, i) => (
                       <FaStar
                         key={i}
-                        className={`text-xs ${i < (course.rating || 5) ? "text-[#F79952]" : "text-gray-200"}`}
+                        className={`text-xs ${i < (course.rating || 5) ? "text-[#EA580C]" : "text-gray-200"}`}
                       />
                     ))}
                   </div>
@@ -146,7 +151,7 @@ const CourseCard = ({ course, isGridView = true }) => {
                 </Link>
                 <Link
                   href={`/checkout/${courseId}`}
-                  className="w-full flex items-center justify-center gap-2 border border-gray-200 bg-white text-[#F79952] hover:bg-[#F79952] hover:text-white hover:border-[#F79952] px-4 py-2.5 rounded-md font-medium text-sm work transition-all duration-300"
+                  className="w-full flex items-center justify-center gap-2 border border-gray-200 bg-white text-[#EA580C] hover:bg-[#EA580C] hover:text-white hover:border-[#EA580C] px-4 py-2.5 rounded-md font-medium text-sm work transition-all duration-300"
                 >
                   <FiShoppingCart className="text-lg" />
                   <span>Enroll Now</span>
@@ -159,117 +164,86 @@ const CourseCard = ({ course, isGridView = true }) => {
     );
   }
 
-  // Grid View Layout (Original)
+  // Grid View Layout
+  const num = (n) => (isBn ? toBn(n) : n.toLocaleString("en-US"));
+  const months = Number(course.durationMonth) || 0;
+  const lessons = Number(course.lectures) || 0;
+  const students = Number(course.totalStudentsEnroll) || 0;
+  const meta = [
+    months && { Icon: LuClock, text: isBn ? `${num(months)} মাস` : `${months} months` },
+    lessons && { Icon: LuCirclePlay, text: isBn ? `${num(lessons)} ক্লাস` : `${lessons} lessons` },
+    students && { Icon: LuUsers, text: `${num(students)}+` },
+  ].filter(Boolean);
+  const hasOffer = course.offerPrice && course.offerPrice !== course.fee;
+  const TypeIcon = course.type === "Recorded" ? LuMonitorPlay : LuRadio;
+
   return (
-    <div className="group relative w-full">
-      {/* Card Container */}
-      <div className="relative bg-white rounded-md border border-gray-100 overflow-hidden transition-all duration-500 hover:shadow-2xl hover:shadow-gray-200/60 hover:-translate-y-2 hover:border-transparent">
+    <Link
+      href={`/courses/${courseId}`}
+      className="group relative flex h-full w-full flex-col rounded-md border border-gray-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#EA580C]/30 hover:shadow-[0_24px_48px_-12px_rgba(234,88,12,0.25)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#EA580C]"
+    >
+      {/* Image */}
+      <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-gray-100">
+        <Image
+          fill
+          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          src={course.image}
+          alt={course.title}
+          className="object-cover transition-transform duration-700 group-hover:scale-110"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/0 to-black/10" />
 
-        {/* Image Container */}
-        <div className="relative h-48 w-full overflow-hidden">
-          <Link href={`/courses/${courseId}`}>
-            <Image
-              width={400}
-              height={250}
-              src={course.image}
-              alt={course.title}
-              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-            />
-          </Link>
+        {course.type && (
+          <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-md bg-white/20 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/30 backdrop-blur-md">
+            <TypeIcon aria-hidden="true" className="text-sm" />
+            {course.type}
+          </span>
+        )}
+        {course.rating && (
+          <span className="absolute right-3 top-3 flex items-center gap-1 rounded-md bg-white px-2.5 py-1.5 text-xs font-bold text-gray-900 shadow-sm">
+            <FaStar className="text-[#F59E0B]" aria-hidden="true" />
+            {course.rating}
+            {course.totalRating && <span className="font-medium text-gray-500">({course.totalRating})</span>}
+          </span>
+        )}
 
-          {/* Overlay Gradient */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-
-          {/* Type Badge */}
-          <div className="absolute top-3 left-3">
-            <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#F79952] text-white text-xs font-medium rounded-md shadow-lg">
-              {course.type}
-            </span>
-          </div>
-
-          {/* Play Button Overlay */}
-          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300">
-            <div className="w-14 h-14 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-xl transform scale-75 group-hover:scale-100 transition-transform duration-300">
-              <HiOutlinePlayCircle className="w-8 h-8 text-[#41bfb8]" />
-            </div>
-          </div>
-
-          {/* Rating Badge */}
-          <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-1 bg-white/95 backdrop-blur-sm rounded-md shadow-lg">
-            <FaStar className="text-[#F79952] text-sm" />
-            <span className="text-sm font-semibold text-gray-800">{course.rating || 5}</span>
-          </div>
+        {/* Price */}
+        <div className="absolute bottom-3 left-3 flex items-baseline gap-2 rounded-md bg-[#EA580C] px-3.5 py-2 text-white shadow-lg shadow-black/20">
+          <span className="text-lg font-bold leading-none">{hasOffer ? course.offerPrice : course.fee}</span>
+          {hasOffer && <span className="text-xs leading-none text-white/75 line-through">{course.fee}</span>}
         </div>
-
-        {/* Content */}
-        <div className="p-4 space-y-3">
-          {/* Category */}
-          <div className="flex items-center gap-1.5 text-gray-500">
-            <BiCategory className="text-[#41bfb8]" />
-            <span className="text-xs work">{getCategoryName(course.category)}</span>
-          </div>
-
-          {/* Title */}
-          <Link href={`/courses/${courseId}`}>
-            <h3 className="text-lg font-bold text-gray-800 outfit-semibold line-clamp-2 group-hover:text-[#41bfb8] transition-colors duration-300 leading-tight min-h-[48px]">
-              {course.title}
-            </h3>
-          </Link>
-
-          {/* Meta Info */}
-          <div className="flex items-center gap-4 text-xs text-gray-500 work">
-            <div className="flex items-center gap-1">
-              <LuClock className="text-[#41bfb8]" />
-              <span>3 Months</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <LuUsers className="text-[#41bfb8]" />
-              <span>50+ Enrolled</span>
-            </div>
-          </div>
-
-          {/* Divider */}
-          <div className="h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent"></div>
-
-          {/* Price & Rating Row */}
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-xs text-gray-400 work">Course Fee</span>
-              <p className="text-xl font-bold text-[#41bfb8] outfit">{course.fee}</p>
-            </div>
-            <div className="flex gap-0.5">
-              {[...Array(5)].map((_, i) => (
-                <FaStar
-                  key={i}
-                  className={`text-sm ${i < (course.rating || 5) ? "text-[#F79952]" : "text-gray-200"}`}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* CTA Buttons */}
-          <div className="flex gap-2 pt-2">
-            <Link
-              href={`/courses/${courseId}`}
-              className="flex-1 flex items-center justify-center gap-2 bg-[#41bfb8] hover:bg-[#38a89d] text-white px-4 py-2.5 rounded-md font-medium text-sm work transition-all duration-300"
-            >
-              <LuBookOpenCheck className="text-lg" />
-              <span>Details</span>
-            </Link>
-            <Link
-              href={`/checkout/${courseId}`}
-              className="flex items-center justify-center gap-2 border border-gray-200 text-[#F79952] hover:bg-[#F79952] hover:text-white hover:border-[#F79952] px-4 py-2.5 rounded-md font-medium text-sm work transition-all duration-300"
-            >
-              <FiShoppingCart className="text-lg" />
-              <span>Enroll</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* Bottom Accent Line */}
-        <div className="absolute bottom-0 left-0 w-0 group-hover:w-full h-1 bg-gradient-to-r from-[#41bfb8] to-[#F79952] transition-all duration-500"></div>
       </div>
-    </div>
+
+      {/* Body */}
+      <div className="flex flex-1 flex-col px-2 pb-2 pt-4">
+        <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#EA580C]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#EA580C]" />
+          {getCategoryName(course.category)}
+        </span>
+
+        <h3 className="mt-2 line-clamp-2 text-lg font-semibold leading-snug text-gray-900 transition-colors group-hover:text-[#EA580C]">
+          {course.title}
+        </h3>
+
+        {meta.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {meta.map(({ Icon, text }) => (
+              <span key={text} className="flex items-center gap-1.5 rounded-md bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-600">
+                <Icon aria-hidden="true" className="text-sm text-[#41bfb8]" />
+                {text}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-auto flex items-center justify-between pt-5">
+          <span className="text-sm font-semibold text-gray-900">{isBn ? "বিস্তারিত দেখুন" : "View details"}</span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-md bg-gray-900 text-white transition-all duration-300 group-hover:-rotate-45 group-hover:bg-[#EA580C]">
+            <LuArrowRight aria-hidden="true" className="text-lg" />
+          </span>
+        </div>
+      </div>
+    </Link>
   );
 };
 

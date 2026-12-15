@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { BiCategory, BiMenu, BiX } from "react-icons/bi";
 import { LuBookOpenCheck, LuChevronDown, LuLogOut, LuLayoutDashboard } from "react-icons/lu";
 import { HiOutlineSparkles, HiOutlineUserCircle } from "react-icons/hi2";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { useLanguage } from "@/context/LanguageContext";
+import styles from "./Navbar.module.css";
 
 const Navbar = () => {
   const [isSticky, setIsSticky] = useState(false);
+  const holderRef = useRef(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [user, setUser] = useState(null);
   const pathname = usePathname();
@@ -35,9 +37,12 @@ const Navbar = () => {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsSticky(window.scrollY > 20);
+      const top = holderRef.current?.offsetTop ?? 0;
+      // Scrolls away with the page first, then glides in; goes back only at the very top.
+      setIsSticky((fixed) => window.scrollY > (fixed ? top : top + 180));
     };
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -46,7 +51,7 @@ const Navbar = () => {
 
   const courseTypes = [
     { key: "Online", label: t("navbar.onlineCourse") },
-    { key: "Offline", label: t("navbar.offlineCourse") },
+    // Offline courses are hidden for now: { key: "Offline", label: t("navbar.offlineCourse") },
     { key: "Recorded", label: t("navbar.recordedCourse") },
   ];
 
@@ -58,14 +63,14 @@ const Navbar = () => {
   const menu = [
     { href: "/", label: t("navbar.home") },
     { href: "/courses", label: t("navbar.courses") },
+    { href: "/earn-with-ai-video-editing", label: t("navbar.aiVideoEditing") },
 
-    { href: "/success-story", label: t("navbar.successHistory") },
+    // Success Story page is hidden for now: { href: "/success-story", label: t("navbar.successHistory") },
     { href: "/mentors", label: t("navbar.mentors") },
     // { href: "/blogs", label: t("navbar.blogs") },
     { href: "/about", label: t("navbar.about") },
 
     { href: "/contact", label: t("navbar.contact") },
-    { href: "/certification", label: t("navbar.certification") },
   ];
 
   // Apply Bengali font class when language is Bengali
@@ -75,21 +80,21 @@ const Navbar = () => {
     <>
       {/* Mobile Menu Overlay */}
       <div
-        className={`fixed inset-0 bg-black/40 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-300 cursor-pointer ${isMobileMenuOpen ? "opacity-100 visible" : "opacity-0 invisible"
+        className={`fixed inset-0 bg-black/40 backdrop-blur-sm z-40 xl:hidden transition-opacity duration-300 cursor-pointer ${isMobileMenuOpen ? "opacity-100 visible" : "opacity-0 invisible"
           }`}
         onClick={closeMobileMenu}
       />
 
       {/* Mobile Menu Panel */}
       <div
-        className={`fixed lg:hidden top-0 left-0 w-[80%] max-w-[320px] h-screen overflow-y-auto bg-gradient-to-b from-white to-gray-50 shadow-2xl z-50 transform transition-transform duration-500 ease-out ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        className={`fixed xl:hidden top-0 left-0 w-[80%] max-w-[320px] h-screen overflow-y-auto bg-gradient-to-b from-white to-gray-50 z-50 transform transition-transform duration-500 ease-out ${isMobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
           }`}
       >
         {/* Mobile Menu Header */}
         <div className="flex items-center justify-between p-5 border-b border-gray-100">
           <Link href="/" onClick={closeMobileMenu}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="w-32 cursor-pointer" src="/images/Extrain Logo-06.png" alt="Extrain Skills" />
+            <img className="w-44 cursor-pointer" src="/images/brand/extrain-skills-logo-v6.svg" alt="Extrain Skills" />
           </Link>
           <button
             onClick={closeMobileMenu}
@@ -139,7 +144,7 @@ const Navbar = () => {
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img src={user.image} alt={user.name} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#F79952] flex items-center justify-center text-white font-bold">
+                      <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#EA580C] flex items-center justify-center text-white font-bold">
                         {(user.name || user.gmail || "U").charAt(0).toUpperCase()}
                       </div>
                     )}
@@ -186,95 +191,84 @@ const Navbar = () => {
       </div>
 
       {/* Main Navbar */}
-      <nav
-        className={`outfit sticky top-0 z-40 transition-all duration-500 ease-out ${isSticky
-          ? "bg-white/95 backdrop-blur-xl shadow-lg shadow-gray-200/50 border-b border-gray-100"
-          : "bg-white border-b border-gray-100"
-          }`}
-      >
-        <div className="container mx-auto px-4">
-          <div className="flex justify-between items-center h-[80px]">
+      <div ref={holderRef} className={styles.holder}>
+      <nav className={`${styles.bar} ${isSticky ? styles.fixed : ""}`}>
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className={`flex justify-between items-center ${styles.row}`}>
             {/* Logo Section */}
             <div className="flex items-center gap-6 lg:gap-10">
               <Link href="/" className="relative group flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  className="w-32 lg:w-40 transition-transform duration-300 group-hover:scale-105"
-                  src="/images/Extrain Logo-06.png"
+                  className={styles.logo}
+                  src="/images/brand/extrain-skills-logo-v6.svg"
                   alt="Extrain Skills"
                 />
               </Link>
-
-              {/* Category Dropdown - Desktop */}
-              <div className="hidden md:block h-8 w-px bg-gradient-to-b from-transparent via-gray-200 to-transparent"></div>
-
-              <div className="relative group hidden md:flex items-center gap-2 cursor-pointer">
-                <div className="flex items-center gap-2 px-4 py-2 rounded-md bg-gray-50 hover:bg-gray-100 border border-gray-100 hover:border-gray-200 transition-all duration-300">
-                  <BiCategory className="text-2xl text-[#41bfb8]" />
-                  <span className={`text-[15px] font-medium text-gray-700 ${bengaliClass}`}>{t("navbar.category")}</span>
-                  <LuChevronDown className="text-gray-400 group-hover:rotate-180 transition-transform duration-300" />
-                </div>
-
-                {/* Dropdown Menu */}
-                <div className="absolute top-full mt-3 left-0 w-56 bg-white rounded-md shadow-xl shadow-gray-200/50 border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 translate-y-2 transition-all duration-300 z-50 overflow-hidden">
-                  <div className="p-2">
-                    {courseTypes.map((type, index) => (
-                      <button
-                        key={type.key}
-                        onClick={() => handleCourseTypeClick(type.key)}
-                        className="w-full flex items-center gap-3 px-4 py-3 rounded-md text-left hover:bg-gradient-to-r hover:from-[#41bfb8]/10 hover:to-transparent transition-all duration-200 group/item"
-                      >
-                        <span className="w-2 h-2 rounded-full bg-gradient-to-r from-[#41bfb8] to-[#F79952] opacity-0 group-hover/item:opacity-100 transition-opacity"></span>
-                        <span className={`text-[14px] text-gray-600 group-hover/item:text-gray-900 font-medium transition-colors ${bengaliClass}`}>
-                          {type.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="h-1 bg-gradient-to-r from-[#41bfb8] via-[#F79952] to-[#41bfb8]"></div>
-                </div>
-              </div>
             </div>
 
             {/* Navigation Links - Desktop */}
-            <div className="hidden lg:flex items-center gap-1 xl:gap-2">
-              {menu.map(({ href, label }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className={`relative px-4 py-2 font-medium text-[15px] transition-all duration-300 cursor-pointer ${bengaliClass} ${pathname === href
-                    ? "text-[#41bfb8]"
-                    : "text-gray-600 hover:text-[#41bfb8]"
-                    }`}
+            <div className="hidden items-center gap-5 xl:flex 2xl:gap-7">
+              <div className="group relative">
+                <button
+                  type="button"
+                  aria-haspopup="true"
+                  className="flex items-center gap-2 whitespace-nowrap rounded-lg border-[1.5px] border-[#41bfb8] px-4 py-2.5 text-base font-semibold leading-none text-[#0f766e] transition-colors hover:bg-[#e9f8f7] group-focus-within:bg-[#e9f8f7]"
                 >
-                  {label}
+                  <BiCategory aria-hidden="true" className="text-xl" />
+                  {t("navbar.category")}
+                  <LuChevronDown aria-hidden="true" className="text-sm transition-transform duration-200 group-hover:rotate-180" />
+                </button>
+                <div className="invisible absolute left-0 top-full z-50 pt-3 opacity-0 transition-opacity duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                  <div className="w-56 rounded-xl bg-white p-2 shadow-[0_16px_48px_rgba(6,27,27,0.16)]">
+                    {courseTypes.map((type) => (
+                      <button
+                        key={type.key}
+                        type="button"
+                        onClick={() => handleCourseTypeClick(type.key)}
+                        className="w-full rounded-lg px-4 py-3 text-left text-base font-medium text-[#33494a] transition-colors hover:bg-[#eef5f5] hover:text-[#061b1b]"
+                      >
+                        {type.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
 
-                  {/* Simple Underline Indicator */}
-                  <span
-                    className={`absolute bottom-0 left-1/2 -translate-x-1/2 h-[2px] bg-[#41bfb8] transition-all duration-300 ${pathname === href ? "w-6" : "w-0 group-hover:w-4"
-                      }`}
-                  ></span>
-                </Link>
-              ))}
+              {menu.map(({ href, label }) => {
+                const active = pathname === href;
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className={`whitespace-nowrap py-2 text-base font-medium transition-colors ${
+                      active ? "text-[#EA580C]" : "text-[#33494a] hover:text-[#061b1b]"
+                    }`}
+                  >
+                    {label}
+                  </Link>
+                );
+              })}
             </div>
 
             {/* CTA Button & Mobile Toggle */}
             <div className="flex items-center gap-3">
               {/* Language Switcher - Desktop */}
-              <div className="hidden lg:block">
+              <div className="hidden xl:block">
                 <LanguageSwitcher />
               </div>
 
               {/* Login / User Profile - Desktop */}
               {user ? (
-                <div className="hidden lg:block relative group">
+                <div className="hidden xl:block relative group">
                   <button className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-gray-100 hover:border-gray-200 bg-white hover:bg-gray-50 transition-all duration-300 cursor-pointer">
                     <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-[#41bfb8] shadow-sm">
                       {user.image ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img src={user.image} alt={user.firstName || user.name || "User"} className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#F79952] flex items-center justify-center text-white font-bold text-sm">
+                        <div className="w-full h-full bg-gradient-to-br from-[#41bfb8] to-[#EA580C] flex items-center justify-center text-white font-bold text-sm">
                           {(user.firstName || user.name || user.email || "U").charAt(0).toUpperCase()}
                         </div>
                       )}
@@ -315,26 +309,18 @@ const Navbar = () => {
                   </div>
                 </div>
               ) : (
-                <Link href={`/login?redirect=${encodeURIComponent(pathname)}`} className="hidden lg:block">
-                  <div className="relative group overflow-hidden rounded-md">
-                    <div className="absolute inset-0 bg-gradient-to-r from-[#41bfb8] via-[#2dd4bf] to-[#41bfb8] bg-[length:200%_100%] group-hover:animate-[shimmer_2s_linear_infinite] transition-all"></div>
-                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                      <div className="absolute inset-0 bg-[#41bfb8] blur-xl opacity-40"></div>
-                    </div>
-                    <div className="relative flex gap-2 items-center px-5 py-2.5">
-                      <HiOutlineUserCircle className="text-xl text-white group-hover:scale-110 transition-transform duration-300" />
-                      <span className={`text-white font-semibold text-[14px] tracking-wide ${bengaliClass}`}>
-                        {t("navbar.signIn")}
-                      </span>
-                    </div>
-                  </div>
+                <Link
+                  href={`/login?redirect=${encodeURIComponent(pathname)}`}
+                  className="hidden whitespace-nowrap rounded-lg bg-[#061b1b] px-6 py-3 text-base font-semibold leading-none text-white transition-colors hover:bg-[#0b3a38] xl:block"
+                >
+                  {t("navbar.signIn")}
                 </Link>
               )}
 
 
               {/* Mobile Menu Toggle */}
               <button
-                className="lg:hidden relative w-11 h-11 flex items-center justify-center rounded-md bg-gray-50 hover:bg-gray-100 border border-gray-100 transition-all duration-300"
+                className="xl:hidden relative w-11 h-11 flex items-center justify-center rounded-lg bg-[#eef5f5] hover:bg-[#e1eeed] transition-colors duration-300"
                 onClick={toggleMobileMenu}
               >
                 <div className="relative w-5 h-4 flex flex-col justify-between">
@@ -356,18 +342,7 @@ const Navbar = () => {
           </div>
         </div>
       </nav>
-
-      {/* Shimmer Animation Keyframe */}
-      <style jsx>{`
-        @keyframes shimmer {
-          0% {
-            background-position: 200% 0;
-          }
-          100% {
-            background-position: -200% 0;
-          }
-        }
-      `}</style>
+      </div>
     </>
   );
 };

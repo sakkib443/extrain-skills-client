@@ -23,7 +23,7 @@ const mentorValidationSchema = z.object({
         years: z.string().min(1, 'Years is required'),
         students: z.string().min(1, 'Students count is required'),
     }),
-    image: z.string().url('Valid image URL is required'),
+    image: z.string().regex(/^(https?:\/\/|\/)\S+$/, 'Use a full link or a path starting with /'),
     details: z.string().min(1, 'Details is required'),
     lifeJourney: z.string().min(1, 'Life journey is required'),
 });
@@ -78,7 +78,7 @@ const MentorEditMentor = () => {
         try {
             const response = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')}/api/mentors/${id}`, {
                 method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
                 body: JSON.stringify(data),
             });
 
@@ -86,7 +86,7 @@ const MentorEditMentor = () => {
                 alert('Mentor profile updated successfully! ✨');
                 router.push('/dashboard/mentor/mentors');
             } else {
-                alert('Failed to update mentor');
+                alert((await response.json()).message || 'Failed to update mentor');
             }
         } catch (error) {
             alert('Network error!');
@@ -204,7 +204,7 @@ const MentorEditMentor = () => {
                                     <button
                                         type="button"
                                         onClick={() => section.fields.append('')}
-                                        className="text-[10px] flex items-center gap-1 font-black text-[#F79952] hover:bg-orange-50 px-2 py-1 rounded"
+                                        className="text-[10px] flex items-center gap-1 font-black text-[#EA580C] hover:bg-orange-50 px-2 py-1 rounded"
                                     >
                                         <FiPlus /> ADD NEW
                                     </button>

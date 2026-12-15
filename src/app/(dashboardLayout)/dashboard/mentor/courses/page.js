@@ -100,7 +100,7 @@ export default function MentorCoursesPage() {
                 <div className="bg-white rounded-xl border border-orange-200 p-5">
                     <div className="flex items-center gap-3">
                         <div className="w-12 h-12 bg-orange-50 rounded-xl flex items-center justify-center">
-                            <FiUsers className="text-xl text-[#F79952]" />
+                            <FiUsers className="text-xl text-[#EA580C]" />
                         </div>
                         <div>
                             <p className="text-2xl font-bold text-slate-800 outfit">{courses.reduce((acc, c) => acc + c.students, 0)}</p>
@@ -147,7 +147,7 @@ export default function MentorCoursesPage() {
                                     {course.students} Students
                                 </span>
                                 <span className="flex items-center gap-1">
-                                    <FiBook className="text-[#F79952]" />
+                                    <FiBook className="text-[#EA580C]" />
                                     {course.lessons} Lessons
                                 </span>
                                 <span className="flex items-center gap-1">

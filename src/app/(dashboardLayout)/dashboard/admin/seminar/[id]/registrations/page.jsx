@@ -261,7 +261,7 @@ export default function SeminarRegistrations() {
                       <td className="px-4 py-3.5 text-sm text-slate-400">{index + 1}</td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#41bfb8] to-[#F79952] flex items-center justify-center text-white text-xs font-bold shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#41bfb8] to-[#EA580C] flex items-center justify-center text-white text-xs font-bold shrink-0">
                             {reg.name?.charAt(0)?.toUpperCase()}
                           </div>
                           <span className="font-semibold text-slate-800 text-sm">{reg.name}</span>

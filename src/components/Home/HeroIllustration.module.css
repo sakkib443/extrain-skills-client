@@ -1,0 +1,144 @@
+.art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.art * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.backdrop {
+  animation: turn 16s ease-in-out infinite alternate;
+}
+.sun {
+  animation: bob 8s ease-in-out -2s infinite;
+}
+
+.window {
+  filter: drop-shadow(0 26px 34px rgba(6, 60, 57, 0.22));
+  animation: bob 8s ease-in-out infinite;
+}
+.card,
+.chip {
+  filter: drop-shadow(0 16px 24px rgba(6, 60, 57, 0.2));
+}
+.card {
+  animation: bob 6.5s ease-in-out -3s infinite;
+}
+.chip {
+  animation: bob 7s ease-in-out -5s infinite;
+}
+
+.live,
+.play {
+  animation: ping 2s ease-out infinite;
+}
+.play {
+  --ping-scale: 1.7;
+}
+
+.hand {
+  animation: raise 6s ease-in-out infinite;
+}
+
+.voice {
+  animation: voice 0.9s ease-in-out infinite alternate;
+}
+
+.art .progress {
+  transform-origin: left center;
+  animation: progress 12s linear infinite;
+}
+.knob {
+  animation: knob 12s linear infinite;
+}
+
+@keyframes turn {
+  from {
+    transform: rotate(6deg);
+  }
+  to {
+    transform: rotate(20deg);
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes ping {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(var(--ping-scale, 2.6));
+    opacity: 0;
+  }
+}
+@keyframes raise {
+  0%,
+  10%,
+  90%,
+  100% {
+    transform: scale(0);
+  }
+  18%,
+  82% {
+    transform: scale(1);
+  }
+  30%,
+  42% {
+    transform: rotate(-14deg);
+  }
+  36%,
+  48% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes voice {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes progress {
+  from {
+    transform: scaleX(0.1);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes knob {
+  from {
+    transform: translateX(28.4px);
+  }
+  to {
+    transform: translateX(284px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art * {
+    animation: none !important;
+  }
+  .backdrop {
+    transform: rotate(12deg);
+  }
+  .live,
+  .play {
+    opacity: 0;
+  }
+  .art .progress {
+    transform: scaleX(0.5);
+  }
+  .knob {
+    transform: translateX(142px);
+  }
+}

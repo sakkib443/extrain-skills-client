@@ -1,61 +1,27 @@
 import { Suspense } from "react";
-import {
-  Poppins,
-  Roboto,
-  Lobster,
-  Caveat,
-  Work_Sans,
-  Outfit,
-  Hind_Siliguri,
-} from "next/font/google";
+import { Anek_Bangla, Poppins } from "next/font/google";
 import "./globals.css";
 import Script from "next/script";
 import Navbar from "../components/sheard/Navbar";
 import Footer from "@/components/sheard/Footer";
 import TopHeader from "@/components/sheard/TopHeader";
-import PaymentMethod from "@/components/sheard/PaymentMethod";
 import ReduxProviderWrapper from "@/components/ReduxProvaiderWrapper";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { SettingsProvider } from "@/context/SettingsContext";
 import MouseCursorEffect from "@/components/ui/MouseCursorEffect";
 import FacebookPixel from "@/components/sheard/FacebookPixel";
 
-// Google Fonts
+// One family for Bangla and English across the whole site
+const anek = Anek_Bangla({
+  subsets: ["bengali", "latin"],
+  variable: "--font-anek",
+});
+// Only used by the certificate template
 const poppins = Poppins({
   subsets: ["latin"],
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-poppins",
-});
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["100", "300", "400", "500", "700", "900"],
-  variable: "--font-roboto",
-});
-const lobster = Lobster({
-  subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-lobster",
-});
-const caveat = Caveat({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-caveat",
-});
-const worksans = Work_Sans({
-  subsets: ["latin"],
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
-  variable: "--font-work",
-});
-const outfit = Outfit({
-  subsets: ["latin"],
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
-  variable: "--font-outfit",
-});
-// Hind Siliguri for Bengali text
-const hindSiliguri = Hind_Siliguri({
-  subsets: ["bengali", "latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-hind-siliguri",
+  preload: false,
 });
 
 export const metadata = {
@@ -68,7 +34,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${poppins.variable} ${roboto.variable} ${lobster.variable} ${caveat.variable} ${worksans.variable} ${outfit.variable} ${hindSiliguri.variable}`}
+      className={`${anek.variable} ${poppins.variable}`}
     >
       <head>
         {/* Meta Pixel Code */}

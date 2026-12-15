@@ -63,14 +63,14 @@ const CeoMessage = () => {
     <section className="py-16 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 relative overflow-hidden">
       {/* Background Decorations */}
       <div className="absolute top-0 left-0 w-96 h-96 bg-[#41bfb8]/10 rounded-full blur-3xl"></div>
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-[#F79952]/10 rounded-full blur-3xl"></div>
+      <div className="absolute bottom-0 right-0 w-96 h-96 bg-[#EA580C]/10 rounded-full blur-3xl"></div>
       <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:60px_60px]"></div>
 
       <div className="container mx-auto px-4 lg:px-16 relative z-10">
         {/* Section Header */}
         <div className="text-center mb-12">
           <div className="inline-flex items-center gap-2 mb-4 px-4 py-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full">
-            <HiOutlineSparkles className="text-[#F79952] text-lg" />
+            <HiOutlineSparkles className="text-[#EA580C] text-lg" />
             <span className={`text-sm font-medium text-white/80 work ${bengaliClass}`}>{t("aboutPage.leadershipBadge")}</span>
           </div>
           <h2 className={`text-2xl sm:text-3xl lg:text-4xl font-bold outfit text-white ${bengaliClass}`}>
@@ -117,7 +117,7 @@ const CeoMessage = () => {
                 {/* Name on Image */}
                 <div className="absolute bottom-4 left-4 right-4">
                   <h3 className="text-xl font-bold text-white outfit">{msg.name}</h3>
-                  <p className={`text-[#F79952] text-sm work ${bengaliClass}`}>{language === "bn" && msg.titleBn ? msg.titleBn : msg.title}</p>
+                  <p className={`text-[#EA580C] text-sm work ${bengaliClass}`}>{language === "bn" && msg.titleBn ? msg.titleBn : msg.title}</p>
                 </div>
               </div>
 
@@ -137,7 +137,7 @@ const CeoMessage = () => {
 
               {/* Bottom Glow Effect */}
               <div className={`h-1 w-full transition-all duration-500 ${activeIndex === idx
-                ? "bg-gradient-to-r from-[#41bfb8] via-[#F79952] to-[#41bfb8]"
+                ? "bg-gradient-to-r from-[#41bfb8] via-[#EA580C] to-[#41bfb8]"
                 : "bg-transparent group-hover:bg-white/20"
                 }`}></div>
             </div>

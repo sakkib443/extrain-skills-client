@@ -251,7 +251,7 @@ const SettingsPage = () => {
                     {/* Hero Section - Bengali */}
                     <div className="bg-white rounded-xl border border-gray-200 p-6">
                         <div className="flex items-center gap-2 mb-4">
-                            <LuGlobe className="text-[#F79952]" />
+                            <LuGlobe className="text-[#EA580C]" />
                             <h2 className="text-lg font-semibold text-gray-800">Hero Section (বাংলা)</h2>
                         </div>
 

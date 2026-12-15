@@ -1,0 +1,56 @@
+/* Colour and floating objects behind the first screen of the course page */
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 46% at 6% 12%, #ffd9b8 0%, transparent 100%),
+    radial-gradient(40% 50% at 96% 8%, #bdeee8 0%, transparent 100%),
+    radial-gradient(44% 48% at 100% 92%, #ffe79c 0%, transparent 100%),
+    radial-gradient(44% 50% at 0% 96%, #cfe0ff 0%, transparent 100%),
+    #fffaf3;
+}
+
+.item {
+  position: absolute;
+  animation: float 6s ease-in-out infinite alternate;
+  filter: drop-shadow(0 12px 14px rgba(22, 48, 47, 0.16));
+}
+
+.item svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: rotate(var(--tilt, 0deg));
+}
+
+/* Phones: small, around the edges, clear of the words */
+.clapper { width: 46px; left: 4%; bottom: 13%; --tilt: -12deg; }
+.coin { width: 40px; right: 5%; bottom: 14%; --tilt: 10deg; animation-delay: -2s; }
+.heart { width: 30px; left: 2%; bottom: 28%; --tilt: -10deg; animation-delay: -4s; }
+.like { width: 38px; right: 3%; bottom: 3%; animation-delay: -1s; }
+.play { width: 34px; left: 12%; bottom: 2%; animation-delay: -3s; }
+.reel, .note, .star, .starSmall, .coinSmall { display: none; }
+
+@media (min-width: 1024px) {
+  .clapper { width: 116px; left: 5%; top: 33%; bottom: auto; }
+  .heart { width: 60px; left: 14.5%; top: 60%; bottom: auto; }
+  .play { width: 92px; left: 4.5%; top: 72%; bottom: auto; }
+  .coin { width: 104px; right: 5.5%; top: 34%; bottom: auto; }
+  .like { width: 84px; right: 13%; top: 58%; bottom: auto; }
+  .reel { display: block; width: 112px; right: 4%; top: 72%; animation-delay: -2.6s; }
+  .coinSmall { display: block; width: 46px; right: 15%; top: 84%; --tilt: -14deg; animation-delay: -3.4s; }
+  .note { display: block; width: 46px; left: 15%; top: 83%; animation-delay: -1.5s; }
+  .star { display: block; width: 34px; left: 16%; top: 40%; animation-delay: -5s; }
+  .starSmall { display: block; width: 26px; right: 16%; top: 44%; animation-delay: -2s; }
+}
+
+@keyframes float {
+  from { transform: translateY(-9px); }
+  to { transform: translateY(11px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item { animation: none; }
+}

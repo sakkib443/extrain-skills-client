@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import { FiMail, FiTrash2, FiEye, FiCheck, FiX, FiSearch, FiRefreshCw } from 'react-icons/fi';
 import { LuMailOpen, LuMail } from 'react-icons/lu';
 
+const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem('token') || ''}` });
+
 const MessagesPage = () => {
     const [messages, setMessages] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -16,7 +18,7 @@ const MessagesPage = () => {
     const fetchMessages = async () => {
         setLoading(true);
         try {
-            const response = await fetch(`${API_URL}/api/contacts`);
+            const response = await fetch(`${API_URL}/api/contacts`, { headers: authHeader() });
             const data = await response.json();
             if (data.success) {
                 setMessages(data.data);
@@ -36,7 +38,7 @@ const MessagesPage = () => {
         try {
             const response = await fetch(`${API_URL}/api/contacts/${id}`, {
                 method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...authHeader() },
                 body: JSON.stringify({ status }),
             });
             const data = await response.json();
@@ -57,6 +59,7 @@ const MessagesPage = () => {
         try {
             const response = await fetch(`${API_URL}/api/contacts/${id}`, {
                 method: 'DELETE',
+                headers: authHeader(),
             });
             const data = await response.json();
             if (data.success) {

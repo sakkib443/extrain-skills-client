@@ -465,7 +465,7 @@ export default function AdminDashboard() {
       {/* ═══ Quick Actions ═══ */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { title: 'Create Course', desc: 'Add new course', href: '/dashboard/admin/course/create', icon: FiBook, color: '#F79952', bg: 'from-orange-400 to-orange-600' },
+          { title: 'Create Course', desc: 'Add new course', href: '/dashboard/admin/course/create', icon: FiBook, color: '#EA580C', bg: 'from-orange-400 to-orange-600' },
           { title: 'Add Mentor', desc: 'Invite mentor', href: '/dashboard/admin/mentor/create', icon: FiUsers, color: '#41bfb8', bg: 'from-teal-400 to-teal-600' },
           { title: 'New Category', desc: 'Add category', href: '/dashboard/admin/category/create', icon: FiGrid, color: '#8B5CF6', bg: 'from-purple-400 to-purple-600' },
           { title: 'Create Batch', desc: 'New student batch', href: '/dashboard/admin/batch/create', icon: FiCalendar, color: '#3B82F6', bg: 'from-blue-400 to-blue-600' },

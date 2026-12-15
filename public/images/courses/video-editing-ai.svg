@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#9a3412"/></linearGradient></defs>
+<rect width="800" height="500" fill="url(#g)"/>
+<circle cx="700" cy="70" r="170" fill="#fff" opacity=".07"/><circle cx="90" cy="450" r="150" fill="#fff" opacity=".06"/>
+<g transform="translate(400 98) scale(.52)" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><rect x="-130" y="-85" width="260" height="170" rx="14"/><path d="M-130-45h260M-130 45h260M-80-85v40M0-85v40M80-85v40M-80 45v40M0 45v40M80 45v40"/><path d="M-22-25l45 25-45 25z" fill="#fff"/></g>
+<g font-family="'Segoe UI', Arial, sans-serif" font-weight="800" text-anchor="middle">
+<text x="400" y="236" font-size="78" fill="#fff">Video</text>
+<text x="400" y="320" font-size="78" fill="#ffd23f">Editing</text>
+<rect x="311" y="354" width="178" height="58" rx="8" fill="#ea580c" stroke="#fff" stroke-width="3"/>
+<text x="400" y="395" font-size="34" fill="#fff">with AI</text>
+</g>
+</svg>

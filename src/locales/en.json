@@ -11,6 +11,7 @@
         "contact": "Contact",
         "certification": "Certification",
         "category": "Category",
+        "aiVideoEditing": "AI Video Editing",
         "getCourse": "Get Course",
         "onlineCourse": "Online Course",
         "offlineCourse": "Offline Course",
@@ -45,37 +46,39 @@
         "successStories": "Success Stories",
         "enrolledThisMonth": "enrolled this month",
         "topRated": "Top Rated",
+        "liveClass": "Live class",
+        "recordedCourse": "Recorded course",
+        "watchAnytime": "Watch anytime",
         "academy2024": "Academy 2024",
         "rating": "Rating",
         "jobSupport": "Job Support"
     },
     "homeCategory": {
-        "badge": "Browse Categories",
-        "title": "Explore Our Course Categories",
-        "subtitle": "Choose from 8+ categories and start your learning journey today",
-        "exploreCourses": "Explore courses",
+    "title1": "Choose How You ",
+    "title2": "Want to Learn",
+        "badge": "Learn Your Way",
+        "title": "Choose How You Want to Learn",
+        "subtitle": "Live online classes, recorded courses and a certificate when you finish",
         "viewAll": "View All",
         "browseAllCourses": "Browse All Courses",
-        "categories": {
-            "aiAutomation": "AI and Automation",
-            "aiAutomationSub": "Shape the Future",
-            "artDesign": "Art & Design",
-            "artDesignSub": "Platform for Creativity",
-            "programming": "Programming",
-            "programmingSub": "Code with Confidence",
-            "digitalMarketing": "Digital Marketing",
-            "digitalMarketingSub": "The Art of Influence",
-            "mediaFilm": "Media & Film",
-            "mediaFilmSub": "Storytelling in Motion",
-            "networkingServer": "Networking & Server",
-            "networkingServerSub": "Protector of IT Industry",
-            "management": "Management",
-            "managementSub": "Leading with Strategy",
-            "diploma": "Diploma",
-            "diplomaSub": "Skill Up, Stand Out"
+        "online": {
+            "title": "Online Course",
+            "subtitle": "Live classes with mentors",
+            "action": "Explore courses"
+        },
+        "recorded": {
+            "title": "Recorded Course",
+            "subtitle": "Learn anytime, anywhere",
+            "action": "Explore courses"
+        },
+        "certification": {
+            "title": "Get Certification",
+            "subtitle": "Prove your skills",
+            "action": "Find certificate"
         }
     },
     "popularCourse": {
+    "intro": "Career focused courses with live classes, real projects and support from experienced trainers.",
         "badge": "Most Popular Courses",
         "title1": "Explore Our ",
         "title2": "Popular Courses",
@@ -87,18 +90,42 @@
         "viewAllCourses": "View All Courses",
         "joinThousands": "Join thousands of successful learners today"
     },
+    "howItWorks": {
+        "badge": "How It Works",
+        "title1": "How to Take",
+        "title2": " a Course",
+        "subtitle": "Just 4 simple steps, from choosing a course to getting your certificate.",
+        "step": "Step",
+        "choose": {
+            "title": "Choose Your Course",
+            "text": "Browse the courses and pick the one that fits your goal."
+        },
+        "enroll": {
+            "title": "Enroll Online",
+            "text": "Complete your enrollment online in just a few clicks."
+        },
+        "start": {
+            "title": "Get Access & Start",
+            "text": "Unlock your course and start learning right away."
+        },
+        "certificate": {
+            "title": "Get Your Certificate",
+            "text": "Finish the course and receive your certificate."
+        },
+        "cta": "Browse Courses"
+    },
     "seminarEvent": {
         "badge": "To Know Us Better",
         "title1": "Let's Explore the",
         "title2": " World of IT",
-        "description": "Whether you're a student or a working professional, our interactive seminars and industry events are crafted to educate, motivate, and equip you for a successful career in the tech industry. Gain valuable insights from experienced professionals.",
+        "description": "From your first class to your first job, learn by doing with experienced trainers, real projects and a supportive batch.",
         "eventsCompleted": "Events Completed",
-        "joinSeminar": "Join Our Seminar",
-        "seminarDesc": "Unlock your potential with guidance from industry leaders.",
-        "enjoyEvents": "Enjoy Our Events",
-        "eventsDesc": "Build your network through meaningful connections.",
         "attendees": "Attendees",
-        "expertSpeakers": "Expert Speakers"
+        "expertSpeakers": "Expert Speakers",
+        "practice": "Hands-on Practice",
+        "practiceDesc": "Work on real projects in every course.",
+        "career": "Career Support",
+        "careerDesc": "Help with your CV, interviews and freelancing."
     },
     "whatWeProvide": {
         "badge": "Why Choose Us",
@@ -117,10 +144,10 @@
         }
     },
     "concerns": {
-        "badge": "Trusted By Industry Leaders",
+        "badge": "One Family, Many Services",
         "title1": "Our ",
-        "title2": "Working Partners",
-        "subtitle": "We collaborate with leading organizations, universities, and institutions to provide the best learning experience.",
+        "title2": "Sister Concerns",
+        "subtitle": "Extrain Skills is part of a growing family of companies working in web, software, education and careers.",
         "ourConcern": "Our Concern",
         "collaborationWith": "Colaboration With",
         "memberOf": "Member Of",
@@ -156,10 +183,10 @@
         "offline": "Offline"
     },
     "coursesPage": {
-        "badge": "Explore All Courses",
-        "title1": "Discover Your ",
-        "title2": "Next Skill",
-        "subtitle": "Unlock practical, in-demand courses designed to align with your career goals.",
+        "badge": "Our Courses",
+        "title1": "Find the Right ",
+        "title2": "Course for You",
+        "subtitle": "Choose how you want to learn, pick a subject and start building a skill you can earn with.",
         "courses": "Courses",
         "categories": "Categories",
         "filtersCategories": "Filters & Categories"
@@ -199,16 +226,16 @@
         "loading": "Loading..."
     },
     "aboutPage": {
-        "badge": "About Us",
-        "title1": "Our Dream, ",
-        "title2": "Our Purpose",
-        "subtitle": "Hub of skill development. We are committed to building a skilled and digitally empowered Bangladesh.",
-        "description1": "Our courses cover a wide range of in-demand IT fields, including web development, software development, networking, cybersecurity, database management, multimedia, programming, marketing, and design.",
-        "description2": "At Extrain Skills, we believe in practical learning, industry-relevant training, and a supportive community. Our mission is to bridge the skills gap, foster innovation, and create opportunities for the next generation of digital pioneers.",
-        "practicalTraining": "Practical Training",
-        "expertMentors": "Expert Mentors",
-        "careerGrowth": "Career Growth",
-        "exploreCourses": "Explore Courses",
+        "badge": "Who We Are",
+        "title1": "Learn Today, ",
+        "title2": "Lead Tomorrow",
+        "subtitle": "Practical IT training that turns beginners into confident professionals.",
+        "description1": "Extrain Skills is an IT training institute in Dhaka. We teach web development, design, video editing, digital marketing and AI skills through live and recorded courses that start from the very basics.",
+        "description2": "Every course is built around real projects. You practise with experienced trainers, get help whenever you are stuck, and finish with work you can show to employers and clients.",
+        "practicalTraining": "Real Projects",
+        "expertMentors": "Expert Trainers",
+        "careerGrowth": "Career Support",
+        "exploreCourses": "Browse Our Courses",
         "leadershipBadge": "Leadership",
         "leadershipTitle1": "Message from ",
         "leadershipTitle2": "Our Leaders",
@@ -298,10 +325,10 @@
         "languageSkills": "Language Skills"
     },
     "mentorsPage": {
-        "badge": "Expert Instructors",
-        "title1": "Our ",
-        "title2": "Mentors",
-        "subtitle": "Behind the leading IT skill development platform, masterminds of industry leaders are working. From the management to the expert mentors, highly skilled people are dedicated to your skill advancement.",
+        "badge": "Highly Experienced Trainers",
+        "title1": "Learn From Bangladesh's ",
+        "title2": "Most Experienced Trainers",
+        "subtitle": "Our courses are taught by trainers with years of real working and teaching experience.",
         "viewDetails": "View Details",
         "yearsOfExperience": "Years of Training Experience",
         "workExperience": "Work Experience"

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import { FiPlus, FiTrash2, FiSave, FiArrowLeft, FiLoader, FiAlertCircle } from 'react-icons/fi';
 import Link from 'next/link';
+import CoursePageFields, { coursePageSchema } from "@/components/Admin/CoursePageFields";
 
 // Zod Schema (আপনার ব্যাকএন্ডের সাথে হুবহু মিলানো)
 const courseValidationSchema = z.object({
@@ -15,8 +16,9 @@ const courseValidationSchema = z.object({
   slug: z.string().min(1, "Slug is required"),
   category: z.string().min(1, "Category is required"),
   type: z.string().min(1, "Type is required"),
-  image: z.string().url("Image must be a valid URL"),
+  image: z.string().regex(/^(https?:\/\/|\/)\S+$/, "Use a full link or a path starting with /"),
   fee: z.string().min(1, "Fee is required"),
+  ...coursePageSchema,
   rating: z.coerce.number().min(0).max(5),
   totalRating: z.coerce.number().min(0),
   totalStudentsEnroll: z.coerce.number().min(0),
@@ -58,6 +60,7 @@ const CreateCourse = () => {
       courseIncludes: [{ icon: 'FiCheck', text: '' }],
       softwareYoullLearn: [''],
       jobPositions: [''],
+      roadmap: [],
     }
   });
 
@@ -110,7 +113,7 @@ const CreateCourse = () => {
     }
   };
 
-  const inputClass = "w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-[#f79952]/20 outline-none text-[13px] transition-all bg-white";
+  const inputClass = "w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-[#EA580C]/20 outline-none text-[13px] transition-all bg-white";
   const labelClass = "block text-[11px] font-bold text-slate-600 mb-1 uppercase tracking-widest";
 
   return (
@@ -118,7 +121,7 @@ const CreateCourse = () => {
       <div className="max-w-5xl mx-auto pb-20">
 
         {/* Back Navigation */}
-        <Link href="/dashboard/admin/course" className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-orange-50 text-[#F79952] font-semibold hover:bg-orange-100 transition-colors"
+        <Link href="/dashboard/admin/course" className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-orange-50 text-[#EA580C] font-semibold hover:bg-orange-100 transition-colors"
         >
           <FiArrowLeft /> Back to Course&apos;s
         </Link>
@@ -129,7 +132,7 @@ const CreateCourse = () => {
             <h1 className="text-2xl font-outfit font-bold text-slate-900">Create New Course</h1>
             <p className="text-slate-500 text-sm mt-1">Fill in the details to publish a new course</p>
           </div>
-          <button onClick={handleSubmit(onSubmit)} disabled={loading} className="flex items-center gap-2 bg-[#F79952] hover:bg-[#e68a47] text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-lg transition-all disabled:opacity-50">
+          <button onClick={handleSubmit(onSubmit)} disabled={loading} className="flex items-center gap-2 bg-[#EA580C] hover:bg-[#e68a47] text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-lg transition-all disabled:opacity-50">
             {loading ? 'Publishing...' : <><FiSave /> Publish Course</>}
           </button>
         </div>
@@ -181,7 +184,8 @@ const CreateCourse = () => {
           {/* 2. Pricing & Metrics */}
           <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm grid grid-cols-2 md:grid-cols-4 gap-5">
             <h2 style={{ color: '#41bfb8' }} className="md:col-span-4 text-xs font-black uppercase border-b pb-2 italic">Pricing & Metrics</h2>
-            <div><label className={labelClass}>Course Fee</label><input {...register('fee')} className={inputClass} /></div>
+            <div><label className={labelClass}>Regular Fee</label><input {...register('fee')} className={inputClass} placeholder="5000৳" /></div>
+            <div><label className={labelClass}>Offer Price (optional)</label><input {...register('offerPrice')} className={inputClass} placeholder="399৳" /></div>
             <div><label className={labelClass}>Type</label><select {...register('type')} className={inputClass}><option value="Online">Online</option><option value="Offline">Offline</option><option value="Recorded">Recorded</option></select></div>
             <div><label className={labelClass}>Rating</label><input type="number" step="0.1" {...register('rating')} className={inputClass} /></div>
             <div><label className={labelClass}>Total Rating Count</label><input type="number" {...register('totalRating')} className={inputClass} /></div>
@@ -195,13 +199,15 @@ const CreateCourse = () => {
             <div><label className={labelClass}>Total Projects</label><input type="number" {...register('totalProject')} className={inputClass} /></div>
           </div>
 
+          <CoursePageFields register={register} control={control} errors={errors} inputClass={inputClass} labelClass={labelClass} />
+
           {/* 3. Dynamic Lists (Curriculum & Includes) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Curriculum Section */}
             <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
               <div className="flex justify-between items-center mb-4">
                 <label style={{ color: '#41bfb8' }} className="text-xs font-bold uppercase italic">Course Curriculum</label>
-                <button type="button" onClick={() => curriculums.append('')} style={{ color: '#f79952' }} className="text-[10px] font-black underline">+ ADD MODULE</button>
+                <button type="button" onClick={() => curriculums.append('')} style={{ color: '#EA580C' }} className="text-[10px] font-black underline">+ ADD MODULE</button>
               </div>
               <div className="space-y-3">
                 {curriculums.fields.map((field, index) => (
@@ -217,7 +223,7 @@ const CreateCourse = () => {
             <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
               <div className="flex justify-between items-center mb-4">
                 <label style={{ color: '#41bfb8' }} className="text-xs font-bold uppercase italic">What&apos;s Included</label>
-                <button type="button" onClick={() => includes.append({ icon: 'FiCheck', text: '' })} style={{ color: '#f79952' }} className="text-[10px] font-black underline">+ ADD BENEFIT</button>
+                <button type="button" onClick={() => includes.append({ icon: 'FiCheck', text: '' })} style={{ color: '#EA580C' }} className="text-[10px] font-black underline">+ ADD BENEFIT</button>
               </div>
               <div className="space-y-3">
                 {includes.fields.map((field, index) => (
@@ -236,13 +242,13 @@ const CreateCourse = () => {
             <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
               <div className="flex justify-between items-center mb-4">
                 <label style={{ color: '#41bfb8' }} className="text-xs font-bold uppercase italic">Software You&apos;ll Learn</label>
-                <button type="button" onClick={() => softwares.append('')} style={{ color: '#f79952' }} className="text-[10px] font-black underline">+ ADD</button>
+                <button type="button" onClick={() => softwares.append('')} style={{ color: '#EA580C' }} className="text-[10px] font-black underline">+ ADD</button>
               </div>
               <div className="space-y-2">
                 {softwares.fields.map((f, i) => (
                   <div key={f.id} className="flex gap-2">
                     <input {...register(`softwareYoullLearn.${i}`)} className={inputClass} />
-                    <button onClick={() => softwares.remove(i)}><FiTrash2 className="text-red-400" /></button>
+                    <button type="button" onClick={() => softwares.remove(i)}><FiTrash2 className="text-red-400" /></button>
                   </div>
                 ))}
               </div>
@@ -251,13 +257,13 @@ const CreateCourse = () => {
             <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
               <div className="flex justify-between items-center mb-4">
                 <label style={{ color: '#41bfb8' }} className="text-xs font-bold uppercase italic">Job Positions</label>
-                <button type="button" onClick={() => jobs.append('')} style={{ color: '#f79952' }} className="text-[10px] font-black underline">+ ADD</button>
+                <button type="button" onClick={() => jobs.append('')} style={{ color: '#EA580C' }} className="text-[10px] font-black underline">+ ADD</button>
               </div>
               <div className="space-y-2">
                 {jobs.fields.map((f, i) => (
                   <div key={f.id} className="flex gap-2">
                     <input {...register(`jobPositions.${i}`)} className={inputClass} />
-                    <button onClick={() => jobs.remove(i)}><FiTrash2 className="text-red-400" /></button>
+                    <button type="button" onClick={() => jobs.remove(i)}><FiTrash2 className="text-red-400" /></button>
                   </div>
                 ))}
               </div>

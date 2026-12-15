@@ -19,6 +19,7 @@ const CreateCategory = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
         },
         body: JSON.stringify({
           id: Number(formData.id), // ????????? ???? ???????? ??????? ???
@@ -42,7 +43,7 @@ const CreateCategory = () => {
     }
   };
 
-  const inputClass = "w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#f79952]/20 focus:border-[#f79952] outline-none text-sm transition-all bg-white font-medium";
+  const inputClass = "w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#EA580C]/20 focus:border-[#EA580C] outline-none text-sm transition-all bg-white font-medium";
   const labelClass = "block text-[11px] font-bold text-slate-500 mb-2 uppercase tracking-widest";
 
   return (
@@ -50,13 +51,13 @@ const CreateCategory = () => {
       <div className="max-w-xl mx-auto">
 
         {/* Navigation */}
-        <Link href="/dashboard/admin/category" className="flex items-center gap-2 text-slate-500 hover:text-[#f79952] text-xs mb-6 transition-colors font-semibold">
+        <Link href="/dashboard/admin/category" className="flex items-center gap-2 text-slate-500 hover:text-[#EA580C] text-xs mb-6 transition-colors font-semibold">
           <FiArrowLeft /> Back to Categories
         </Link>
 
         {/* Card */}
         <div className="bg-white rounded-[32px] shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden">
-          <div className="h-2 w-full bg-[#f79952]"></div>
+          <div className="h-2 w-full bg-[#EA580C]"></div>
 
           <div className="p-8 md:p-10">
             <div className="mb-8">
@@ -109,8 +110,8 @@ const CreateCategory = () => {
         </div>
 
         {/* Summary Info */}
-        <div className="mt-8 p-4 bg-[#f79952]/5 rounded-2xl border border-[#f79952]/10">
-          <p className="text-[11px] text-[#f79952] font-bold text-center uppercase tracking-tighter">
+        <div className="mt-8 p-4 bg-[#EA580C]/5 rounded-2xl border border-[#EA580C]/10">
+          <p className="text-[11px] text-[#EA580C] font-bold text-center uppercase tracking-tighter">
             Note: Categories are used as references in the Course Creation process.
           </p>
         </div>

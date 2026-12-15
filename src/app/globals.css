@@ -3,6 +3,7 @@
 @layer base {
   body {
     @apply overflow-x-hidden;
+    font-family: var(--font-anek), sans-serif;
     scrollbar-gutter: stable;
   }
 }
@@ -11,60 +12,75 @@
 /* Poppins Font */
 
 .font-poppins {
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-anek), sans-serif;
 }
 
 .poppins {
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-anek), sans-serif;
 }
 
 /* Roboto Font */
 .font-roboto {
-  font-family: "Roboto", sans-serif;
+  font-family: var(--font-anek), sans-serif;
   font-size: 20px;
 }
 
 .lobster-regular {
-  font-family: "Lobster", sans-serif;
+  font-family: var(--font-anek), sans-serif;
   font-weight: 400;
   font-style: normal;
 }
 
 .caveat {
-  font-family: "Caveat", cursive;
+  font-family: var(--font-anek), sans-serif;
   font-weight: 400;
   font-style: normal;
 }
 
 .work {
-  font-family: "Work Sans", sans-serif;
+  font-family: var(--font-anek), sans-serif;
   font-weight: 400;
   font-style: normal;
 }
 
 .outfit {
-  font-family: "Outfit", sans-serif;
-  font-weight: 800;
+  font-family: var(--font-anek), sans-serif;
+  font-weight: 700;
   font-style: normal;
 }
 
 .outfit-semibold {
-  font-family: "Outfit", sans-serif;
+  font-family: var(--font-anek), sans-serif;
   font-weight: 600;
   font-style: normal;
 }
 
 /* Hind Siliguri for Bengali Text */
 .hind-siliguri {
-  font-family: var(--font-hind-siliguri), "Hind Siliguri", sans-serif;
+  font-family: var(--font-anek), sans-serif;
   font-style: normal;
   /* font-weight inherits from parent - allows headings to stay bold */
+}
+
+/* Home hero entrance, timed to start as the preloader lifts */
+.hero-rise {
+  animation: heroRise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
+}
+@keyframes heroRise {
+  from {
+    transform: translateY(28px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise {
+    animation: none;
+  }
 }
 
 /* Custom Animations */
 @layer utilities {
   .animated-bg {
-    background: linear-gradient(270deg, #f79952, #41bfb8, #f79952);
+    background: linear-gradient(270deg, #EA580C, #41bfb8, #EA580C);
     background-size: 600% 600%;
     animation: gradientMove 20s ease infinite;
   }
@@ -223,7 +239,7 @@
 
 /* Custom Colors */
 .cpr {
-  color: #f79952;
+  color: #EA580C;
 }
 
 .csd {
@@ -240,7 +256,7 @@
 
 /* Custom Gradient Classes */
 .btn-gradient {
-  background: linear-gradient(135deg, #f79952 0%, #41bfb8 100%);
+  background: linear-gradient(135deg, #EA580C 0%, #41bfb8 100%);
 }
 
 .btn-gradient:hover {
@@ -248,7 +264,7 @@
 }
 
 .text-cpr {
-  color: #f79952;
+  color: #EA580C;
 }
 
 .text-csd {
@@ -256,7 +272,7 @@
 }
 
 .bg-cpr {
-  background-color: #f79952;
+  background-color: #EA580C;
 }
 
 .bg-csd {
@@ -264,7 +280,7 @@
 }
 
 .border-cpr {
-  border-color: #f79952;
+  border-color: #EA580C;
 }
 
 .border-csd {
@@ -600,8 +616,8 @@
 
   50% {
     box-shadow:
-      0 30px 60px -15px rgba(247, 153, 82, 0.3),
-      0 0 40px rgba(247, 153, 82, 0.15),
+      0 30px 60px -15px rgba(234, 88, 12, 0.3),
+      0 0 40px rgba(234, 88, 12, 0.15),
       inset 0 0 25px rgba(255, 255, 255, 0.15);
   }
 }
@@ -618,4 +634,33 @@
 
 .animate-glow-pulse-3d {
   animation: glow-pulse-3d 4s ease-in-out infinite;
+}
+/* Slow drift for the home page background shapes */
+@keyframes decor-float {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  50% { translate: 0 -14px; rotate: 18deg; }
+}
+.decor-float { animation: decor-float 7s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .decor-float { animation: none; }
+}
+
+/* Course cards easing in on the courses page */
+@keyframes course-in {
+  from { opacity: 0; translate: 0 24px; }
+}
+.course-in { animation: course-in 0.4s ease-out backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .course-in { animation: none; }
+}
+
+/* Desktop: the whole layout scales with the screen width, so every PC shows the same proportions.
+   Sizes in rem (text, spacing, widths) all follow this. */
+@media (min-width: 1024px) {
+  html {
+    font-size: clamp(13.5px, 1vw, 24px);
+  }
+  .container {
+    max-width: 80rem;
+  }
 }

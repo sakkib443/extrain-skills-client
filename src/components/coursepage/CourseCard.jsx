@@ -36,7 +36,7 @@ const CourseCard = ({ course }) => {
               <BiCategory />
               <p className="text-[13px] work">{category}</p>
             </div>
-            <p className="bg-[#F79952] text-white text-[13px] px-2 py-1 work rounded-[4px]">
+            <p className="bg-[#EA580C] text-white text-[13px] px-2 py-1 work rounded-[4px]">
               {type}
             </p>
           </div>
@@ -81,7 +81,7 @@ const CourseCard = ({ course }) => {
 
           <Link
             href={`/checkout/${id}`}
-            className="flex-1 flex gap-1.5 items-center justify-center border bg-[#F79952] border-[#F79952] px-3 py-2 rounded-md hover:bg-[#e88a42] transition"
+            className="flex-1 flex gap-1.5 items-center justify-center border bg-[#EA580C] border-[#EA580C] px-3 py-2 rounded-md hover:bg-[#e88a42] transition"
           >
             <FiShoppingCart className="text-md font-semibold text-white" />
             <p className="work tracking-tight text-[14px] text-white">

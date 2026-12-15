@@ -65,7 +65,7 @@ const LanguageSwitcher = ({ variant = "default" }) => {
             {/* Trigger Button */}
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="group flex items-center gap-2 px-3 py-2 rounded-md bg-gray-50 hover:bg-gray-100 border border-gray-100 hover:border-gray-200 transition-all duration-300"
+                className="group flex items-center gap-2 px-3 py-2 rounded-lg bg-[#eef5f5] hover:bg-[#e1eeed] transition-colors duration-300"
                 aria-label="Switch Language"
             >
                 <HiLanguage className="text-lg text-[#41bfb8]" />
@@ -113,7 +113,7 @@ const LanguageSwitcher = ({ variant = "default" }) => {
                 </div>
 
                 {/* Accent Line */}
-                <div className="h-1 bg-gradient-to-r from-[#41bfb8] via-[#F79952] to-[#41bfb8]"></div>
+                <div className="h-1 bg-gradient-to-r from-[#41bfb8] via-[#EA580C] to-[#41bfb8]"></div>
             </div>
         </div>
     );

@@ -12,6 +12,7 @@ import {
   FiMove, FiCheck, FiAlertCircle, FiLayers, FiPlay,
 } from 'react-icons/fi';
 import Link from 'next/link';
+import CoursePageFields, { coursePageSchema } from "@/components/Admin/CoursePageFields";
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
@@ -40,6 +41,7 @@ const courseValidationSchema = z.object({
   type: z.string().min(1, "Type is required"),
   image: z.string().min(1, "Image URL is required"),
   fee: z.string().min(1, "Fee is required"),
+  ...coursePageSchema,
   rating: z.coerce.number().default(5),
   totalRating: z.coerce.number().default(0),
   totalStudentsEnroll: z.coerce.number().default(0),
@@ -54,6 +56,8 @@ const courseValidationSchema = z.object({
   courseOverview: z.string().min(1, "Course overview is required"),
   curriculum: z.array(z.string()).optional(),
   jobPositions: z.array(z.string()).optional(),
+  softwareYoullLearn: z.array(z.string().min(1, "Software name is required")).optional(),
+  courseIncludes: z.array(z.object({ icon: z.string().min(1), text: z.string().min(1, "Text is required") })).optional(),
 });
 
 // ═══════════════════════════════════════════════════════════════
@@ -75,11 +79,13 @@ const EditCourse = () => {
 
   const { register, control, handleSubmit, reset, formState: { errors } } = useForm({
     resolver: zodResolver(courseValidationSchema),
-    defaultValues: { curriculum: [], jobPositions: [] }
+    defaultValues: { curriculum: [], jobPositions: [], softwareYoullLearn: [], courseIncludes: [], roadmap: [] }
   });
 
   const curriculums = useFieldArray({ control, name: 'curriculum' });
   const jobs = useFieldArray({ control, name: 'jobPositions' });
+  const softwares = useFieldArray({ control, name: 'softwareYoullLearn' });
+  const includes = useFieldArray({ control, name: 'courseIncludes' });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -109,6 +115,9 @@ const EditCourse = () => {
             mentor: fetched.mentor?._id || fetched.mentor,
             curriculum: fetched.curriculum || [],
             jobPositions: fetched.jobPositions || [],
+            softwareYoullLearn: fetched.softwareYoullLearn || [],
+            courseIncludes: fetched.courseIncludes || [],
+            roadmap: fetched.roadmap || [],
           });
         }
       } catch (err) {
@@ -168,7 +177,7 @@ const EditCourse = () => {
             <button
               onClick={handleSubmit(onSubmit)}
               disabled={loading}
-              className="flex items-center gap-2 bg-gradient-to-r from-[#F79952] to-[#e68a47] text-white px-8 py-2.5 rounded-xl font-bold text-sm shadow-lg hover:shadow-xl disabled:opacity-50 transition-all"
+              className="flex items-center gap-2 bg-gradient-to-r from-[#EA580C] to-[#e68a47] text-white px-8 py-2.5 rounded-xl font-bold text-sm shadow-lg hover:shadow-xl disabled:opacity-50 transition-all"
             >
               {loading ? <><FiLoader className="animate-spin" /> Saving...</> : <><FiSave /> Save Changes</>}
             </button>
@@ -256,7 +265,8 @@ const EditCourse = () => {
             {/* Card 2: Metrics */}
             <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm grid grid-cols-2 md:grid-cols-4 gap-5">
               <h2 className="col-span-full text-xs font-black uppercase border-b pb-2 text-[#41bfb8]">Pricing & Metrics</h2>
-              <div><label className={labelClass}>Fee</label><input {...register('fee')} className={inputClass} /></div>
+              <div><label className={labelClass}>Regular Fee</label><input {...register('fee')} className={inputClass} /></div>
+              <div><label className={labelClass}>Offer Price (optional)</label><input {...register('offerPrice')} className={inputClass} /></div>
               <div><label className={labelClass}>Duration (Months)</label><input type="number" {...register('durationMonth')} className={inputClass} /></div>
               <div><label className={labelClass}>Lectures</label><input type="number" {...register('lectures')} className={inputClass} /></div>
               <div><label className={labelClass}>Rating</label><input type="number" step="0.1" {...register('rating')} className={inputClass} /></div>
@@ -265,12 +275,14 @@ const EditCourse = () => {
               <div><label className={labelClass}>Total Projects</label><input type="number" {...register('totalProject')} className={inputClass} /></div>
             </div>
 
+            <CoursePageFields register={register} control={control} errors={errors} inputClass={inputClass} labelClass={labelClass} />
+
             {/* Card 3: Dynamic Arrays */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-white p-6 rounded-2xl border shadow-sm">
                 <div className="flex justify-between items-center mb-4 border-b pb-2">
                   <label className="text-xs font-black uppercase text-[#41bfb8]">Curriculum</label>
-                  <button type="button" onClick={() => curriculums.append('')} className="text-xs font-bold text-[#F79952] hover:underline">+ Add Module</button>
+                  <button type="button" onClick={() => curriculums.append('')} className="text-xs font-bold text-[#EA580C] hover:underline">+ Add Module</button>
                 </div>
                 <div className="space-y-2">
                   {curriculums.fields.map((field, index) => (
@@ -285,13 +297,45 @@ const EditCourse = () => {
               <div className="bg-white p-6 rounded-2xl border shadow-sm">
                 <div className="flex justify-between items-center mb-4 border-b pb-2">
                   <label className="text-xs font-black uppercase text-[#41bfb8]">Job Positions</label>
-                  <button type="button" onClick={() => jobs.append('')} className="text-xs font-bold text-[#F79952] hover:underline">+ Add Position</button>
+                  <button type="button" onClick={() => jobs.append('')} className="text-xs font-bold text-[#EA580C] hover:underline">+ Add Position</button>
                 </div>
                 <div className="space-y-2">
                   {jobs.fields.map((f, i) => (
                     <div key={f.id} className="flex gap-2">
                       <input {...register(`jobPositions.${i}`)} className={inputClass} />
                       <button type="button" onClick={() => jobs.remove(i)} className="text-red-400 p-2 hover:bg-red-50 rounded-lg"><FiTrash2 /></button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-white p-6 rounded-2xl border shadow-sm">
+                <div className="flex justify-between items-center mb-4 border-b pb-2">
+                  <label className="text-xs font-black uppercase text-[#41bfb8]">What&apos;s Included</label>
+                  <button type="button" onClick={() => includes.append({ icon: 'FiCheck', text: '' })} className="text-xs font-bold text-[#EA580C] hover:underline">+ Add Benefit</button>
+                </div>
+                <div className="space-y-2">
+                  {includes.fields.map((field, i) => (
+                    <div key={field.id} className="flex gap-2">
+                      <input {...register(`courseIncludes.${i}.text`)} className={inputClass} placeholder="Benefit text" />
+                      <button type="button" onClick={() => includes.remove(i)} className="text-red-400 p-2 hover:bg-red-50 rounded-lg"><FiTrash2 /></button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white p-6 rounded-2xl border shadow-sm">
+                <div className="flex justify-between items-center mb-4 border-b pb-2">
+                  <label className="text-xs font-black uppercase text-[#41bfb8]">Software You&apos;ll Learn</label>
+                  <button type="button" onClick={() => softwares.append('')} className="text-xs font-bold text-[#EA580C] hover:underline">+ Add Software</button>
+                </div>
+                <div className="space-y-2">
+                  {softwares.fields.map((field, i) => (
+                    <div key={field.id} className="flex gap-2">
+                      <input {...register(`softwareYoullLearn.${i}`)} className={inputClass} />
+                      <button type="button" onClick={() => softwares.remove(i)} className="text-red-400 p-2 hover:bg-red-50 rounded-lg"><FiTrash2 /></button>
                     </div>
                   ))}
                 </div>
@@ -833,7 +877,7 @@ const LessonModal = ({ moduleId, lesson, onClose, onSave }) => {
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b bg-gradient-to-r from-[#F79952] to-[#e68a47] flex-shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b bg-gradient-to-r from-[#EA580C] to-[#e68a47] flex-shrink-0">
           <h3 className="text-white font-bold text-lg">
             {lesson ? 'Edit Lesson' : 'Add New Lesson'}
           </h3>
@@ -980,7 +1024,7 @@ const LessonModal = ({ moduleId, lesson, onClose, onSave }) => {
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#F79952] to-[#e68a47] text-white font-bold text-sm shadow hover:shadow-lg disabled:opacity-50 transition-all"
+              className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#EA580C] to-[#e68a47] text-white font-bold text-sm shadow hover:shadow-lg disabled:opacity-50 transition-all"
             >
               {saving ? 'Saving...' : lesson ? 'Update Lesson' : 'Create Lesson'}
             </button>

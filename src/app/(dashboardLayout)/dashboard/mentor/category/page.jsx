@@ -30,12 +30,14 @@ const MentorCategoryPage = () => {
         try {
             const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')}/api/categories/${editData._id}`, {
                 method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
                 body: JSON.stringify({ id: Number(editData.id), name: editData.name }),
             });
             if (res.ok) {
                 setEditData(null);
                 fetchCategories();
+            } else {
+                alert((await res.json()).message || 'Update failed');
             }
         } catch (err) { alert("Update failed"); }
     };
@@ -44,7 +46,7 @@ const MentorCategoryPage = () => {
         c.name?.toLowerCase().includes(search.toLowerCase())
     );
 
-    const categoryColors = ['#41bfb8', '#F79952', '#8B5CF6', '#EC4899', '#3B82F6', '#10B981'];
+    const categoryColors = ['#41bfb8', '#EA580C', '#8B5CF6', '#EC4899', '#3B82F6', '#10B981'];
 
     return (
         <div className="p-6 space-y-6">

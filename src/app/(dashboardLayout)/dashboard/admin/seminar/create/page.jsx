@@ -254,7 +254,7 @@ export default function CreateEditSeminar() {
 
           {/* Quick Select — Course & Mentor */}
           {!isEdit && (
-            <div className="bg-gradient-to-r from-[#41bfb8]/5 to-[#F79952]/5 rounded-xl border-2 border-dashed border-[#41bfb8]/30 p-6 space-y-4">
+            <div className="bg-gradient-to-r from-[#41bfb8]/5 to-[#EA580C]/5 rounded-xl border-2 border-dashed border-[#41bfb8]/30 p-6 space-y-4">
               <div className="flex items-center gap-2 mb-1">
                 <div className="w-8 h-8 bg-[#41bfb8]/10 rounded-lg flex items-center justify-center">
                   <FiBook className="text-[#41bfb8]" />
@@ -321,7 +321,7 @@ export default function CreateEditSeminar() {
                   {selectedMentor && (() => {
                     const m = mentors.find(x => x._id === selectedMentor);
                     return m ? (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#F79952]/10 text-[#F79952] text-xs font-semibold rounded-full">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#EA580C]/10 text-[#EA580C] text-xs font-semibold rounded-full">
                         <FiUser className="text-[10px]" /> {m.name}
                       </span>
                     ) : null;
@@ -509,7 +509,7 @@ export default function CreateEditSeminar() {
               <input type="checkbox" name="isFeatured" checked={formData.isFeatured} onChange={handleChange} className="hidden" />
               <div>
                 <p className="text-sm font-bold text-slate-700 flex items-center gap-1.5">
-                  <FiStar className={formData.isFeatured ? 'text-[#F79952]' : 'text-slate-400'} />
+                  <FiStar className={formData.isFeatured ? 'text-[#EA580C]' : 'text-slate-400'} />
                   Featured Seminar
                 </p>
                 <p className="text-xs text-slate-400">Show prominently on homepage</p>

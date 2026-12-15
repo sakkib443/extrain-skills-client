@@ -39,7 +39,14 @@ export default function MentorsPage() {
   const handleDelete = async (id) => {
     if (!confirm('Delete this mentor?')) return;
     try {
-      await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')}/api/mentors/${id}`, { method: 'DELETE' });
+      const res = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')}/api/mentors/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
+      });
+      if (!res.ok) {
+        alert((await res.json()).message || 'Failed to delete mentor');
+        return;
+      }
       setMentors((prev) => prev.filter((m) => m._id !== id));
     } catch (error) {
       alert("Failed to delete mentor");
@@ -158,7 +165,7 @@ export default function MentorsPage() {
                   )}
                   {mentor.phone && (
                     <div className="flex items-center gap-2 text-xs text-slate-600">
-                      <FiPhone className="text-[#F79952] shrink-0" size={12} />
+                      <FiPhone className="text-[#EA580C] shrink-0" size={12} />
                       <span>{mentor.phone}</span>
                     </div>
                   )}

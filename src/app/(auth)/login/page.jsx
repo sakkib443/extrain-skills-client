@@ -160,16 +160,18 @@ const Login = () => {
                   {/* Email */}
                   <div>
                     <label className={`block text-sm font-medium text-gray-700 mb-2 ${bengaliClass}`}>
-                      {language === "bn" ? "ইমেইল এড্রেস" : "Email Address"}
+                      {language === "bn" ? "ইমেইল বা ফোন নম্বর" : "Email or phone number"}
                     </label>
                     <div className="relative">
                       <FiMail className="absolute left-4 top-3.5 text-gray-400" size={18} />
                       <input
-                        type="email"
+                        type="text"
+                        inputMode="email"
+                        autoComplete="username"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
-                        placeholder={language === "bn" ? "আপনার ইমেইল" : "you@example.com"}
+                        placeholder={language === "bn" ? "ইমেইল অথবা 01XXXXXXXXX" : "you@example.com or 01XXXXXXXXX"}
                         className={`w-full pl-11 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:border-[#41bfb8] focus:ring-2 focus:ring-[#41bfb8]/20 outline-none transition ${bengaliClass}`}
                       />
                     </div>

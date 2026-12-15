@@ -1,74 +1,44 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import IntroAnimation from "./IntroAnimation";
+import Preloader from "./Preloader";
 
-const IntroWrapper = ({ children }) => {
-    const [showIntro, setShowIntro] = useState(true);
-    const [contentReady, setContentReady] = useState(false);
-    const [contentVisible, setContentVisible] = useState(false);
-    const [mounted, setMounted] = useState(false);
+// Measured from the start of the page load, so slow loads get no extra wait.
+const MIN_VISIBLE_MS = 1000;
+const EXIT_MS = 600;
+
+// Stays true across client-side navigation, so the preloader only runs on a full page load.
+let hasLoaded = false;
+
+// `floating` is for fixed widgets (chat, side buttons). They render only once the
+// preloader is gone, otherwise their text shows up before it.
+const IntroWrapper = ({ children, floating }) => {
+    const [stage, setStage] = useState(hasLoaded ? "done" : "loading");
+    const [mounted, setMounted] = useState(hasLoaded);
 
     useEffect(() => {
         setMounted(true);
+        if (hasLoaded) return;
 
-        // Check if intro has already been shown in this session
-        const introShown = sessionStorage.getItem("introShown");
-        if (introShown) {
-            setShowIntro(false);
-            setContentReady(true);
-            setContentVisible(true);
-        } else {
-            // Hide scrollbar during intro
-            document.body.style.overflow = 'hidden';
-        }
-    }, []);
+        const wait = Math.max(0, MIN_VISIBLE_MS - performance.now());
+        const leave = setTimeout(() => setStage("leaving"), wait);
+        const finish = setTimeout(() => {
+            hasLoaded = true;
+            setStage("done");
+        }, wait + EXIT_MS);
 
-    const handleIntroComplete = () => {
-        // First prepare content (still hidden)
-        setContentReady(true);
-
-        // Small delay to ensure DOM is ready
-        requestAnimationFrame(() => {
-            setShowIntro(false);
-            window.scrollTo(0, 0); // Ensure page starts at top
-            document.body.style.overflow = '';
-            sessionStorage.setItem("introShown", "true");
-
-            // Animate content in after intro is fully gone
-            requestAnimationFrame(() => {
-                setContentVisible(true);
-            });
-        });
-    };
-
-    // Cleanup on unmount
-    useEffect(() => {
         return () => {
-            document.body.style.overflow = '';
+            clearTimeout(leave);
+            clearTimeout(finish);
         };
     }, []);
 
-    // Don't render anything until mounted (prevents hydration mismatch)
-    if (!mounted) {
-        return null;
-    }
-
     return (
         <>
-            {showIntro && (
-                <IntroAnimation onComplete={handleIntroComplete} />
-            )}
-            <div
-                style={{
-                    opacity: contentVisible ? 1 : 0,
-                    transform: contentVisible ? 'translateY(0)' : 'translateY(20px)',
-                    transition: 'opacity 0.8s ease-out, transform 0.8s ease-out',
-                    visibility: contentReady ? 'visible' : 'hidden',
-                }}
-            >
-                {children}
-            </div>
+            {stage !== "done" && <Preloader leaving={stage === "leaving"} />}
+            {/* Page content is client-only to avoid hydration mismatches */}
+            {mounted && children}
+            {stage === "done" && floating}
         </>
     );
 };

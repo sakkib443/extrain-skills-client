@@ -115,7 +115,7 @@ export default function CoursesPage() {
           <p className="text-slate-500 text-sm work">Manage and monitor your academic courses</p>
         </div>
         <Link href="/dashboard/admin/course/create">
-          <button className="flex items-center gap-2 px-5 py-2.5 bg-[#F79952] hover:bg-[#e68a47] text-white font-medium text-sm rounded-xl shadow-lg shadow-orange-200 transition-all hover:scale-105">
+          <button className="flex items-center gap-2 px-5 py-2.5 bg-[#EA580C] hover:bg-[#e68a47] text-white font-medium text-sm rounded-xl shadow-lg shadow-orange-200 transition-all hover:scale-105">
             <FiPlus size={16} />
             Create Course
           </button>
@@ -208,8 +208,8 @@ export default function CoursesPage() {
                     {course.status || 'published'}
                   </span>
                 </div>
-                <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-1 bg-white/90 backdrop-blur rounded text-xs font-bold text-[#F79952]">
-                  <FiStar size={10} fill="#F79952" />
+                <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-1 bg-white/90 backdrop-blur rounded text-xs font-bold text-[#EA580C]">
+                  <FiStar size={10} fill="#EA580C" />
                   {course.rating}
                 </div>
               </div>
