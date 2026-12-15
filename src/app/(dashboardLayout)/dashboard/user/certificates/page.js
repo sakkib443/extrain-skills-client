@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { FiAward, FiDownload, FiEye, FiClock, FiLoader, FiCheckCircle, FiAlertCircle, FiImage } from 'react-icons/fi';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import { PageTitle, Skeleton, StatStrip } from '@/components/User/ui';
 
 const CertificateViewer = dynamic(() => import('@/components/Certificate/CertificateViewer'), { ssr: false });
 
@@ -76,64 +77,43 @@ export default function UserCertificatesPage() {
     };
 
     return (
-        <div className="poppins space-y-6">
-            {/* Header */}
-            <div>
-                <h1 className="text-2xl font-bold text-slate-900 outfit">My Certificates</h1>
-                <p className="text-sm text-slate-500 mt-1">View, download and verify your earned certificates</p>
-            </div>
+        <div className="w-full space-y-4">
+            <PageTitle title="Certificates" note="Download and share the certificates you earn" />
 
-            {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {[
-                    { label: 'Earned Certificates', value: activeCerts.length, icon: FiAward, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-                    { label: 'Pending', value: pendingCerts.length, icon: FiClock, color: 'text-amber-600', bg: 'bg-amber-50' },
-                    { label: 'Total Issued', value: certificates.length, icon: FiCheckCircle, color: 'text-teal-600', bg: 'bg-teal-50' },
-                ].map(s => {
-                    const Icon = s.icon;
-                    return (
-                        <div key={s.label} className="bg-white rounded-xl border border-slate-200/60 p-5 shadow-sm">
-                            <div className="flex items-center gap-4">
-                                <div className={`w-12 h-12 rounded-xl ${s.bg} flex items-center justify-center`}>
-                                    <Icon className={`${s.color} text-xl`} />
-                                </div>
-                                <div>
-                                    <p className={`text-2xl font-bold ${s.color}`}>{loading ? '—' : s.value}</p>
-                                    <p className="text-sm text-slate-500">{s.label}</p>
-                                </div>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
+            <StatStrip
+                loading={loading}
+                stats={[
+                    { label: 'Earned', value: activeCerts.length, note: activeCerts.length ? 'Ready to download' : 'After you finish a course', Icon: FiAward, tint: 'bg-emerald-50 text-emerald-600' },
+                    { label: 'Being prepared', value: pendingCerts.length, note: 'We tell you when it is ready', Icon: FiClock, tint: 'bg-amber-50 text-amber-600' },
+                    { label: 'All certificates', value: certificates.length, note: 'Anyone can check them online', Icon: FiCheckCircle, tint: 'bg-teal-50 text-teal-600' },
+                ]}
+            />
 
             {/* Loading */}
             {loading ? (
-                <div className="bg-white rounded-2xl border border-slate-200/60 p-16 text-center shadow-sm">
-                    <FiLoader className="animate-spin text-teal-500 mx-auto mb-3" size={28} />
-                    <p className="text-sm text-slate-400">Loading certificates...</p>
-                </div>
+                <Skeleton className="h-64" />
             ) : (
                 <>
                     {/* Active Certificates */}
-                    <div className="bg-white rounded-2xl border border-slate-200/60 p-6 shadow-sm">
-                        <h2 className="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2">
-                            <FiAward className="text-teal-500" />
-                            Earned Certificates
-                        </h2>
+                    <div className="bg-white rounded-xl border border-slate-200/70 p-5 shadow-sm">
+                        <h2 className="text-base font-semibold text-slate-800 outfit mb-4">Earned certificates</h2>
 
                         {activeCerts.length === 0 ? (
-                            <div className="text-center py-12">
-                                <div className="w-20 h-20 bg-gradient-to-br from-amber-100 to-amber-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <FiAward className="text-3xl text-amber-500" />
+                            <div className="relative overflow-hidden rounded-xl border border-dashed border-slate-200 px-6 py-12 text-center">
+                                <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-amber-50/80 to-transparent" />
+                                <div className="relative mx-auto h-16 w-16">
+                                    <span className="absolute inset-0 rounded-2xl bg-amber-200/50 motion-safe:animate-[ping_3.5s_cubic-bezier(0,0,0.2,1)_infinite]" />
+                                    <span className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-amber-500 shadow-md shadow-amber-900/5 ring-1 ring-slate-200/70">
+                                        <FiAward size={26} aria-hidden="true" />
+                                    </span>
                                 </div>
-                                <h3 className="text-base font-semibold text-slate-700 mb-2">No Certificates Yet</h3>
-                                <p className="text-slate-500 text-sm mb-6 max-w-md mx-auto">
-                                    Complete your course to earn a certificate. Once your instructor grants eligibility, your certificate will appear here!
+                                <h3 className="relative mt-5 text-lg font-semibold text-slate-800 outfit">Your first certificate is on its way</h3>
+                                <p className="relative mx-auto mt-1.5 max-w-md text-sm text-slate-500">
+                                    Finish your course, and once your mentor approves it, the certificate shows here to download and share.
                                 </p>
                                 <Link href="/dashboard/user/courses"
-                                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-500 text-white font-semibold rounded-xl hover:shadow-lg transition text-sm">
-                                    Browse My Courses
+                                    className="relative mt-5 inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-teal-600/20 transition hover:bg-teal-700">
+                                    Go to my courses
                                 </Link>
                             </div>
                         ) : (
@@ -251,22 +231,23 @@ export default function UserCertificatesPage() {
                         </div>
                     )}
 
-                    {/* How It Works */}
+                    {/* How it works */}
                     {certificates.length === 0 && (
-                        <div className="p-4 bg-blue-50 rounded-xl border border-blue-100">
-                            <div className="flex items-start gap-3">
-                                <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                                    <FiClock className="text-blue-600" />
-                                </div>
-                                <div>
-                                    <h4 className="font-semibold text-blue-900 text-sm">How Certificates Work</h4>
-                                    <p className="text-sm text-blue-700 mt-1">
-                                        Your instructor or training manager will grant your certificate once you complete the course requirements.
-                                        You will receive a notification when your certificate is ready. You can then view, download as PDF or PNG directly from here.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
+                        <ol className="grid gap-3 sm:grid-cols-3">
+                            {[
+                                [FiCheckCircle, 'Finish the course', 'Join the classes and complete the work.'],
+                                [FiAward, 'Mentor approves', 'Your mentor checks and approves your certificate.'],
+                                [FiDownload, 'Download and share', 'Get it as PDF or image. Anyone can check it online.'],
+                            ].map(([Icon, title, text], i) => (
+                                <li key={title} className="flex gap-3 rounded-xl border border-slate-200/70 bg-white p-4 shadow-sm">
+                                    <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-600"><Icon size={15} aria-hidden="true" /></span>
+                                    <div>
+                                        <p className="text-sm font-semibold text-slate-800"><span className="text-slate-400">{i + 1}.</span> {title}</p>
+                                        <p className="mt-0.5 text-xs text-slate-500">{text}</p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ol>
                     )}
                 </>
             )}

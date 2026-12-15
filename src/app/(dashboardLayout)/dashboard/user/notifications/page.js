@@ -1,168 +1,179 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { FiBell, FiLoader, FiCheck, FiTrash2, FiCheckCircle, FiX } from 'react-icons/fi';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FiAward, FiBell, FiCalendar, FiCheck, FiCheckCircle, FiClipboard, FiClock, FiCreditCard, FiFileText, FiSmile, FiTrash2, FiVolume2 } from 'react-icons/fi';
+import { API, TZ } from '@/components/User/student';
+import { Card, Empty, ErrorNote, PageTitle, Skeleton } from '@/components/User/ui';
 
-const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
-const getToken = () => localStorage.getItem('token') || '';
-const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` });
+const KINDS = {
+  payment: { Icon: FiCreditCard, tint: 'bg-emerald-50 text-emerald-600' },
+  enrollment: { Icon: FiSmile, tint: 'bg-teal-50 text-teal-600' },
+  class: { Icon: FiCalendar, tint: 'bg-sky-50 text-sky-600' },
+  exam: { Icon: FiFileText, tint: 'bg-amber-50 text-amber-600' },
+  assignment: { Icon: FiClipboard, tint: 'bg-orange-50 text-orange-600' },
+  certificate: { Icon: FiAward, tint: 'bg-violet-50 text-violet-600' },
+  reminder: { Icon: FiClock, tint: 'bg-rose-50 text-rose-600' },
+  system: { Icon: FiVolume2, tint: 'bg-slate-100 text-slate-600' },
+};
+const PER_PAGE = 30;
+const call = (path, method = 'GET') =>
+  fetch(`${API}${path}`, { method, headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` } }).then((r) => r.json());
 
-const typeIcons = {
-  payment: '💳', enrollment: '🎉', class: '📅', exam: '📝',
-  assignment: '📋', certificate: '🎓', system: '📢', reminder: '⏰',
+const dayOf = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: TZ });
+const ago = (d) => {
+  const min = Math.round((Date.now() - new Date(d)) / 60000);
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} min ago`;
+  if (min < 24 * 60) return `${Math.round(min / 60)} h ago`;
+  return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: TZ });
 };
 
-const typeColors = {
-  payment: 'bg-emerald-50 border-emerald-200',
-  enrollment: 'bg-blue-50 border-blue-200',
-  class: 'bg-purple-50 border-purple-200',
-  exam: 'bg-amber-50 border-amber-200',
-  assignment: 'bg-cyan-50 border-cyan-200',
-  certificate: 'bg-green-50 border-green-200',
-  system: 'bg-slate-50 border-slate-200',
-  reminder: 'bg-red-50 border-red-200',
-};
-
-export default function NotificationsPage() {
-  const [notifications, setNotifications] = useState([]);
+export default function Notifications() {
+  const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [page, setPage] = useState(1);
-  const [filter, setFilter] = useState('all');
+  const [show, setShow] = useState('all');
 
-  useEffect(() => { loadNotifications(); }, [page]);
-
-  const loadNotifications = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
+    setError('');
     try {
-      const res = await fetch(`${API}/notifications/my?page=${page}&limit=30`, { headers: headers() });
-      const data = await res.json();
-      if (data.success) {
-        setNotifications(data.data.notifications || []);
-        setUnread(data.data.unread);
-        setTotal(data.data.total);
-      }
-    } catch (e) { console.error(e); }
-    finally { setLoading(false); }
-  };
+      const r = await call(`/notifications/my?page=${page}&limit=${PER_PAGE}`);
+      if (!r.success) throw new Error(r.message);
+      setItems(r.data.notifications || []);
+      setUnread(r.data.unread || 0);
+      setTotal(r.data.total || 0);
+    } catch (e) {
+      setError(e.message || 'Could not load notifications');
+    } finally {
+      setLoading(false);
+    }
+  }, [page]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const markRead = async (id) => {
-    await fetch(`${API}/notifications/${id}/read`, { method: 'PATCH', headers: headers() });
-    setNotifications(notifications.map(n => n._id === id ? { ...n, isRead: true } : n));
-    setUnread(Math.max(0, unread - 1));
+    setItems((list) => list.map((n) => (n._id === id ? { ...n, isRead: true } : n)));
+    setUnread((u) => Math.max(0, u - 1));
+    await call(`/notifications/${id}/read`, 'PATCH');
   };
-
-  const markAllRead = async () => {
-    await fetch(`${API}/notifications/read-all`, { method: 'PATCH', headers: headers() });
-    setNotifications(notifications.map(n => ({ ...n, isRead: true })));
+  const markAll = async () => {
+    setItems((list) => list.map((n) => ({ ...n, isRead: true })));
     setUnread(0);
+    await call('/notifications/read-all', 'PATCH');
   };
-
-  const removeOne = async (id) => {
-    await fetch(`${API}/notifications/${id}`, { method: 'DELETE', headers: headers() });
-    setNotifications(notifications.filter(n => n._id !== id));
+  const remove = async (n) => {
+    setItems((list) => list.filter((x) => x._id !== n._id));
+    setTotal((t) => Math.max(0, t - 1));
+    if (!n.isRead) setUnread((u) => Math.max(0, u - 1));
+    await call(`/notifications/${n._id}`, 'DELETE');
   };
-
   const clearAll = async () => {
-    if (!confirm('Clear all notifications?')) return;
-    await fetch(`${API}/notifications/clear-all`, { method: 'DELETE', headers: headers() });
-    setNotifications([]);
+    if (!window.confirm('Delete all your notifications? This cannot be undone.')) return;
+    setItems([]);
     setUnread(0);
+    setTotal(0);
+    await call('/notifications/clear-all', 'DELETE');
   };
 
-  const filtered = filter === 'all' ? notifications
-    : filter === 'unread' ? notifications.filter(n => !n.isRead)
-    : notifications.filter(n => n.type === filter);
-
-  if (loading) return <div className="p-6 min-h-screen bg-slate-50 flex items-center justify-center"><FiLoader className="animate-spin text-[#41bfb8]" size={30} /></div>;
+  // Today, Yesterday, then by date
+  const groups = useMemo(() => {
+    const today = dayOf(new Date());
+    const yesterday = dayOf(Date.now() - 86400000);
+    const list = show === 'unread' ? items.filter((n) => !n.isRead) : items;
+    const out = [];
+    for (const n of list) {
+      const d = dayOf(n.createdAt);
+      const label = d === today ? 'Today' : d === yesterday ? 'Yesterday' : new Date(n.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ });
+      if (!out.length || out[out.length - 1].label !== label) out.push({ label, items: [] });
+      out[out.length - 1].items.push(n);
+    }
+    return out;
+  }, [items, show]);
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Notifications</h1>
-          <p className="text-slate-500 text-sm mt-1">{unread} unread of {total} total</p>
-        </div>
-        <div className="flex gap-2">
-          {unread > 0 && (
-            <button onClick={markAllRead}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[#41bfb8]/10 text-[#41bfb8] rounded-xl text-xs font-bold hover:bg-[#41bfb8]/20">
-              <FiCheckCircle size={14} /> Mark All Read
-            </button>
-          )}
-          {notifications.length > 0 && (
-            <button onClick={clearAll}
-              className="flex items-center gap-1.5 px-4 py-2 bg-red-50 text-red-600 rounded-xl text-xs font-bold hover:bg-red-100">
-              <FiTrash2 size={14} /> Clear All
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Filter */}
-      <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl w-fit mb-6">
-        {['all', 'unread', 'payment', 'class', 'exam', 'assignment', 'certificate', 'system'].map(f => (
-          <button key={f} onClick={() => setFilter(f)}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${
-              filter === f ? 'bg-white shadow text-[#41bfb8]' : 'text-slate-500 hover:text-slate-700'
-            }`}>
-            {f === 'all' ? 'All' : f === 'unread' ? `Unread (${unread})` : `${typeIcons[f] || ''} ${f.charAt(0).toUpperCase() + f.slice(1)}`}
+    <div className="w-full space-y-4">
+      <PageTitle title="Notifications" note={loading ? 'Loading…' : unread ? `${unread} unread of ${total}` : 'You are all caught up'}>
+        {unread > 0 && (
+          <button onClick={markAll} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50">
+            <FiCheckCircle size={14} aria-hidden="true" /> Mark all read
           </button>
-        ))}
-      </div>
+        )}
+        {items.length > 0 && (
+          <button onClick={clearAll} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-50">
+            <FiTrash2 size={14} aria-hidden="true" /> Clear all
+          </button>
+        )}
+      </PageTitle>
+      <ErrorNote>{error}</ErrorNote>
 
-      {/* List */}
-      <div className="space-y-2">
-        {filtered.length === 0 ? (
-          <div className="bg-white rounded-2xl border p-16 text-center">
-            <FiBell className="mx-auto text-4xl text-slate-300 mb-4" />
-            <h3 className="font-bold text-slate-700">No notifications</h3>
-            <p className="text-sm text-slate-500">You&apos;re all caught up!</p>
+      <Card>
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+          <div className="flex rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Show">
+            {[['all', 'All', total], ['unread', 'Unread', unread]].map(([key, label, n]) => (
+              <button key={key} onClick={() => setShow(key)} aria-pressed={show === key}
+                className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${show === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+                {label} <span className="ml-1 text-xs text-slate-400">{n}</span>
+              </button>
+            ))}
           </div>
-        ) : filtered.map(n => (
-          <div key={n._id}
-            className={`bg-white rounded-xl border p-4 transition hover:shadow-sm cursor-pointer ${
-              !n.isRead ? 'border-l-4 border-l-[#41bfb8]' : ''
-            }`}
-            onClick={() => { if (!n.isRead) markRead(n._id); if (n.link) window.location.href = n.link; }}
-          >
-            <div className="flex items-start gap-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0 border ${typeColors[n.type] || 'bg-slate-50'}`}>
-                {typeIcons[n.type] || '🔔'}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className={`text-sm ${!n.isRead ? 'font-bold text-slate-900' : 'text-slate-700'}`}>{n.title}</p>
-                  {!n.isRead && <span className="w-2 h-2 bg-[#41bfb8] rounded-full flex-shrink-0" />}
-                  <span className="px-1.5 py-0.5 text-[9px] font-bold bg-slate-100 text-slate-500 rounded-full ml-auto">{n.type}</span>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">{n.message}</p>
-                <p className="text-[10px] text-slate-400 mt-1">{new Date(n.createdAt).toLocaleString()}</p>
-              </div>
-              <div className="flex items-center gap-1 flex-shrink-0">
-                {!n.isRead && (
-                  <button onClick={(e) => { e.stopPropagation(); markRead(n._id); }}
-                    className="p-1.5 text-[#41bfb8] hover:bg-teal-50 rounded-lg" title="Mark as read"><FiCheck size={14} /></button>
-                )}
-                <button onClick={(e) => { e.stopPropagation(); removeOne(n._id); }}
-                  className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg" title="Delete"><FiTrash2 size={14} /></button>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Pagination */}
-      {total > 30 && (
-        <div className="flex justify-center gap-2 mt-6">
-          <button disabled={page <= 1} onClick={() => setPage(page - 1)}
-            className="px-4 py-2 bg-white border rounded-lg text-sm disabled:opacity-50">Previous</button>
-          <span className="px-4 py-2 text-sm text-slate-600">Page {page}</span>
-          <button disabled={page * 30 >= total} onClick={() => setPage(page + 1)}
-            className="px-4 py-2 bg-white border rounded-lg text-sm disabled:opacity-50">Next</button>
         </div>
-      )}
+
+        {loading ? (
+          <div className="space-y-3 p-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}</div>
+        ) : groups.length === 0 ? (
+          <Empty
+            Icon={FiBell}
+            title={show === 'unread' ? 'Nothing unread' : 'No notifications yet'}
+            text="Class reminders, payment updates and news from your mentor show here."
+          />
+        ) : (
+          groups.map((g) => (
+            <div key={g.label}>
+              <p className="border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{g.label}</p>
+              <ul className="divide-y divide-slate-100">
+                {g.items.map((n) => {
+                  const kind = KINDS[n.type] || { Icon: FiBell, tint: 'bg-slate-100 text-slate-600' };
+                  const open = () => {
+                    if (!n.isRead) markRead(n._id);
+                    if (n.link) window.location.href = n.link;
+                  };
+                  return (
+                    <li key={n._id} className={`group relative flex items-start gap-3 px-4 py-3.5 transition hover:bg-slate-50/70 ${n.isRead ? '' : 'bg-teal-50/30'}`}>
+                      {!n.isRead && <span className="absolute left-0 top-4 h-8 w-[3px] rounded-r-full bg-teal-500" aria-hidden="true" />}
+                      <span className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg ${kind.tint}`}><kind.Icon size={15} aria-hidden="true" /></span>
+                      <button onClick={open} className="min-w-0 flex-1 text-left">
+                        <p className={`text-sm ${n.isRead ? 'text-slate-700' : 'font-semibold text-slate-900'}`}>{n.title}</p>
+                        {n.message && <p className="mt-0.5 text-sm text-slate-500">{n.message}</p>}
+                        <p className="mt-1 text-xs text-slate-400">{ago(n.createdAt)}{!n.isRead && <span className="sr-only"> · unread</span>}</p>
+                      </button>
+                      <div className="flex flex-shrink-0 items-center gap-0.5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                        {!n.isRead && (
+                          <button onClick={() => markRead(n._id)} className="rounded-lg p-2 text-slate-400 hover:bg-teal-50 hover:text-teal-700" title="Mark as read" aria-label="Mark as read"><FiCheck size={14} /></button>
+                        )}
+                        <button onClick={() => remove(n)} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Delete" aria-label="Delete"><FiTrash2 size={14} /></button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))
+        )}
+
+        {total > PER_PAGE && (
+          <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-sm">
+            <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40">Previous</button>
+            <span className="text-slate-500">Page {page} of {Math.ceil(total / PER_PAGE)}</span>
+            <button disabled={page * PER_PAGE >= total} onClick={() => setPage(page + 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40">Next</button>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

@@ -1,366 +1,223 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { FiAlertCircle, FiBook, FiCalendar, FiCheckCircle, FiChevronRight, FiClock, FiCreditCard, FiUsers } from 'react-icons/fi';
+import NextClass from '@/components/User/NextClass';
 import {
-    FiBook, FiAward, FiClock, FiTrendingUp, FiArrowRight, FiArrowUpRight,
-    FiUser, FiMail, FiPhone, FiCalendar, FiLoader,
-    FiPlay, FiCheckCircle, FiCreditCard, FiActivity,
-    FiTarget, FiBarChart2, FiAlertCircle, FiZap,
-    FiGrid, FiFileText, FiChevronRight,
-} from 'react-icons/fi';
+  COURSE_STATES, CLASS_STATES, channelOf, classState, clock, courseState, dateText, fromNow, greeting, paidOf, taka, useNow, useStudent, weekday,
+} from '@/components/User/student';
+import { Badge, Bar, Button, Card, CardHead, CourseThumb, Empty, ErrorNote, MoreLink, PageTitle, Skeleton, StatStrip, WeekStrip } from '@/components/User/ui';
 
-const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
+export default function StudentOverview() {
+  const { loading, error, enrollments, classes, reload } = useStudent({ classes: true });
+  const now = useNow(30000);
+  // The dashboard renders only in the browser (after the sign-in check), so the stored user can be read at once
+  const [me] = useState(() => {
+    let name = 'Student';
+    try {
+      const u = JSON.parse(localStorage.getItem('user') || '{}');
+      name = u.firstName || u.name?.split(' ')[0] || name;
+    } catch { /* keep the default */ }
+    return { name, hello: greeting(), today: dateText(new Date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) };
+  });
 
-export default function UserDashboard() {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [stats, setStats] = useState({
-        enrolled: 0, active: 0, pending: 0, completed: 0,
+  const view = useMemo(() => {
+    const mine = enrollments.filter((e) => ['learning', 'completed'].includes(courseState(e)));
+    const checking = enrollments.filter((e) => courseState(e) === 'checking');
+    const list = classes.filter((c) => c.status !== 'cancelled').sort((a, b) => a.start - b.start);
+    const upcoming = list.filter((c) => +c.end >= now);
+    const next = upcoming[0];
+    const done = list.length - upcoming.length;
+    const sameBatch = (c) => list.filter((x) => (x.batchId?._id || x.batchId) === (c.batchId?._id || c.batchId));
+    const paid = enrollments.reduce((s, e) => s + paidOf(e), 0);
+    const due = enrollments.filter((e) => e.status !== 'cancelled').reduce((s, e) => s + Math.max(0, (e.payment?.amount || 0) - paidOf(e)), 0);
+    const payments = [...enrollments].sort((a, b) => new Date(b.payment?.paidAt || b.createdAt) - new Date(a.payment?.paidAt || a.createdAt));
+    const batch = mine.find((e) => e.batchId?.classDays?.length)?.batchId;
+
+    const courses = mine.map((e) => {
+      const of = list.filter((c) => (c.batchId?._id || c.batchId) === e.batchId?._id);
+      const finished = of.filter((c) => +c.end < now).length;
+      return { e, total: of.length, finished, pct: of.length ? (finished / of.length) * 100 : 0 };
     });
-    const [recentCourses, setRecentCourses] = useState([]);
-    const [totalPaid, setTotalPaid] = useState(0);
 
-    useEffect(() => {
-        const storedUser = localStorage.getItem('user');
-        if (storedUser) {
-            try { setUser(JSON.parse(storedUser)); } catch (e) { }
-        }
-
-        const fetchData = async () => {
-            try {
-                const token = localStorage.getItem('token') || '';
-                const res = await fetch(`${API}/enrollments/my-enrollments`, {
-                    headers: { Authorization: `Bearer ${token}` },
-                });
-                const data = await res.json();
-                if (data.success && data.data) {
-                    const enrollments = data.data;
-                    setStats({
-                        enrolled: enrollments.length,
-                        active: enrollments.filter(e => e.status === 'active').length,
-                        pending: enrollments.filter(e => e.status === 'pending').length,
-                        completed: enrollments.filter(e => e.status === 'completed').length,
-                    });
-                    setRecentCourses(enrollments.slice(0, 4));
-                    setTotalPaid(
-                        enrollments
-                            .filter(e => e.payment?.status === 'paid')
-                            .reduce((s, e) => s + (e.payment?.amount || 0), 0)
-                    );
-                }
-            } catch (e) { console.error(e); }
-            setLoading(false);
-        };
-        fetchData();
-    }, []);
-
-    const greeting = () => {
-        const h = new Date().getHours();
-        if (h < 12) return 'Good Morning';
-        if (h < 17) return 'Good Afternoon';
-        if (h < 20) return 'Good Evening';
-        return 'Good Night';
+    return {
+      mine, checking, courses, upcoming, next, done, total: list.length, paid, due, payments, batch,
+      nextNumber: next ? sameBatch(next).indexOf(next) + 1 : 0,
+      nextTotal: next ? sameBatch(next).length : 0,
     };
+  }, [enrollments, classes, now]);
 
-    const today = new Date().toLocaleDateString('en-US', {
-        weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
-    });
+  const stats = [
+    {
+      label: 'My courses', Icon: FiBook, tint: 'bg-teal-50 text-teal-600',
+      value: view.mine.length,
+      note: view.checking.length ? `${view.checking.length} waiting for payment check` : view.mine.length ? 'Learning now' : 'No course yet',
+    },
+    {
+      label: 'Next class', Icon: FiCalendar, tint: 'bg-sky-50 text-sky-600',
+      value: view.next ? dateText(view.next.start, { year: undefined }) : '—',
+      note: view.next ? `${weekday(view.next.start, 'short')}, ${clock(view.next.start)} · ${fromNow(view.next.start, now)}` : 'No class planned yet',
+    },
+    {
+      label: 'Classes done', Icon: FiCheckCircle, tint: 'bg-emerald-50 text-emerald-600',
+      value: view.total ? `${view.done}/${view.total}` : '0',
+      note: view.total ? `${view.total - view.done} classes to go` : 'Classes show once planned',
+    },
+    {
+      label: 'Paid', Icon: FiCreditCard, tint: 'bg-violet-50 text-violet-600',
+      value: taka(view.paid),
+      note: view.due ? `${taka(view.due)} ${view.checking.length ? 'being checked' : 'due'}` : 'Nothing due',
+    },
+  ];
 
-    if (loading) {
-        return (
-            <div className="min-h-[80vh] flex items-center justify-center">
-                <div className="flex flex-col items-center gap-4">
-                    <div className="relative w-12 h-12">
-                        <div className="absolute inset-0 border-[3px] border-slate-100 rounded-full" />
-                        <div className="absolute inset-0 border-[3px] border-transparent border-t-teal-500 rounded-full animate-spin" />
-                    </div>
-                    <p className="text-sm text-slate-400 font-medium">Loading your dashboard...</p>
-                </div>
-            </div>
-        );
-    }
+  const hasNothing = !loading && !error && enrollments.length === 0;
 
-    return (
-        <div className="space-y-5 max-w-[1400px]">
-            {/* ═══════ Welcome Section ═══════ */}
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-                <div>
-                    <p className="text-slate-400 text-sm font-medium">{today}</p>
-                    <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 mt-1">
-                        {greeting()}, <span className="text-teal-600">{user?.firstName || 'Student'}</span> 👋
-                    </h1>
-                    <p className="text-slate-500 text-base mt-1">Here's what's happening with your learning journey.</p>
-                </div>
-                <Link
-                    href="/courses"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-teal-600 text-white rounded-xl text-sm font-semibold hover:bg-teal-700 shadow-sm hover:shadow-md hover:shadow-teal-600/20 transition-all active:scale-[0.98]"
-                >
-                    <FiBook size={15} />
-                    Explore Courses
-                    <FiArrowUpRight size={14} />
-                </Link>
-            </div>
+  return (
+    <div className="w-full space-y-4">
+      <PageTitle kicker={me.today || ' '} title={me.name ? `${me.hello}, ${me.name}` : 'Overview'} onRefresh={reload} loading={loading} />
+      <ErrorNote>{error}</ErrorNote>
 
-            {/* ═══════ Stats Bento Grid ═══════ */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                {[
-                    {
-                        label: 'Total Enrolled',
-                        value: stats.enrolled,
-                        icon: FiBook,
-                        iconBg: 'bg-blue-100',
-                        iconColor: 'text-blue-600',
-                        trend: stats.active > 0 ? `${stats.active} active` : null,
-                        trendColor: 'text-emerald-600',
-                    },
-                    {
-                        label: 'Active Courses',
-                        value: stats.active,
-                        icon: FiActivity,
-                        iconBg: 'bg-emerald-100',
-                        iconColor: 'text-emerald-600',
-                        trend: null,
-                    },
-                    {
-                        label: 'Pending',
-                        value: stats.pending,
-                        icon: FiClock,
-                        iconBg: 'bg-amber-100',
-                        iconColor: 'text-amber-600',
-                        trend: stats.pending > 0 ? 'Awaiting approval' : null,
-                        trendColor: 'text-amber-600',
-                    },
-                    {
-                        label: 'Completed',
-                        value: stats.completed,
-                        icon: FiCheckCircle,
-                        iconBg: 'bg-violet-100',
-                        iconColor: 'text-violet-600',
-                        trend: null,
-                    },
-                ].map((card) => {
-                    const Icon = card.icon;
-                    return (
-                        <div
-                            key={card.label}
-                            className="bg-white rounded-xl border border-slate-200/60 p-4 hover:border-slate-300 hover:shadow-sm transition-all"
-                        >
-                            <div className="flex items-center justify-between">
-                                <div className={`w-9 h-9 ${card.iconBg} rounded-lg flex items-center justify-center`}>
-                                    <Icon size={16} className={card.iconColor} />
-                                </div>
-                            </div>
-                            <div className="mt-3">
-                                <p className="text-3xl font-bold text-slate-900 tabular-nums">{card.value}</p>
-                                <p className="text-sm text-slate-400 font-medium mt-0.5">{card.label}</p>
-                            </div>
-                            {card.trend && (
-                                <p className={`text-[11px] font-medium mt-2 ${card.trendColor || 'text-slate-400'}`}>
-                                    {card.trend}
-                                </p>
-                            )}
-                        </div>
-                    );
-                })}
-            </div>
-
-            {/* ═══════ Main Content Grid ═══════ */}
-            <div className="grid lg:grid-cols-12 gap-5">
-                {/* ─── Recent Courses ─── */}
-                <div className="lg:col-span-8">
-                    <div className="bg-white rounded-xl border border-slate-200/60 overflow-hidden">
-                        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-                            <div className="flex items-center gap-2">
-                                <div className="w-1 h-4 bg-teal-500 rounded-full" />
-                                <h2 className="font-bold text-slate-800 text-base">Recent Courses</h2>
-                            </div>
-                            <Link
-                                href="/dashboard/user/courses"
-                                className="text-sm font-medium text-teal-600 hover:text-teal-700 flex items-center gap-1 transition"
-                            >
-                                View all <FiChevronRight size={12} />
-                            </Link>
-                        </div>
-
-                        {recentCourses.length === 0 ? (
-                            <div className="py-16 px-6 text-center">
-                                <div className="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                    <FiBook size={22} className="text-slate-300" />
-                                </div>
-                                <h3 className="font-semibold text-slate-700 text-base mb-1">No courses enrolled</h3>
-                                <p className="text-sm text-slate-400 mb-5">Start your learning journey by enrolling in a course.</p>
-                                <Link
-                                    href="/courses"
-                                    className="inline-flex items-center gap-2 px-4 py-2 bg-teal-50 text-teal-700 text-sm font-medium rounded-lg hover:bg-teal-100 transition"
-                                >
-                                    <FiBook size={14} /> Browse Courses
-                                </Link>
-                            </div>
-                        ) : (
-                            <div>
-                                {recentCourses.map((enrollment, idx) => {
-                                    const course = enrollment.courseId || {};
-                                    const percent = enrollment.completionPercent || 0;
-                                    const isPending = enrollment.status === 'pending';
-                                    const isCompleted = enrollment.status === 'completed' || percent >= 100;
-                                    const isRecorded = (course.type || '').toLowerCase() === 'recorded';
-
-                                    return (
-                                        <div
-                                            key={enrollment._id}
-                                            className={`flex items-center gap-4 p-4 hover:bg-slate-50/70 transition group ${idx < recentCourses.length - 1 ? 'border-b border-slate-50' : ''}`}
-                                        >
-                                            {/* Thumbnail */}
-                                            <div className="w-[72px] h-[50px] rounded-lg overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200/60">
-                                                {course.image ? (
-                                                    <img src={course.image} alt="" className="w-full h-full object-cover" />
-                                                ) : (
-                                                    <div className="w-full h-full bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center">
-                                                        <FiBook className="text-white" size={16} />
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            {/* Info */}
-                                            <div className="flex-1 min-w-0">
-                                                <h4 className="text-[15px] font-semibold text-slate-800 truncate">{course.title || 'Course'}</h4>
-                                                <div className="flex items-center gap-2 mt-1.5">
-                                                    {isPending ? (
-                                                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-100">
-                                                            <FiClock size={10} /> Pending
-                                                        </span>
-                                                    ) : isCompleted ? (
-                                                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
-                                                            <FiCheckCircle size={10} /> Completed
-                                                        </span>
-                                                    ) : (
-                                                        <div className="flex items-center gap-2 flex-1 max-w-[200px]">
-                                                            <div className="flex-1 h-[5px] bg-slate-100 rounded-full overflow-hidden">
-                                                                <div
-                                                                    className="h-full bg-teal-500 rounded-full transition-all duration-500"
-                                                                    style={{ width: `${Math.max(percent, 2)}%` }}
-                                                                />
-                                                            </div>
-                                                            <span className="text-[11px] font-semibold text-slate-400 tabular-nums w-8">{percent}%</span>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            {/* Action */}
-                                            {!isPending && (
-                                                isRecorded ? (
-                                                    <Link
-                                                        href={`/learn/${course._id}`}
-                                                        className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 text-slate-600 text-xs font-semibold rounded-lg hover:bg-teal-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
-                                                    >
-                                                        <FiPlay size={11} />
-                                                        {isCompleted ? 'Review' : 'Continue'}
-                                                    </Link>
-                                                ) : (
-                                                    <Link
-                                                        href={`/dashboard/user/courses/${course._id}/details`}
-                                                        className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 text-slate-600 text-xs font-semibold rounded-lg hover:bg-teal-500 hover:text-white transition-all opacity-0 group-hover:opacity-100"
-                                                    >
-                                                        <FiBook size={11} />
-                                                        Details
-                                                    </Link>
-                                                )
-                                            )}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                {/* ─── Right Column ─── */}
-                <div className="lg:col-span-4 space-y-4">
-                    {/* Profile Summary Card */}
-                    <div className="bg-white rounded-xl border border-slate-200/60 p-5">
-                        <div className="flex items-center gap-3 mb-4">
-                            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white text-lg font-bold shadow-sm">
-                                {user?.firstName?.charAt(0) || 'S'}
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-[15px] font-semibold text-slate-800 truncate">
-                                    {user?.firstName} {user?.lastName}
-                                </p>
-                                <p className="text-xs text-slate-400 truncate">{user?.email}</p>
-                            </div>
-                        </div>
-
-                        <div className="space-y-2.5">
-                            {[
-                                { icon: FiMail, value: user?.email || '—' },
-                                { icon: FiPhone, value: user?.phoneNumber || 'Not added' },
-                            ].map((item, i) => {
-                                const Icon = item.icon;
-                                return (
-                                    <div key={i} className="flex items-center gap-3 text-sm">
-                                        <Icon size={13} className="text-slate-300 flex-shrink-0" />
-                                        <span className="text-slate-500 truncate text-xs">{item.value}</span>
-                                    </div>
-                                );
-                            })}
-                        </div>
-
-                        <Link
-                            href="/dashboard/user/profile"
-                            className="flex items-center justify-center gap-2 mt-4 w-full py-2 text-xs font-semibold text-teal-600 bg-teal-50 rounded-lg hover:bg-teal-100 transition"
-                        >
-                            <FiUser size={12} /> Edit Profile
-                        </Link>
-                    </div>
-
-                    {/* Quick Actions */}
-                    <div className="bg-white rounded-xl border border-slate-200/60 p-4">
-                        <p className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3 px-1">Quick Actions</p>
-                        <div className="space-y-1">
-                            {[
-                                { title: 'My Courses', href: '/dashboard/user/courses', icon: FiBook, color: 'text-blue-600 bg-blue-50' },
-                                { title: 'Payments', href: '/dashboard/user/payments', icon: FiCreditCard, color: 'text-emerald-600 bg-emerald-50' },
-                                { title: 'Schedule', href: '/dashboard/user/schedule', icon: FiCalendar, color: 'text-violet-600 bg-violet-50' },
-                                { title: 'Certificates', href: '/dashboard/user/certificates', icon: FiAward, color: 'text-amber-600 bg-amber-50' },
-                                { title: 'Exams', href: '/dashboard/user/exams', icon: FiFileText, color: 'text-rose-600 bg-rose-50' },
-                            ].map((link) => {
-                                const Icon = link.icon;
-                                return (
-                                    <Link
-                                        key={link.href}
-                                        href={link.href}
-                                        className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 transition group"
-                                    >
-                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${link.color} flex-shrink-0`}>
-                                            <Icon size={14} />
-                                        </div>
-                                        <span className="text-[15px] font-medium text-slate-600 flex-1">{link.title}</span>
-                                        <FiChevronRight size={14} className="text-slate-300 group-hover:text-slate-400 transition" />
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    </div>
-
-                    {/* Payment Summary */}
-                    {totalPaid > 0 && (
-                        <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl p-5 text-white">
-                            <div className="flex items-center gap-2 mb-3">
-                                <FiCreditCard size={14} className="text-emerald-400" />
-                                <span className="text-xs font-medium text-slate-300">Total Invested</span>
-                            </div>
-                            <p className="text-2xl font-bold tabular-nums">
-                                ৳{totalPaid.toLocaleString()}
-                            </p>
-                            <p className="text-[11px] text-slate-400 mt-1">
-                                Across {stats.enrolled} course{stats.enrolled > 1 ? 's' : ''}
-                            </p>
-                        </div>
-                    )}
-                </div>
-            </div>
+      {view.checking.map((e) => (
+        <div key={e._id} className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-800">
+          <FiAlertCircle size={16} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
+          <p>
+            We are checking your payment for <span className="font-semibold">{e.courseId?.title}</span>. Your classes will show here as soon as it is confirmed.
+          </p>
         </div>
-    );
+      ))}
+
+      <StatStrip stats={stats} loading={loading} />
+
+      {hasNothing ? (
+        <Card>
+          <Empty
+            Icon={FiBook}
+            title="You have not joined a course yet"
+            text="Pick a course you like. Once your payment is done, your classes, schedule and payments all show here."
+            action={<Button href="/courses">Browse courses</Button>}
+          />
+        </Card>
+      ) : (
+        <>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="lg:col-span-2">
+              {loading ? <Skeleton className="h-[290px]" /> : <NextClass cls={view.next} number={view.nextNumber} total={view.nextTotal} />}
+            </div>
+
+            <Card className="flex flex-col">
+              <CardHead title="My courses" note="Your learning so far" action={<MoreLink href="/dashboard/user/courses" />} />
+              <ul className="mt-3 flex-1 divide-y divide-slate-100">
+                {loading && [0, 1].map((i) => <li key={i} className="px-4 py-3"><Skeleton className="h-14" /></li>)}
+                {!loading && view.courses.length === 0 && (
+                  <li className="px-4 py-10 text-center text-sm text-slate-400">Your course shows here once the payment is confirmed</li>
+                )}
+                {!loading && view.courses.map(({ e, total, finished, pct }) => (
+                  <li key={e._id}>
+                    <Link href="/dashboard/user/courses" className="group block px-4 py-3 transition hover:bg-slate-50/70">
+                      <div className="flex items-center gap-3">
+                        <CourseThumb course={e.courseId} className="h-11 w-14" />
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 text-sm font-semibold leading-snug text-slate-800 group-hover:text-teal-700">{e.courseId?.title}</p>
+                          <p className="mt-0.5 truncate text-xs text-slate-500">{e.batchId?.name || 'Batch will be set soon'}</p>
+                        </div>
+                        <FiChevronRight size={16} className="flex-shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-teal-600" aria-hidden="true" />
+                      </div>
+                      <div className="mt-3 flex items-center gap-3">
+                        <Bar value={pct} />
+                        <span className="whitespace-nowrap text-xs font-medium text-slate-500">{total ? `${finished}/${total} classes` : COURSE_STATES[courseState(e)].label}</span>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <CardHead
+                title="Upcoming classes"
+                note={loading ? 'Loading…' : view.upcoming.length ? `${view.upcoming.length} classes left` : 'No class planned yet'}
+                action={<MoreLink href="/dashboard/user/schedule">Full schedule</MoreLink>}
+              />
+              <ul className="mt-2 divide-y divide-slate-100">
+                {loading && [0, 1, 2].map((i) => <li key={i} className="px-4 py-3"><Skeleton className="h-12" /></li>)}
+                {!loading && view.upcoming.length === 0 && (
+                  <li className="px-4 py-10 text-center text-sm text-slate-400">The class dates of your batch will show here</li>
+                )}
+                {!loading && view.upcoming.slice(0, 5).map((c) => {
+                  const s = classState(c, now);
+                  return (
+                    <li key={c._id} className="flex items-center gap-4 px-4 py-3">
+                      <div className={`w-12 flex-shrink-0 rounded-lg py-1.5 text-center ring-1 ring-inset ${s === 'live' || s === 'today' ? 'bg-teal-50 ring-teal-200' : 'bg-slate-50 ring-slate-200/70'}`}>
+                        <p className="text-[10px] font-semibold uppercase text-slate-500">{weekday(c.start, 'short')}</p>
+                        <p className="text-lg font-bold leading-tight text-slate-800 outfit">{dateText(c.start, { day: 'numeric', month: undefined, year: undefined })}</p>
+                        <p className="text-[10px] font-medium text-slate-500">{dateText(c.start, { day: undefined, month: 'short', year: undefined })}</p>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-slate-800">{c.title}</p>
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
+                          <span className="inline-flex items-center gap-1"><FiClock size={11} aria-hidden="true" />{clock(c.start)} – {clock(c.end)}</span>
+                          {c.course && <span className="hidden truncate sm:inline">· {c.course}</span>}
+                        </p>
+                      </div>
+                      <div className="flex flex-shrink-0 flex-col items-end gap-1">
+                        <Badge tone={CLASS_STATES[s].tone} dot={s === 'live'}>{CLASS_STATES[s].label}</Badge>
+                        {s === 'upcoming' && <span className="text-[11px] text-slate-400">{fromNow(c.start, now)}</span>}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+
+            <div className="space-y-4">
+              <Card className="p-4">
+                <h2 className="text-base font-semibold text-slate-800 outfit">Class days</h2>
+                {loading ? <Skeleton className="mt-3 h-20" /> : view.batch ? (
+                  <>
+                    <p className="mt-0.5 text-sm text-slate-500">Every week, {view.batch.classTime || 'time to be set'}</p>
+                    <div className="mt-3"><WeekStrip days={view.batch.classDays} today={weekday(now)} /></div>
+                    <div className="mt-3 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                      <FiUsers size={13} className="flex-shrink-0 text-slate-400" aria-hidden="true" />
+                      <span className="truncate"><span className="font-semibold text-slate-700">{view.batch.name || view.batch.id}</span> · {dateText(view.batch.startDate, { year: undefined })} – {dateText(view.batch.endDate)}</span>
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-1 text-sm text-slate-500">Your class days show here once you are in a batch.</p>
+                )}
+              </Card>
+
+              <Card>
+                <CardHead title="Payments" action={<MoreLink href="/dashboard/user/payments" />} />
+                <ul className="mt-2 divide-y divide-slate-100 pb-1">
+                  {loading && <li className="px-4 py-3"><Skeleton className="h-10" /></li>}
+                  {!loading && view.payments.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-400">No payment yet</li>}
+                  {!loading && view.payments.slice(0, 2).map((e) => {
+                    const paid = e.payment?.status === 'paid';
+                    return (
+                      <li key={e._id} className="flex items-center gap-3 px-4 py-3">
+                        <span className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg ${paid ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
+                          <FiCreditCard size={15} aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-slate-800">{e.courseId?.title}</p>
+                          <p className="truncate text-xs text-slate-500">{channelOf(e)} · {dateText(e.payment?.paidAt || e.createdAt, { year: undefined })}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-semibold text-slate-800 outfit">{taka(e.payment?.amount)}</p>
+                          <p className={`text-[11px] font-medium ${paid ? 'text-emerald-600' : 'text-amber-600'}`}>{paid ? 'Paid' : 'Being checked'}</p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Card>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
 }

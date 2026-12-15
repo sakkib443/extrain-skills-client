@@ -44,12 +44,17 @@ const UserLayout = ({ children }) => {
         window.location.href = '/login';
     };
 
-    // Get page title from path
+    // Page title: the menu's name for the section the page is in
+    const TITLES = {
+        courses: 'My Courses', schedule: 'Class Schedule', payments: 'Payments', materials: 'Course Materials',
+        'my-progress': 'My Progress', exams: 'Exams', attendance: 'Attendance', marks: 'Results',
+        assignments: 'Assignments', certificates: 'Certificates', notifications: 'Notifications',
+        profile: 'Profile', support: 'Support',
+    };
     const getPageTitle = () => {
-        const segments = pathname.split('/').filter(Boolean);
-        const last = segments[segments.length - 1];
-        if (last === 'user') return 'Dashboard';
-        return last?.charAt(0).toUpperCase() + last?.slice(1).replace(/-/g, ' ') || 'Dashboard';
+        const section = pathname.split('/').filter(Boolean)[2];
+        if (!section) return 'Overview';
+        return TITLES[section] || section.charAt(0).toUpperCase() + section.slice(1).replace(/-/g, ' ');
     };
 
     const userName = user?.firstName

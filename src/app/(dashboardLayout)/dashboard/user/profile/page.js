@@ -1,240 +1,110 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { FiCalendar, FiCheck, FiCopy, FiHash, FiHelpCircle, FiLock, FiMail, FiPhone, FiUser } from 'react-icons/fi';
 import ChangePasswordForm from '@/components/dashboard/ChangePasswordForm';
-import { FiUser, FiMail, FiPhone, FiMapPin, FiCalendar, FiEdit3, FiSave, FiCamera, FiLoader, FiShield, FiLock } from 'react-icons/fi';
+import { dateText, request } from '@/components/User/student';
+import { Badge, Card, CardHead, ErrorNote, PageTitle, Skeleton } from '@/components/User/ui';
 
-export default function UserProfilePage() {
-    const [user, setUser] = useState(null);
-    const [isEditing, setIsEditing] = useState(false);
-    const [formData, setFormData] = useState({
-        firstName: '',
-        lastName: '',
-        email: '',
-        phoneNumber: '',
-        address: '',
-        dateOfBirth: '',
-    });
+export default function Profile() {
+  const [me, setMe] = useState(null);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
 
-    useEffect(() => {
-        const storedUser = localStorage.getItem('user');
-        if (storedUser) {
-            try {
-                const userData = JSON.parse(storedUser);
-                setUser(userData);
-                setFormData({
-                    firstName: userData.firstName || '',
-                    lastName: userData.lastName || '',
-                    email: userData.email || '',
-                    phoneNumber: userData.phoneNumber || '',
-                    address: userData.address || '',
-                    dateOfBirth: userData.dateOfBirth || '',
-                });
-            } catch (e) { }
-        }
-    }, []);
+  useEffect(() => {
+    let stored = {};
+    try { stored = JSON.parse(localStorage.getItem('user') || '{}'); } catch { /* signed-in check runs first */ }
+    if (!stored.id) return;
+    request(`/user/${encodeURIComponent(stored.id)}`)
+      .then((r) => setMe(r.data))
+      .catch((e) => {
+        setMe(stored);
+        setError(e.message || 'Could not load your details');
+      });
+  }, []);
 
-    const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
-    };
+  const name = me ? `${me.firstName || ''} ${me.lastName || ''}`.trim() || 'Student' : '';
+  const copyId = async () => {
+    try {
+      await navigator.clipboard.writeText(me.id);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch { /* the id stays visible to copy by hand */ }
+  };
 
-    const handleSave = () => {
-        alert('🔄 Profile update is processing. This feature will be available soon!');
-        setIsEditing(false);
-    };
+  return (
+    <div className="w-full space-y-4">
+      <PageTitle title="Profile" note="Your details and password" />
+      <ErrorNote>{error}</ErrorNote>
 
-    return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div className="mb-6">
-                <h1 className="text-2xl font-bold text-slate-900">My Profile</h1>
-                <p className="text-slate-500 text-sm mt-1">Manage your personal information and account settings</p>
-            </div>
-
-            <div className="grid lg:grid-cols-3 gap-6">
-                {/* Profile Card */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                    {/* Avatar */}
-                    <div className="text-center mb-6">
-                        <div className="relative inline-block">
-                            <div className="w-28 h-28 rounded-full bg-gradient-to-br from-[#41bfb8] to-[#38a89d] flex items-center justify-center text-white text-4xl font-bold mx-auto">
-                                {user?.firstName?.charAt(0) || user?.email?.charAt(0) || 'S'}
-                            </div>
-                            <button
-                                onClick={() => alert('🔄 Avatar upload is processing. This feature will be available soon!')}
-                                className="absolute bottom-0 right-0 w-9 h-9 bg-white rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:text-[#41bfb8] hover:border-[#41bfb8] transition shadow-sm"
-                            >
-                                <FiCamera size={16} />
-                            </button>
-                        </div>
-                        <h2 className="text-xl font-bold text-slate-900 mt-4">
-                            {user?.firstName} {user?.lastName}
-                        </h2>
-                        <p className="text-sm text-slate-500">{user?.email}</p>
-                        <span className="inline-block mt-2 px-3 py-1 bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-full uppercase">
-                            {user?.role || 'Student'}
-                        </span>
-                    </div>
-
-                    {/* Quick Stats */}
-                    <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-6">
-                        <div className="text-center p-3 bg-slate-50 rounded-xl">
-                            <p className="text-2xl font-bold text-slate-800">0</p>
-                            <p className="text-xs text-slate-500">Courses</p>
-                        </div>
-                        <div className="text-center p-3 bg-slate-50 rounded-xl">
-                            <p className="text-2xl font-bold text-slate-800">0</p>
-                            <p className="text-xs text-slate-500">Certificates</p>
-                        </div>
-                    </div>
-
-                    {/* Account Status */}
-                    <div className="mt-6 p-4 bg-emerald-50 rounded-xl border border-emerald-100">
-                        <div className="flex items-center gap-3">
-                            <FiShield className="text-emerald-600" size={20} />
-                            <div>
-                                <p className="font-medium text-emerald-900 text-sm">Account Active</p>
-                                <p className="text-xs text-emerald-700">Status: {user?.status || 'Active'}</p>
-                            </div>
-                        </div>
-                    </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="relative overflow-hidden">
+          <div className="h-24 bg-gradient-to-br from-teal-600 via-teal-500 to-emerald-500">
+            <div className="h-full w-full bg-[radial-gradient(rgba(255,255,255,0.18)_1px,transparent_1px)] [background-size:16px_16px]" />
+          </div>
+          <div className="-mt-12 flex flex-col items-center px-5 pb-6 text-center">
+            {me?.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={me.image} alt="" className="h-24 w-24 rounded-2xl object-cover shadow-lg ring-4 ring-white" />
+            ) : (
+              <span className="flex h-24 w-24 items-center justify-center rounded-2xl bg-white text-3xl font-bold text-teal-600 shadow-lg ring-4 ring-white outfit">
+                {me ? name.charAt(0).toUpperCase() : ''}
+              </span>
+            )}
+            {me ? (
+              <>
+                <h2 className="mt-4 text-xl font-bold text-slate-900 outfit">{name}</h2>
+                <p className="text-sm text-slate-500">{me.email}</p>
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  <Badge tone="teal">Student</Badge>
+                  <Badge tone={me.status === 'active' ? 'emerald' : 'slate'}>{me.status === 'active' ? 'Active' : me.status || 'Active'}</Badge>
                 </div>
+                {me.id && (
+                  <button onClick={copyId} className="group mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 ring-1 ring-inset ring-slate-200/70 transition hover:bg-teal-50 hover:text-teal-700" title="Copy your student ID">
+                    <FiHash size={12} aria-hidden="true" /> <span className="font-mono">{me.id}</span>
+                    {copied ? <FiCheck size={12} className="text-emerald-600" aria-label="Copied" /> : <FiCopy size={12} className="text-slate-400 group-hover:text-teal-600" aria-hidden="true" />}
+                  </button>
+                )}
+              </>
+            ) : (
+              <div className="mt-4 w-full space-y-2"><Skeleton className="mx-auto h-6 w-40" /><Skeleton className="mx-auto h-4 w-52" /></div>
+            )}
+          </div>
+        </Card>
 
-                {/* Profile Details */}
-                <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                    <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                            <FiUser className="text-[#41bfb8]" />
-                            Personal Information
-                        </h2>
-                        {!isEditing ? (
-                            <button
-                                onClick={() => setIsEditing(true)}
-                                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#41bfb8] hover:bg-[#41bfb8]/10 rounded-lg transition"
-                            >
-                                <FiEdit3 size={16} />
-                                Edit Profile
-                            </button>
-                        ) : (
-                            <button
-                                onClick={handleSave}
-                                className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[#41bfb8] text-white rounded-lg hover:bg-[#38a89d] transition"
-                            >
-                                <FiSave size={16} />
-                                Save Changes
-                            </button>
-                        )}
-                    </div>
+        <div className="space-y-4 lg:col-span-2">
+          <Card>
+            <CardHead title="Personal details" note="These are on your invoices and certificates" />
+            <dl className="mt-3 grid border-t border-slate-100 sm:grid-cols-2">
+              <Field Icon={FiUser} label="Full name" value={name} me={me} />
+              <Field Icon={FiMail} label="Email" value={me?.email} me={me} />
+              <Field Icon={FiPhone} label="Phone" value={me?.phoneNumber} me={me} />
+              <Field Icon={FiCalendar} label="Member since" value={me?.createdAt && dateText(me.createdAt)} me={me} />
+            </dl>
+            <Link href="/dashboard/user/support" className="flex items-center gap-2 border-t border-slate-100 px-4 py-3 text-sm text-slate-500 transition hover:bg-slate-50/70 hover:text-teal-700">
+              <FiHelpCircle size={14} aria-hidden="true" /> Need to change your name, phone or email? Ask us from Support.
+            </Link>
+          </Card>
 
-                    <div className="grid md:grid-cols-2 gap-6">
-                        {/* First Name */}
-                        <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-2">First Name</label>
-                            <div className="relative">
-                                <FiUser className="absolute left-3 top-3 text-slate-400" size={18} />
-                                <input
-                                    type="text"
-                                    name="firstName"
-                                    value={formData.firstName}
-                                    onChange={handleChange}
-                                    disabled={!isEditing}
-                                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#41bfb8] focus:ring-2 focus:ring-[#41bfb8]/20 outline-none disabled:bg-slate-50 disabled:text-slate-600"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Last Name */}
-                        <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-2">Last Name</label>
-                            <div className="relative">
-                                <FiUser className="absolute left-3 top-3 text-slate-400" size={18} />
-                                <input
-                                    type="text"
-                                    name="lastName"
-                                    value={formData.lastName}
-                                    onChange={handleChange}
-                                    disabled={!isEditing}
-                                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#41bfb8] focus:ring-2 focus:ring-[#41bfb8]/20 outline-none disabled:bg-slate-50 disabled:text-slate-600"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Email */}
-                        <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-2">Email Address</label>
-                            <div className="relative">
-                                <FiMail className="absolute left-3 top-3 text-slate-400" size={18} />
-                                <input
-                                    type="email"
-                                    name="email"
-                                    value={formData.email}
-                                    disabled
-                                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600"
-                                />
-                            </div>
-                            <p className="text-xs text-slate-400 mt-1">Email cannot be changed</p>
-                        </div>
-
-                        {/* Phone */}
-                        <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-2">Phone Number</label>
-                            <div className="relative">
-                                <FiPhone className="absolute left-3 top-3 text-slate-400" size={18} />
-                                <input
-                                    type="tel"
-                                    name="phoneNumber"
-                                    value={formData.phoneNumber}
-                                    onChange={handleChange}
-                                    disabled={!isEditing}
-                                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#41bfb8] focus:ring-2 focus:ring-[#41bfb8]/20 outline-none disabled:bg-slate-50 disabled:text-slate-600"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Address */}
-                        <div className="md:col-span-2">
-                            <label className="block text-sm font-medium text-slate-700 mb-2">Address</label>
-                            <div className="relative">
-                                <FiMapPin className="absolute left-3 top-3 text-slate-400" size={18} />
-                                <input
-                                    type="text"
-                                    name="address"
-                                    value={formData.address}
-                                    onChange={handleChange}
-                                    disabled={!isEditing}
-                                    placeholder={isEditing ? 'Enter your address' : 'Not provided'}
-                                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#41bfb8] focus:ring-2 focus:ring-[#41bfb8]/20 outline-none disabled:bg-slate-50 disabled:text-slate-600"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Processing Notice */}
-                    <div className="mt-6 p-4 bg-amber-50 rounded-xl border border-amber-100">
-                        <div className="flex items-start gap-3">
-                            <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
-                                <FiLoader className="text-amber-600 animate-spin" />
-                            </div>
-                            <div>
-                                <h4 className="font-semibold text-amber-900">Profile Update Processing</h4>
-                                <p className="text-sm text-amber-700 mt-1">
-                                    Profile editing is currently being finalized.
-                                    Your changes will be saved once this feature goes live.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Security Section */}
-                    <div className="mt-6 pt-6 border-t border-slate-100">
-                        <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-                            <FiLock className="text-[#41bfb8]" />
-                            Security
-                        </h3>
-                        <ChangePasswordForm />
-                    </div>
-                </div>
+          <Card>
+            <CardHead title={<span className="inline-flex items-center gap-2"><FiLock size={15} className="text-slate-400" aria-hidden="true" /> Password</span>} note="Use at least 6 characters you do not use anywhere else" />
+            <div className="p-4 pt-3">
+              <ChangePasswordForm />
             </div>
+          </Card>
         </div>
-    );
+      </div>
+    </div>
+  );
 }
+
+const Field = ({ Icon, label, value, me }) => (
+  <div className="flex items-start gap-3 border-b border-slate-100 px-4 py-3.5 sm:odd:border-r">
+    <span className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-400"><Icon size={14} aria-hidden="true" /></span>
+    <div className="min-w-0">
+      <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{label}</dt>
+      <dd className="mt-0.5 truncate text-sm font-semibold text-slate-800">{me ? value || <span className="font-normal text-slate-400">Not given</span> : <Skeleton className="mt-1 h-4 w-32" />}</dd>
+    </div>
+  </div>
+);

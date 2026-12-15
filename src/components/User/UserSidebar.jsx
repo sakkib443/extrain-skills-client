@@ -45,26 +45,26 @@ const UserSidebar = () => {
             label: 'Main',
             items: [
                 { title: 'Overview', href: '/dashboard/user', icon: FiHome, exact: true },
-                { title: 'My Progress', href: '/dashboard/user/my-progress', icon: FiTrendingUp },
                 { title: 'My Courses', href: '/dashboard/user/courses', icon: FiBook },
+                { title: 'Class Schedule', href: '/dashboard/user/schedule', icon: FiCalendar },
+                { title: 'Payments', href: '/dashboard/user/payments', icon: FiCreditCard },
                 { title: 'Course Materials', href: '/dashboard/user/materials', icon: FiFolder },
-                { title: 'Schedule', href: '/dashboard/user/schedule', icon: FiCalendar },
+                { title: 'My Progress', href: '/dashboard/user/my-progress', icon: FiTrendingUp },
             ],
         },
         {
             label: 'Academic',
             items: [
                 { title: 'Exams', href: '/dashboard/user/exams', icon: FiFileText },
-                { title: 'Assignments', href: '/dashboard/user/assignments', icon: FiClipboard },
                 { title: 'Attendance', href: '/dashboard/user/attendance', icon: FiCheckSquare },
                 { title: 'Results', href: '/dashboard/user/marks', icon: FiBarChart2 },
+                { title: 'Assignments', href: '/dashboard/user/assignments', icon: FiClipboard },
             ],
         },
         {
             label: 'Account',
             items: [
                 { title: 'Certificates', href: '/dashboard/user/certificates', icon: FiAward },
-                { title: 'Payments', href: '/dashboard/user/payments', icon: FiCreditCard },
                 { title: 'Notifications', href: '/dashboard/user/notifications', icon: FiBell },
                 { title: 'Profile', href: '/dashboard/user/profile', icon: FiUser },
                 { title: 'Support', href: '/dashboard/user/support', icon: FiHelpCircle },
