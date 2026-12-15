@@ -23,8 +23,8 @@ import LandingCheckout from "./LandingCheckout";
 import CourseIncludes from "./CourseIncludes";
 import MentorPhotos from "./MentorPhotos";
 import OfferPrice from "./OfferPrice";
+import IntroVideo from "./IntroVideo";
 import StepPath from "./StepPath";
-import VideoStage from "./VideoStage";
 
 // Every text style of the site reads --font-anek, so setting it here changes the font of this page only.
 // Used for Bangla; English keeps the site font.
@@ -38,6 +38,10 @@ const numberFont = Anek_Bangla({ subsets: ["bengali", "latin"], weight: ["600"],
 
 const WHATSAPP = "https://wa.me/8801711946614";
 const CONTAINER = "container relative mx-auto px-4 sm:px-6 lg:px-8";
+// Sections after the hero: on PC the whole block is drawn a little smaller so each one fits the screen. Phones stay as they are.
+const SECTION_BOX = `${CONTAINER} lg:[zoom:0.85]`;
+// Phones keep their gap under each heading; PC sits the content closer
+const HEAD_GAP = "mb-8 lg:mb-4";
 const CARD = "rounded-md border border-gray-200 bg-white shadow-sm";
 const BUTTON =
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#EA580C] font-semibold text-white shadow-lg transition-colors hover:bg-[#C2410C] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#EA580C]";
@@ -159,7 +163,7 @@ const AiVideoEditingLanding = () => {
                   className="absolute inset-0 h-full w-full border-0"
                 />
               ) : (
-                <VideoStage steps={c.stage} bn={bn} />
+                <IntroVideo label={`${c.title} ${c.titleAccent}`} soundOn={bn ? "সাউন্ড চালু করুন" : "Turn sound on"} />
               )}
             </div>
             <div ref={heroBuy} className="flex flex-col items-center justify-between gap-2.5 px-4 py-3 sm:flex-row sm:gap-3">
@@ -184,9 +188,9 @@ const AiVideoEditingLanding = () => {
       </section>
 
       {/* The full process */}
-      <section className="relative overflow-hidden bg-white py-10 lg:py-14">
-        <div className={CONTAINER}>
-          <SectionHeading Icon={LuRoute} {...c.journeyHead} />
+      <section className="relative overflow-hidden bg-white py-10 lg:py-11">
+        <div className={SECTION_BOX}>
+          <SectionHeading Icon={LuRoute} {...c.journeyHead} gap={HEAD_GAP} />
           <StepPath colors={STEP_STYLES.map(([, , color]) => color)}>
             {steps.map(([title, text], i) => {
               const [Icon, tint, color] = STEP_STYLES[i % STEP_STYLES.length];
@@ -223,13 +227,13 @@ const AiVideoEditingLanding = () => {
       </section>
 
       {/* What a student needs, and does not need, to join */}
-      <section className="relative overflow-hidden bg-[#f5faf9] py-10 lg:py-14">
+      <section className="relative overflow-hidden bg-[#f5faf9] py-10 lg:py-11">
         <SectionDecor flip />
-        <div className={CONTAINER}>
-          <SectionHeading Icon={LuListChecks} {...c.needHead} />
-          <ul className="mx-auto grid max-w-5xl grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+        <div className={SECTION_BOX}>
+          <SectionHeading Icon={LuListChecks} {...c.needHead} gap={HEAD_GAP} />
+          <ul className="mx-auto grid max-w-5xl grid-cols-2 gap-3 sm:gap-5 lg:flex lg:max-w-none lg:flex-wrap lg:justify-center lg:gap-3">
             {/* The one thing that matters most, across the full row */}
-            <motion.li {...rise()} className="col-span-full flex flex-col items-center gap-4 rounded-md border border-[#EA580C]/30 bg-gradient-to-r from-[#FFF3E8] to-white p-5 text-center shadow-md sm:flex-row sm:p-6 sm:text-left">
+            <motion.li {...rise()} className="col-span-full flex flex-col lg:w-full items-center gap-4 rounded-md border border-[#EA580C]/30 bg-gradient-to-r from-[#FFF3E8] to-white p-5 text-center shadow-md sm:flex-row sm:p-6 sm:text-left">
               <span className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#EA580C] text-3xl text-white">
                 <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full bg-[#EA580C]/30 [animation-duration:2.5s] motion-reduce:animate-none" />
                 <LuFlame aria-hidden="true" className="relative" />
@@ -251,7 +255,7 @@ const AiVideoEditingLanding = () => {
               const Icon = NEED_ICONS[icon];
               const [Mark, tint, color] = NEED_STYLES[answer];
               return (
-                <motion.li key={icon} {...rise((i % 3) * 0.08)} className={`${CARD} flex flex-col items-center px-2 py-3 text-center transition-shadow duration-300 hover:shadow-xl sm:p-5`}>
+                <motion.li key={icon} {...rise((i % 3) * 0.08)} className={`${CARD} flex flex-col items-center px-2 py-3 text-center transition-shadow duration-300 hover:shadow-xl sm:p-5 lg:px-5 lg:py-4`}>
                   <span className="flex h-10 w-10 items-center justify-center rounded-full text-xl sm:h-12 sm:w-12 sm:text-2xl" style={{ backgroundColor: tint, color }}>
                     <Icon aria-hidden="true" />
                   </span>
@@ -267,9 +271,9 @@ const AiVideoEditingLanding = () => {
       </section>
 
       {/* Earning */}
-      <section className="relative overflow-hidden bg-white py-10 lg:py-14">
-        <div className={CONTAINER}>
-          <SectionHeading Icon={LuWallet} {...c.earnHead} />
+      <section className="relative overflow-hidden bg-white py-10 lg:py-11">
+        <div className={SECTION_BOX}>
+          <SectionHeading Icon={LuWallet} {...c.earnHead} gap={HEAD_GAP} />
           <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {c.earn.map((title, i) => {
               const [Icon, tint, color] = EARN_STYLES[i];
@@ -288,10 +292,10 @@ const AiVideoEditingLanding = () => {
 
       {/* Mentor */}
       {mentor && (
-        <section className="relative overflow-hidden bg-[#f5faf9] py-10 lg:py-14">
+        <section className="relative overflow-hidden bg-[#f5faf9] py-10 lg:py-11">
           <SectionDecor />
-          <div className={CONTAINER}>
-            <SectionHeading Icon={LuGraduationCap} {...c.mentorHead} />
+          <div className={SECTION_BOX}>
+            <SectionHeading Icon={LuGraduationCap} {...c.mentorHead} gap={HEAD_GAP} />
             <motion.div {...rise()} className="relative mx-auto max-w-4xl">
               <span aria-hidden="true" className="absolute -inset-2 animate-pulse rounded-2xl bg-gradient-to-tr from-teal-500 to-amber-500 opacity-25 blur-lg [animation-duration:3s] motion-reduce:animate-none" />
               <div className="relative rounded-md bg-white p-5 shadow-xl sm:p-6 lg:p-8">
@@ -328,9 +332,9 @@ const AiVideoEditingLanding = () => {
       )}
 
       {/* Checkout, right on this page */}
-      <section id="checkout" ref={checkout} className="relative scroll-mt-20 overflow-hidden bg-gradient-to-br from-[#FFF3E8] via-[#fffaf5] to-[#eef9f8] py-10 lg:py-14">
-        <div className={CONTAINER}>
-          <SectionHeading Icon={LuShoppingCart} {...c.checkoutHead} />
+      <section id="checkout" ref={checkout} className="relative scroll-mt-20 overflow-hidden bg-gradient-to-br from-[#FFF3E8] via-[#fffaf5] to-[#eef9f8] py-10 lg:py-11">
+        <div className={SECTION_BOX}>
+          <SectionHeading Icon={LuShoppingCart} {...c.checkoutHead} gap={HEAD_GAP} />
           {course && (
             <LandingCheckout
               course={course}
@@ -345,9 +349,9 @@ const AiVideoEditingLanding = () => {
       </section>
 
       {/* Questions */}
-      <section className="relative overflow-hidden bg-white py-10 lg:py-14">
-        <div className={CONTAINER}>
-          <SectionHeading Icon={LuMessageCircleQuestion} {...c.faqHead} />
+      <section className="relative overflow-hidden bg-white py-10 lg:py-11">
+        <div className={SECTION_BOX}>
+          <SectionHeading Icon={LuMessageCircleQuestion} {...c.faqHead} gap={HEAD_GAP} />
           <div className="mx-auto max-w-3xl space-y-3">
             {c.faq.map(([question, answer], i) => (
               <details key={question} open={i === 0} className={`group ${CARD} transition-colors open:border-[#EA580C]/40`}>

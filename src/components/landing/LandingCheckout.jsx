@@ -97,12 +97,51 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
   };
 
   return (
-    <div className="mx-auto grid max-w-5xl overflow-hidden rounded-md border border-gray-200 bg-white shadow-2xl lg:grid-cols-[0.8fr_1.2fr]">
+    <div className="mx-auto grid max-w-5xl overflow-hidden rounded-md border border-gray-200 bg-white shadow-2xl lg:max-w-none lg:grid-cols-2">
       {/* What they are buying and how joining works */}
-      <div className="flex flex-col justify-center border-b border-gray-200 bg-[#f5faf9] p-3 sm:p-4 lg:border-b-0 lg:border-r lg:p-6">
+      <div className="flex flex-col justify-center border-b border-gray-200 bg-[#f5faf9] p-3 sm:p-4 lg:border-b-0 lg:border-r lg:bg-gradient-to-br lg:from-[#eef9f8] lg:via-[#f5faf9] lg:to-[#FFF3E8] lg:p-8">
+        {/* PC: a short heading, each step with a line of text, and a WhatsApp help card */}
+        <div className="hidden lg:block">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-sm font-medium text-[#0b7f79] shadow-sm">
+            <LuCheck aria-hidden="true" /> {words.courseName}
+          </p>
+          <h3 className="outfit mt-3 text-[2.15rem] [&.outfit.outfit]:!font-bold leading-snug text-gray-900">{words.howHead}</h3>
+          <ol className="relative mt-5 space-y-3 before:absolute before:bottom-5 before:left-5 before:top-5 before:w-0.5 before:bg-gradient-to-b before:from-[#EA580C]/40 before:to-[#41bfb8]/40">
+            {words.how.map(([icon, title], i) => {
+              const Icon = HOW_ICONS[icon];
+              return (
+                <li key={icon} className="relative flex items-center gap-4">
+                  <span className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#EA580C] text-lg text-white shadow-md">
+                    <Icon aria-hidden="true" />
+                  </span>
+                  <span className="flex-1 rounded-md border border-gray-200 bg-white px-4 py-2.5 shadow-sm">
+                    <span className="flex items-baseline gap-2">
+                      <span className={`${NUMBER} text-sm text-[#EA580C]`}>{digits(i + 1)}.</span>
+                      <span className="font-semibold text-gray-900">{title}</span>
+                    </span>
+                    <span className="block text-sm text-gray-600">{words.howText[icon]}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <a
+            href={WHATSAPP}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-5 flex items-center gap-3 rounded-md border border-[#128C4B]/25 bg-white px-4 py-3 shadow-sm transition-colors hover:border-[#128C4B]/50"
+          >
+            <FaWhatsapp aria-hidden="true" className="shrink-0 text-3xl text-[#128C4B]" />
+            <span className="flex-1">
+              <span className="block font-semibold text-gray-900">{words.helpTitle}</span>
+              <span className="block text-sm text-gray-600">{words.helpText}</span>
+            </span>
+            <span className={`${NUMBER} font-semibold text-[#128C4B]`}>{digits(PAY_NUMBER)}</span>
+          </a>
+        </div>
 
-
-        <ol className="grid grid-cols-3 gap-1.5 sm:gap-2">
+        {/* Phones and tablets: the six small step tiles */}
+        <ol className="grid grid-cols-3 gap-1.5 sm:gap-2 lg:hidden">
           {words.how.map(([icon, title], i) => {
             const Icon = HOW_ICONS[icon];
             return (
@@ -148,7 +187,7 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
         </div>
       ) : (
         <form onSubmit={submit} className="flex flex-col justify-center gap-2.5 p-4 sm:gap-3 sm:p-5 lg:p-8">
-          <h3 className="outfit mb-0.5 text-center text-lg leading-snug text-gray-900 sm:text-2xl lg:text-left">{words.formTitle}</h3>
+          <h3 className="outfit mb-0.5 text-center text-lg leading-snug text-gray-900 sm:text-2xl lg:mb-2 lg:text-left lg:text-[2.15rem] lg:[&.outfit.outfit]:!font-bold">{words.formTitle}</h3>
           {FIELDS.map(({ name, Icon, ...input }) => (
             <label key={name} className="block">
               <span className="text-[0.8rem] font-medium text-gray-600 sm:text-sm">{words.fields[name]}</span>

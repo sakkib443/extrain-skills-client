@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import React, { useState } from "react";
 import { FaFacebook, FaLinkedin, FaYoutube, FaInstagram } from "react-icons/fa";
 import { IoCallOutline, IoLocationOutline, IoMailOutline } from "react-icons/io5";
@@ -13,6 +14,8 @@ const Footer = () => {
   const [email, setEmail] = useState("");
   const { t, language } = useLanguage();
   const { settings, getSetting } = useSettings();
+  // The course landing page has its own order form, so it skips the "ready to start" banner
+  const showCta = usePathname() !== "/earn-with-ai-video-editing";
 
   // Dynamic values from settings with fallbacks
   const phoneNumber = "+880 1711-946614";
@@ -61,6 +64,7 @@ const Footer = () => {
       <div className="absolute bottom-20 right-10 w-80 h-80 bg-[#EA580C]/5 rounded-full blur-3xl"></div>
 
       {/* Top CTA Section */}
+      {showCta && (
       <div className="relative border-b border-gray-200">
         <div className="container mx-auto px-4 lg:px-16 py-12">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-8 bg-gradient-to-r from-[#41bfb8]/10 to-[#EA580C]/10 rounded-md p-6 lg:p-8 border border-gray-200">
@@ -82,6 +86,7 @@ const Footer = () => {
           </div>
         </div>
       </div>
+      )}
 
       {/* Main Footer Content */}
       <div className="relative container mx-auto px-4 lg:px-16 py-12 lg:py-16">

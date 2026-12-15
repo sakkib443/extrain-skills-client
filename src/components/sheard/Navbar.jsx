@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { BiCategory, BiMenu, BiX } from "react-icons/bi";
+import { BiMenu, BiX } from "react-icons/bi";
 import { LuBookOpenCheck, LuChevronDown, LuLogOut, LuLayoutDashboard } from "react-icons/lu";
 import { HiOutlineSparkles, HiOutlineUserCircle } from "react-icons/hi2";
 import LanguageSwitcher from "./LanguageSwitcher";
@@ -48,17 +48,6 @@ const Navbar = () => {
 
   const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
-
-  const courseTypes = [
-    { key: "Online", label: t("navbar.onlineCourse") },
-    // Offline courses are hidden for now: { key: "Offline", label: t("navbar.offlineCourse") },
-    { key: "Recorded", label: t("navbar.recordedCourse") },
-  ];
-
-  const handleCourseTypeClick = (courseType) => {
-    closeMobileMenu();
-    router.push(`/courses?type=${courseType}`);
-  };
 
   const menu = [
     { href: "/", label: t("navbar.home") },
@@ -209,32 +198,6 @@ const Navbar = () => {
 
             {/* Navigation Links - Desktop */}
             <div className="hidden items-center gap-5 xl:flex 2xl:gap-7">
-              <div className="group relative">
-                <button
-                  type="button"
-                  aria-haspopup="true"
-                  className="flex items-center gap-2 whitespace-nowrap rounded-lg border-[1.5px] border-[#41bfb8] px-4 py-2.5 text-base font-semibold leading-none text-[#0f766e] transition-colors hover:bg-[#e9f8f7] group-focus-within:bg-[#e9f8f7]"
-                >
-                  <BiCategory aria-hidden="true" className="text-xl" />
-                  {t("navbar.category")}
-                  <LuChevronDown aria-hidden="true" className="text-sm transition-transform duration-200 group-hover:rotate-180" />
-                </button>
-                <div className="invisible absolute left-0 top-full z-50 pt-3 opacity-0 transition-opacity duration-200 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-                  <div className="w-56 rounded-xl bg-white p-2 shadow-[0_16px_48px_rgba(6,27,27,0.16)]">
-                    {courseTypes.map((type) => (
-                      <button
-                        key={type.key}
-                        type="button"
-                        onClick={() => handleCourseTypeClick(type.key)}
-                        className="w-full rounded-lg px-4 py-3 text-left text-base font-medium text-[#33494a] transition-colors hover:bg-[#eef5f5] hover:text-[#061b1b]"
-                      >
-                        {type.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
               {menu.map(({ href, label }) => {
                 const active = pathname === href;
                 return (
@@ -321,7 +284,7 @@ const Navbar = () => {
               {/* Mobile Menu Toggle */}
               <button
                 aria-label="Menu"
-                className="xl:hidden relative w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center rounded-lg bg-[#eef5f5] hover:bg-[#e1eeed] transition-colors duration-300"
+                className="xl:hidden relative w-8 h-8 sm:w-11 sm:h-11 flex items-center justify-center rounded-lg bg-[#eef5f5] hover:bg-[#e1eeed] transition-colors duration-300"
                 onClick={toggleMobileMenu}
               >
                 <div className="relative w-4 h-3 sm:w-5 sm:h-4 flex flex-col justify-between">
