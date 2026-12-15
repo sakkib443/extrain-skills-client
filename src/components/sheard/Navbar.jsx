@@ -320,12 +320,13 @@ const Navbar = () => {
 
               {/* Mobile Menu Toggle */}
               <button
-                className="xl:hidden relative w-11 h-11 flex items-center justify-center rounded-lg bg-[#eef5f5] hover:bg-[#e1eeed] transition-colors duration-300"
+                aria-label="Menu"
+                className="xl:hidden relative w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center rounded-lg bg-[#eef5f5] hover:bg-[#e1eeed] transition-colors duration-300"
                 onClick={toggleMobileMenu}
               >
-                <div className="relative w-5 h-4 flex flex-col justify-between">
+                <div className="relative w-4 h-3 sm:w-5 sm:h-4 flex flex-col justify-between">
                   <span
-                    className={`w-full h-0.5 bg-gray-600 rounded-full transition-all duration-300 origin-center ${isMobileMenuOpen ? "rotate-45 translate-y-[7px]" : ""
+                    className={`w-full h-0.5 bg-gray-600 rounded-full transition-all duration-300 origin-center ${isMobileMenuOpen ? "rotate-45 translate-y-[5px] sm:translate-y-[7px]" : ""
                       }`}
                   ></span>
                   <span
@@ -333,7 +334,7 @@ const Navbar = () => {
                       }`}
                   ></span>
                   <span
-                    className={`w-full h-0.5 bg-gray-600 rounded-full transition-all duration-300 origin-center ${isMobileMenuOpen ? "-rotate-45 -translate-y-[7px]" : ""
+                    className={`w-full h-0.5 bg-gray-600 rounded-full transition-all duration-300 origin-center ${isMobileMenuOpen ? "-rotate-45 -translate-y-[5px] sm:-translate-y-[7px]" : ""
                       }`}
                   ></span>
                 </div>
