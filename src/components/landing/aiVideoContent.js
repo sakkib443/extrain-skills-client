@@ -1,11 +1,12 @@
-// Words of the AI 3D video landing page. Price, class count and mentor come from the course itself.
+// Words of the AI cartoon video landing page. Price, class count and mentor come from the course itself.
 const en = {
   subtitle: "The best earning opportunity for beginners",
   intro: "Make videos with AI, edit them, post them on your own Facebook page and learn how to earn from it. Everything is taught from the very start.",
-  title: "Make 3D Videos with AI,",
+  title: "Make Cartoonist Videos with AI,",
   titleAccent: "Earn from Facebook",
-  stage: ["Write the story", "Make it in 3D", "Edit the video", "Post on Facebook"],
-  admit: "Buy Now",
+  stage: ["Write the story", "Make the cartoon", "Edit the video", "Post on Facebook"],
+  admit: "Enroll Now",
+  admitFirst: "Enroll Now",
   step: "Step",
   ready: "Ready to make your first video?",
   startDate: "Course starts 30 December",
@@ -40,7 +41,7 @@ const en = {
   mentorLink: "See the full profile",
   checkoutHead: { badge: "Order Form", title1: "Confirm Your ", title2: "Order Now", subtitle: "Fill in four boxes and place your order. No account needed." },
   checkout: {
-    courseName: "Quick Earning with AI 3D Video Animation",
+    courseName: "Quick Earning with AI Cartoon Video Animation",
     total: "Total",
     formTitle: "Fill in the form below to confirm your order",
     // [icon, step], from order to earning
@@ -105,10 +106,11 @@ const en = {
 const bn = {
   subtitle: "নতুনদের জন্য ইনকামের সেরা সুযোগ",
   intro: "এআই দিয়ে ভিডিও বানান, নিজের ফেসবুক পেজে ছাড়ুন, আয়ের পথ তৈরি করুন। সব শেখাব একদম শুরু থেকে।",
-  title: "এআই দিয়ে থ্রিডি ভিডিও বানান,",
+  title: "এআই দিয়ে কার্টুনিস্ট ভিডিও বানান,",
   titleAccent: "ফেসবুক থেকে আয় করুন",
-  stage: ["গল্প লেখা", "থ্রিডিতে বানানো", "ভিডিও এডিট", "ফেসবুকে পোস্ট"],
-  admit: "এখনই কিনুন",
+  stage: ["গল্প লেখা", "কার্টুন বানানো", "ভিডিও এডিট", "ফেসবুকে পোস্ট"],
+  admit: "এখনই কোর্স কিনুন",
+  admitFirst: "এখনই কোর্সটি কিনুন",
   step: "ধাপ",
   ready: "আজই আপনার প্রথম ভিডিও শুরু করুন",
   startDate: "কোর্স শুরু ৩০ ডিসেম্বর",
@@ -117,7 +119,7 @@ const bn = {
   journeyHead: { badge: "ধাপে ধাপে", title1: "প্রথম ভিডিও থেকে ", title2: "প্রথম আয়", subtitle: "একটার পর একটা ধাপ, শুরু থেকে আয় পর্যন্ত।" },
   journey: [
     ["এআই দিয়ে গল্প লেখা", "মানুষ যে ভিডিও দেখতে চায়, সেই গল্প লিখবেন এআই দিয়ে।"],
-    ["থ্রিডি ভিডিও বানানো", "চরিত্র বানাবেন, নড়াবেন, কথা বলাবেন।"],
+    ["কার্টুন ভিডিও বানানো", "চরিত্র বানাবেন, নড়াবেন, কথা বলাবেন।"],
     ["ভিডিও এডিট করা", "গান, শব্দ, লেখা আর থাম্বনেইল বসাবেন।"],
     ["ফেসবুক পেজ খোলা", "ঠিক নাম, ছবি আর কভার দিয়ে পেজ খুলবেন।"],
     ["পেজ আয়ের জন্য তৈরি", "প্রফেশনাল মোড চালু করবেন, ফেসবুকের নিয়ম জানবেন।"],
@@ -151,7 +153,7 @@ const bn = {
   mentorLink: "পুরো প্রোফাইল দেখুন",
   checkoutHead: { badge: "অর্ডার ফর্ম", title1: "এখনই অর্ডার ", title2: "কনফার্ম করুন", subtitle: "চারটা ঘর পূরণ করে অর্ডার দিন।" },
   checkout: {
-    courseName: "এআই থ্রিডি ভিডিও অ্যানিমেশন দিয়ে আয়",
+    courseName: "এআই কার্টুন ভিডিও অ্যানিমেশন দিয়ে আয়",
     total: "মোট টাকা",
     formTitle: "অর্ডার কনফার্ম করতে নিচের ফর্মটি পূরণ করুন",
     // [icon, step], from order to earning

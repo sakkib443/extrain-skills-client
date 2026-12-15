@@ -124,14 +124,14 @@ const AiVideoEditingLanding = () => {
   const mentorWords = c.mentors[mentor?.name] || {};
   const floatingHidden = visible.hero || visible.checkout;
 
-  const getCourse = (className) => (
+  const getCourse = (className, label = c.admit) => (
     <a href="#checkout" onClick={goToCheckout} className={`${BUTTON} ${className}`}>
-      {c.admit} <LuArrowRight aria-hidden="true" />
+      {label} <LuArrowRight aria-hidden="true" />
     </a>
   );
 
   return (
-    <div className={`overflow-hidden bg-white [&_.outfit]:!font-semibold ${numberFont.variable} ${bn ? `${hind.className} ${hind.variable}` : ""}`}>
+    <div className={`overflow-hidden bg-white [&_.outfit]:!font-semibold [&_h2.outfit]:!font-bold [&_h2.outfit]:!text-[1.625rem] sm:[&_h2.outfit]:!text-[2rem] lg:[&_h2.outfit]:!text-[2.375rem] ${numberFont.variable} ${bn ? `${hind.className} ${hind.variable}` : ""}`}>
       {/* Hero. Phones: title, video, price and button fill the first screen, the details follow.
           Desktop: words on the left, video and price on the right. */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#eef9f8] via-[#f8fcfb] to-[#FFF3E8] pb-10 pt-4 sm:pt-8 lg:py-14">
@@ -142,7 +142,7 @@ const AiVideoEditingLanding = () => {
               <LuGraduationCap aria-hidden="true" className="text-sm" /> {c.subtitle}
             </p>
             {/* Two lines: the promise, then the result */}
-            <h1 className={`mt-2 font-semibold lg:mt-4 text-gray-900 ${bn ? "text-[clamp(1.35rem,6.5vw,2.5rem)] leading-[1.4] lg:text-[2.3rem] xl:text-[2.5rem]" : "text-[clamp(1.5rem,7.2vw,2.8rem)] leading-[1.15] tracking-[-0.02em] lg:text-[2.6rem] xl:text-[2.8rem]"}`}>
+            <h1 className={`mt-2 font-bold lg:mt-4 text-gray-900 ${bn ? "text-[clamp(1.4rem,6.5vw,2.6rem)] leading-[1.4] lg:text-[2.45rem] xl:text-[2.65rem]" : "text-[clamp(1.55rem,6.9vw,2.95rem)] leading-[1.15] tracking-[-0.02em] lg:text-[2.3rem] xl:text-[2.5rem]"}`}>
               <span className="block">{c.title}</span>
               <span className="block text-[#EA580C]">{c.titleAccent}</span>
             </h1>
@@ -164,7 +164,7 @@ const AiVideoEditingLanding = () => {
             </div>
             <div ref={heroBuy} className="flex flex-col items-center justify-between gap-2.5 px-4 py-3 sm:flex-row sm:gap-3">
               {course && <OfferPrice course={course} words={c.offer} bn={bn} />}
-              {getCourse("w-full px-6 py-3 sm:w-auto")}
+              {getCourse("w-full px-6 py-3 sm:w-auto", c.admitFirst)}
             </div>
           </div>
 
@@ -385,7 +385,7 @@ const AiVideoEditingLanding = () => {
               {oldPrice && <s className="text-sm text-gray-400">{oldPrice}</s>}
             </p>
           </div>
-          {getCourse("shrink-0 px-5 py-3")}
+          {getCourse("buy-nudge shrink-0 px-5 py-3")}
         </div>
       )}
     </div>

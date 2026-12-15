@@ -58,7 +58,7 @@ const PopularCourse = () => {
         {/* Category tabs in the middle, small link to every course on the right */}
         <div className="mb-6 grid items-center gap-4 lg:mb-8 lg:grid-cols-[1fr_auto_1fr]">
           {!loading && tabs.length > 0 && (
-            <div role="group" aria-label={language === "bn" ? "কোর্স ক্যাটাগরি" : "Course categories"} className="flex flex-wrap justify-center gap-2.5 lg:col-start-2">
+            <div role="group" aria-label={language === "bn" ? "কোর্স ক্যাটাগরি" : "Course categories"} className="flex flex-wrap justify-center gap-2 sm:gap-2.5 lg:col-start-2">
               {[{ _id: "all", name: language === "bn" ? "সব কোর্স" : "All Courses" }, ...tabs].map((tab) => {
                 const isActive = tab._id === (selected?._id || "all");
                 return (
@@ -67,7 +67,7 @@ const PopularCourse = () => {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setActiveTab(tab._id)}
-                    className={`cursor-pointer rounded-md border px-5 py-2.5 text-sm font-semibold transition-colors ${
+                    className={`cursor-pointer rounded-md border px-1.5 py-2 text-xs font-semibold leading-tight transition-colors basis-[calc((100%-1rem)/3)] sm:basis-auto sm:px-5 sm:py-2.5 sm:text-sm ${
                       isActive
                         ? "border-[#EA580C] bg-[#EA580C] text-white"
                         : "border-gray-200 bg-white text-gray-600 hover:border-[#EA580C]/50 hover:text-[#EA580C]"

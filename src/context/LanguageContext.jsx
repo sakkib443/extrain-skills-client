@@ -11,7 +11,8 @@ const translations = { en, bn };
 const LanguageContext = createContext();
 
 export const LanguageProvider = ({ children }) => {
-  const [language, setLanguageState] = useState("en");
+  // First visit opens in Bangla; a saved choice (en or bn) wins after that
+  const [language, setLanguageState] = useState("bn");
   const [isLoaded, setIsLoaded] = useState(false);
 
   // Load language preference from localStorage on mount

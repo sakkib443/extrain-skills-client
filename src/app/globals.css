@@ -664,3 +664,17 @@
     max-width: 80rem;
   }
 }
+
+/* Floating buy button on the landing page: a small nudge every few seconds */
+.buy-nudge {
+  animation: buy-nudge 3s ease-in-out infinite;
+}
+@keyframes buy-nudge {
+  0%, 70%, 100% { transform: scale(1) rotate(0); }
+  76% { transform: scale(1.08) rotate(-2deg); }
+  82% { transform: scale(1.08) rotate(2deg); }
+  88% { transform: scale(1.04) rotate(-1deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buy-nudge { animation: none; }
+}

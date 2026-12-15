@@ -12,13 +12,24 @@
   transition: box-shadow 0.45s ease;
 }
 
+/* Brand gradient line along the top edge of the header */
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, #0b7f79, #41bfb8 35%, #f59e0b 70%, #ea580c);
+  background-size: 200% 100%;
+  animation: shimmer 8s ease-in-out infinite alternate;
+}
+
 .row {
   height: 92px;
   transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .logo {
-  width: 184px;
+  width: 172px;
   flex-shrink: 0;
   transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -35,7 +46,7 @@
 }
 
 .fixed .logo {
-  width: 172px;
+  width: 162px;
 }
 
 @media (min-width: 640px) {
@@ -57,6 +68,12 @@
   }
 }
 
+@keyframes shimmer {
+  to {
+    background-position: 100% 0;
+  }
+}
+
 @keyframes glide {
   from {
     transform: translateY(-100%);
@@ -64,7 +81,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fixed {
+  .fixed,
+  .bar::before {
     animation: none;
   }
 

@@ -46,7 +46,7 @@ const HomeCategory = () => {
                             transition: { staggerChildren: 0.08, delayChildren: 0.3 },
                         },
                     }}
-                    className='grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 max-w-5xl mx-auto'
+                    className='grid grid-cols-3 gap-2 sm:gap-4 lg:gap-6 max-w-5xl mx-auto'
                 >
                     {categories.map((cat) => (
                         <motion.div
@@ -66,7 +66,7 @@ const HomeCategory = () => {
                         >
                             <Link
                                 href={cat.href}
-                                className="group relative bg-white border border-gray-200 rounded-md p-4 lg:p-5 transition-all duration-500 hover:shadow-xl hover:shadow-gray-200/50 hover:-translate-y-1 hover:border-transparent block"
+                                className="group relative bg-white border border-gray-200 rounded-md px-2 py-3 sm:p-4 lg:p-5 h-full transition-all duration-500 hover:shadow-xl hover:shadow-gray-200/50 hover:-translate-y-1 hover:border-transparent block"
                             >
                                 {/* Hover Gradient Border */}
                                 <div
@@ -82,31 +82,31 @@ const HomeCategory = () => {
                                     style={{ backgroundColor: cat.color }}
                                 ></div>
 
-                                <div className='relative flex flex-col sm:flex-row items-start sm:items-center gap-3 lg:gap-4'>
+                                <div className='relative flex flex-col sm:flex-row items-center gap-2 sm:gap-3 lg:gap-4 text-center sm:text-left'>
                                     {/* Icon Container */}
                                     <div
-                                        className='w-12 h-12 lg:w-14 lg:h-14 rounded-md flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg shrink-0'
+                                        className='w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-md flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg shrink-0'
                                         style={{ backgroundColor: cat.bgColor }}
                                     >
                                         {cat.Icon ? (
-                                            <cat.Icon className='w-7 h-7 lg:w-8 lg:h-8 transition-transform duration-300 group-hover:scale-110' style={{ color: cat.color }} />
+                                            <cat.Icon className='w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 transition-transform duration-300 group-hover:scale-110' style={{ color: cat.color }} />
                                         ) : (
                                             <Image
                                                 src={cat.img}
                                                 alt=""
                                                 width={32}
                                                 height={32}
-                                                className='w-7 h-7 lg:w-8 lg:h-8 object-contain transition-transform duration-300 group-hover:scale-110'
+                                                className='w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 object-contain transition-transform duration-300 group-hover:scale-110'
                                             />
                                         )}
                                     </div>
 
                                     {/* Text Content */}
-                                    <div className='flex-1 min-w-0'>
-                                        <h3 className={`font-semibold text-gray-800 outfit-semibold text-sm lg:text-base truncate group-hover:text-gray-900 transition-colors ${bengaliClass}`}>
+                                    <div className='sm:flex-1 min-w-0 w-full'>
+                                        <h3 className={`font-semibold text-gray-800 outfit-semibold text-[0.8rem] leading-tight sm:text-sm lg:text-base sm:truncate group-hover:text-gray-900 transition-colors ${bengaliClass}`}>
                                             {t(`homeCategory.${cat.key}.title`)}
                                         </h3>
-                                        <p className={`work text-xs lg:text-sm text-gray-500 truncate group-hover:text-gray-600 transition-colors ${bengaliClass}`}>
+                                        <p className={`work hidden sm:block text-xs lg:text-sm text-gray-500 truncate group-hover:text-gray-600 transition-colors ${bengaliClass}`}>
                                             {t(`homeCategory.${cat.key}.subtitle`)}
                                         </p>
                                     </div>
@@ -125,7 +125,7 @@ const HomeCategory = () => {
                                 </div>
 
                                 {/* Course Count Badge */}
-                                <div className='mt-3 pt-3 border-t border-gray-50 flex items-center justify-between'>
+                                <div className='mt-3 pt-3 border-t border-gray-50 hidden sm:flex items-center justify-between'>
                                     <span className={`text-xs text-gray-400 work ${bengaliClass}`}>{t(`homeCategory.${cat.key}.action`)}</span>
                                     <span
                                         className={`text-xs font-medium px-2 py-0.5 rounded-full transition-colors duration-300 ${bengaliClass}`}
