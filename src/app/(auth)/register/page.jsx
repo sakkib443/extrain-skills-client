@@ -313,15 +313,15 @@ const Register = () => {
                       className="hidden"
                     />
                     <span className={`text-sm text-gray-600 ${bengaliClass}`}>
-                      {language === "bn" ? "??? " : "I agree to the "}
-                      <Link href="/terms" className="text-[#41bfb8] font-medium hover:underline">
-                        {language === "bn" ? "????????" : "Terms & Conditions"}
+                      {language === "bn" ? "আমি " : "I agree to the "}
+                      <Link href="/terms-and-conditions" target="_blank" className="text-[#41bfb8] font-medium hover:underline">
+                        {language === "bn" ? "শর্তাবলি" : "Terms & Conditions"}
                       </Link>
-                      {language === "bn" ? " ??? " : " and "}
-                      <Link href="/privacy" className="text-[#41bfb8] font-medium hover:underline">
-                        {language === "bn" ? "????????? ????" : "Privacy Policy"}
+                      {language === "bn" ? " ও " : " and "}
+                      <Link href="/privacy-policy" target="_blank" className="text-[#41bfb8] font-medium hover:underline">
+                        {language === "bn" ? "প্রাইভেসি পলিসি" : "Privacy Policy"}
                       </Link>
-                      {language === "bn" ? " ???? ???????" : "."}
+                      {language === "bn" ? " মেনে নিচ্ছি।" : "."}
                     </span>
                   </label>
 

@@ -481,9 +481,11 @@ export default function CheckoutPage() {
                     className="hidden"
                   />
                   <span className={`text-[11px] text-gray-500 leading-relaxed ${bengaliClass}`}>
-                    {language === "bn"
-                      ? "আমি শর্তাবলী এবং রিফান্ড পলিসি মেনে নিচ্ছি"
-                      : "I agree to the terms, conditions and refund policy"}
+                    {language === "bn" ? (
+                      <>আমি <Link href="/terms-and-conditions" target="_blank" className="text-[#41bfb8] underline">শর্তাবলি</Link>, <Link href="/privacy-policy" target="_blank" className="text-[#41bfb8] underline">প্রাইভেসি পলিসি</Link> ও <Link href="/refund-policy" target="_blank" className="text-[#41bfb8] underline">রিফান্ড পলিসি</Link> মেনে নিচ্ছি</>
+                    ) : (
+                      <>I agree to the <Link href="/terms-and-conditions" target="_blank" className="text-[#41bfb8] underline">terms and conditions</Link>, <Link href="/privacy-policy" target="_blank" className="text-[#41bfb8] underline">privacy policy</Link> and <Link href="/refund-policy" target="_blank" className="text-[#41bfb8] underline">refund policy</Link></>
+                    )}
                   </span>
                 </label>
 

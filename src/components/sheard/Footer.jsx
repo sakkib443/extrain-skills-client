@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React, { useState } from "react";
@@ -9,18 +10,21 @@ import { IoCallOutline, IoLocationOutline, IoMailOutline } from "react-icons/io5
 import { LuSend, LuArrowUpRight, LuHeart } from "react-icons/lu";
 import { useLanguage } from "@/context/LanguageContext";
 import { useSettings } from "@/context/SettingsContext";
+import { BUSINESS, LEGAL_PAGES } from "@/config/business";
 
 const Footer = () => {
   const [email, setEmail] = useState("");
   const { t, language } = useLanguage();
   const { settings, getSetting } = useSettings();
-  // The course landing page has its own order form, so it skips the "ready to start" banner
-  const showCta = usePathname() !== "/earn-with-ai-video-editing";
+  // The course landing page has its own order form, with the "ready to start" banner's job and the
+  // payment methods right there, so it skips both here
+  const onLanding = usePathname() === "/earn-with-ai-video-editing";
+  const showCta = !onLanding;
 
   // Dynamic values from settings with fallbacks
-  const phoneNumber = "+880 1711-946614";
-  const emailAddress = settings?.email || "info.exrainweb@gmail.com";
-  const address = getSetting('address', language) || "House 25, Road - 11, DIT Project, Marul Badda, Badda, Dhaka, Bangladesh";
+  const phoneNumber = BUSINESS.phone;
+  const emailAddress = settings?.email || BUSINESS.email;
+  const address = getSetting('address', language) || BUSINESS.address;
   const facebookUrl = settings?.facebookUrl || "https://www.facebook.com/extrainweb";
   const linkedinUrl = settings?.linkedinUrl || "https://extrainweb.com";
   const youtubeUrl = settings?.youtubeUrl || "https://extrainweb.com";
@@ -231,6 +235,18 @@ const Footer = () => {
       {/* Bottom Bar */}
       <div className="relative border-t border-gray-200 bg-white/50">
         <div className="container mx-auto px-4 lg:px-16 py-6">
+          {/* Terms, privacy and refund policy: a payment gateway checks that every page links them */}
+          <nav aria-label={t("footer.policies")} className="mb-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-b border-gray-100 pb-4">
+            {LEGAL_PAGES.map((page) => (
+              <Link
+                key={page.href}
+                href={page.href}
+                className={`text-sm text-gray-600 work transition-colors hover:text-[#41bfb8] ${bengaliClass}`}
+              >
+                {language === "bn" ? page.bn : page.en}
+              </Link>
+            ))}
+          </nav>
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <p className={`text-gray-500 text-sm work text-center md:text-left ${bengaliClass}`}>
               {t("footer.copyright")}
@@ -243,6 +259,37 @@ const Footer = () => {
                 {t("footer.madeWith")} <LuHeart className="text-red-500 text-xs" /> {t("footer.inBangladesh")}
               </span>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Payment methods, at the very bottom of every page (the landing page too). SSLCommerz asks
+          every shop on its gateway to show the channels it takes. Phones get the square picture,
+          wider screens the one-line banner. */}
+      <div className="relative border-t border-gray-200 bg-white">
+        <div className="container mx-auto px-4 lg:px-16 py-5">
+          <p className={`mb-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-center text-sm ${bengaliClass}`}>
+            <span className="font-semibold text-gray-700 outfit">{t("footer.payTitle")}</span>
+            <span className="hidden text-gray-300 sm:inline" aria-hidden="true">·</span>
+            <span className="text-gray-500 work">{t("footer.payNote")}</span>
+          </p>
+          <div className="overflow-hidden rounded-md border border-gray-200 bg-white p-2 shadow-sm sm:px-4">
+            <Image
+              src="/payments/sslcommerz-channels.png"
+              alt={t("footer.payAlt")}
+              width={3678}
+              height={1784}
+              sizes="100vw"
+              className="h-auto w-full sm:hidden"
+            />
+            <Image
+              src="/payments/sslcommerz-banner.png"
+              alt={t("footer.payAlt")}
+              width={5235}
+              height={586}
+              sizes="(min-width: 1280px) 1200px, 100vw"
+              className="hidden h-auto w-full sm:block"
+            />
           </div>
         </div>
       </div>

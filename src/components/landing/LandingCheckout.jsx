@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useDispatch } from "react-redux";
 import { FaWhatsapp } from "react-icons/fa";
 import { LuArrowRight, LuCheck, LuClipboardPen, LuCopy, LuHeadphones, LuTrendingUp, LuVideo, LuLoader, LuLock, LuMail, LuMapPin, LuPhone, LuUser, LuLockOpen, LuWallet } from "react-icons/lu";
 import API_BASE_URL from "@/config/api";
+import { priceLabel, toNumber } from "@/lib/coursePrice";
+import { fetchCoursesData } from "@/redux/CourseSlice";
+import { LEGAL_PAGES } from "@/config/business";
 import OfferPrice from "./OfferPrice";
 
 const HOW_ICONS = { form: LuClipboardPen, pay: LuWallet, access: LuLockOpen, live: LuVideo, support: LuHeadphones, earn: LuTrendingUp };
@@ -36,18 +42,22 @@ const formKey = () => {
 };
 
 // Order form of the landing page. What is typed is saved under Incomplete Orders as soon as there is a
-// phone number or an email; the order button places the order and opens a student account.
+// phone number or an email. The order button places the order, opens a student account and, when
+// SSLCommerz is switched on, goes straight to its payment page; otherwise it shows the Send Money number.
 const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
+  const dispatch = useDispatch();
   const [form, setForm] = useState({ name: "", phone: "", email: "", location: "" });
-  const [status, setStatus] = useState("idle"); // idle, sending, done
+  const [status, setStatus] = useState("idle"); // idle, sending, paying, done
+  const [online, setOnline] = useState(null); // SSLCommerz: null while asking, then { test } or false
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [account, setAccount] = useState(null); // { account: "created" | "exists", loginId }
   const lastSaved = useRef("");
+  const typed = useRef(false); // a form filled in from the account alone is not someone starting an order
 
   // Save the form about a second after typing stops
   useEffect(() => {
-    if (status !== "idle" || !(cleanPhone(form.phone).length === 11 || EMAIL.test(form.email.trim()))) return;
+    if (!typed.current || status !== "idle" || !(cleanPhone(form.phone).length === 11 || EMAIL.test(form.email.trim()))) return;
     const body = JSON.stringify({ key: formKey(), ...form, phone: cleanPhone(form.phone), courseId: String(course.id ?? course._id) });
     if (body === lastSaved.current) return;
     const timer = setTimeout(() => {
@@ -57,6 +67,54 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
     return () => clearTimeout(timer);
   }, [form, status, course]);
 
+  // Back from a payment that did not go through: what they typed is still here
+  useEffect(() => {
+    try {
+      const kept = JSON.parse(sessionStorage.getItem("order-form") || "null");
+      if (kept?.phone) setForm((f) => ({ ...f, ...kept }));
+    } catch {
+      /* nothing kept */
+    }
+  }, []);
+
+  // Already logged in: the form starts with the account's own details
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    let me = null;
+    try { me = JSON.parse(localStorage.getItem("user") || "null"); } catch { me = null; }
+    if (!token || !me?.id) return;
+    fetch(`${API_BASE_URL}/user/${encodeURIComponent(me.id)}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => res.json())
+      .then(({ data }) => {
+        if (!data) return;
+        setForm((f) => ({
+          name: f.name || [data.firstName, data.lastName].filter(Boolean).join(" "),
+          phone: f.phone || data.phoneNumber || "",
+          email: f.email || data.email || "",
+          location: f.location,
+        }));
+      })
+      .catch(() => {});
+  }, []);
+
+  // Is online payment (SSLCommerz) switched on? The server answers yes/no, and whether it is a test store.
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/payment/gateways`)
+      .then((res) => res.json())
+      .then(({ data }) => setOnline(data?.sslcommerz?.available ? { test: data.sslcommerz.test } : false))
+      .catch(() => setOnline(false));
+  }, []);
+
+  // Back from the payment page with the browser's back button: the page comes back as it was left, so
+  // free the button again
+  useEffect(() => {
+    const reset = (e) => e.persisted && setStatus("idle");
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
+  const num = (n) => new Intl.NumberFormat(bn ? "bn-BD" : "en-US").format(n);
+
   const submit = async (e) => {
     e.preventDefault();
     const phone = cleanPhone(form.phone);
@@ -64,29 +122,64 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
       setError(words.phoneError);
       return;
     }
+    // The big button pays online when SSLCommerz is on; the small link under it is for Send Money
+    const payNow = Boolean(online) && e.nativeEvent.submitter?.value !== "manual";
+    const order = {
+      key: formKey(),
+      name: form.name.trim(),
+      phone,
+      email: form.email.trim(),
+      location: form.location.trim(),
+      courseId: String(course.id ?? course._id),
+    };
     setError("");
-    setStatus("sending");
+    setStatus(payNow ? "paying" : "sending");
     try {
+      if (payNow) {
+        // The price shown on this page goes along; the server charges it only if it is still the course's price
+        const res = await fetch(`${API_BASE_URL}/orders/pay`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...order, amount: toNumber(priceLabel(course)), returnPath: window.location.pathname }),
+        });
+        const data = await res.json();
+        if (!data.success) throw data;
+        // The page after the payment shows the login details from here, so they never go in a web address
+        sessionStorage.setItem("order-payment", JSON.stringify({ account: data.data.account, loginId: data.data.loginId }));
+        // Coming back after a cancelled or failed payment, the form is filled in again; the same key
+        // keeps every try under one entry in Incomplete Orders
+        sessionStorage.setItem("order-form", JSON.stringify(form));
+        window.location.assign(data.data.url);
+        return;
+      }
+
       const res = await fetch(`${API_BASE_URL}/orders/place`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          key: formKey(),
-          name: form.name.trim(),
-          phone,
-          email: form.email.trim(),
-          location: form.location.trim(),
-          courseId: String(course.id ?? course._id),
-        }),
+        body: JSON.stringify(order),
       });
       const data = await res.json();
-      if (!data.success) throw new Error(data.message);
-      setAccount(data.data);
+      if (!data.success) throw data;
+      // A new account opened by this order: logged in straight away, like after a login
+      if (data.data.session?.token) {
+        localStorage.setItem("token", data.data.session.token);
+        localStorage.setItem("user", JSON.stringify(data.data.session.user));
+      }
+      setAccount({ ...data.data, loggedIn: Boolean(data.data.session?.token || localStorage.getItem("token")) });
       localStorage.removeItem("order-form-key");
+      sessionStorage.removeItem("order-form");
       setStatus("done");
-    } catch {
+    } catch (err) {
       setStatus("idle");
-      setError(words.sendError);
+      if (err?.code === "price" && err.data?.amount) {
+        // Show the new price on the page too, so the next press sends it
+        dispatch(fetchCoursesData());
+        setError(words.priceChanged(offer.money(num(err.data.amount))));
+      } else if (err?.code === "enrolled") {
+        setError(words.alreadyEnrolled);
+      } else {
+        setError(payNow ? words.payError : words.sendError);
+      }
     }
   };
 
@@ -97,6 +190,7 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
   };
 
   return (
+    <>
     <div className="mx-auto grid max-w-5xl overflow-hidden rounded-md border border-gray-200 bg-white shadow-2xl lg:max-w-none lg:grid-cols-2">
       {/* What they are buying and how joining works */}
       <div className="flex flex-col justify-center border-b border-gray-200 bg-[#f5faf9] p-3 sm:p-4 lg:border-b-0 lg:border-r lg:bg-gradient-to-br lg:from-[#eef9f8] lg:via-[#f5faf9] lg:to-[#FFF3E8] lg:p-8">
@@ -164,7 +258,9 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
           <p className="mt-2 leading-relaxed text-gray-600">{words.donePay(price)}</p>
           {account && (
             <p className="mt-4 rounded-md border border-[#41bfb8]/30 bg-[#E6F7F5] px-4 py-3 text-sm leading-relaxed text-gray-800">
-              {account.account === "created" ? words.accountCreated(digits(account.loginId)) : words.accountExists}
+              {account.account === "created"
+                ? (account.session ? words.loggedIn(digits(account.loginId)) : words.accountCreated(digits(account.loginId)))
+                : words.accountExists}
             </p>
           )}
           <div className="mt-5 flex items-center justify-between gap-4 rounded-md border-2 border-dashed border-[#f2b58f] px-5 py-4">
@@ -184,6 +280,11 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
           >
             <FaWhatsapp aria-hidden="true" className="text-2xl" /> {words.sendProof}
           </a>
+          {account?.loggedIn && (
+            <Link href="/dashboard/user" className="mt-3 inline-flex items-center justify-center gap-2 rounded-md border border-[#0b7f79]/30 px-6 py-3 font-semibold text-[#0b7f79] transition-colors hover:bg-[#0b7f79]/5">
+              {words.goDashboard} <LuArrowRight aria-hidden="true" />
+            </Link>
+          )}
         </div>
       ) : (
         <form onSubmit={submit} className="flex flex-col justify-center gap-2.5 p-4 sm:gap-3 sm:p-5 lg:p-8">
@@ -199,7 +300,10 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
                   name={name}
                   required
                   value={form[name]}
-                  onChange={(e) => setForm({ ...form, [name]: e.target.value })}
+                  onChange={(e) => {
+                    typed.current = true;
+                    setForm({ ...form, [name]: e.target.value });
+                  }}
                   className="block w-full rounded-md border border-gray-300 bg-white py-2.5 pl-10 pr-3.5 text-base text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
                 />
               </span>
@@ -211,16 +315,61 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
             <OfferPrice course={course} words={offer} bn={bn} />
           </div>
           {error && <p role="alert" className="text-sm font-medium text-[#B91C1C]">{error}</p>}
-          <button type="submit" disabled={status === "sending"} className="flex w-full items-center justify-center gap-2 rounded-md bg-[#EA580C] px-4 py-3 text-base font-semibold text-white shadow-lg transition-colors hover:bg-[#C2410C] disabled:opacity-70 sm:px-6 sm:py-3.5 sm:text-lg">
-            {status === "sending" ? <LuLoader aria-hidden="true" className="animate-spin" /> : null}
-            {words.submit} <LuArrowRight aria-hidden="true" />
+          <button type="submit" disabled={status !== "idle"} className="flex w-full items-center justify-center gap-2 rounded-md bg-[#EA580C] px-4 py-3 text-base font-semibold text-white shadow-lg transition-colors hover:bg-[#C2410C] disabled:opacity-70 sm:px-6 sm:py-3.5 sm:text-lg">
+            {status !== "idle" ? <LuLoader aria-hidden="true" className="animate-spin" /> : null}
+            {status === "paying" ? words.paying : words.submit} <LuArrowRight aria-hidden="true" />
           </button>
           <p className="flex items-center justify-center gap-1.5 text-center text-sm text-gray-600">
-            <LuLock aria-hidden="true" className="shrink-0 text-[#0b7f79]" /> {words.formNote}
+            <LuLock aria-hidden="true" className="shrink-0 text-[#0b7f79]" /> {online === false ? words.manualNote : words.formNote}
+          </p>
+          {online && (
+            <button
+              type="submit"
+              value="manual"
+              disabled={status !== "idle"}
+              className="mx-auto text-center text-sm font-medium text-[#0b7f79] underline decoration-[#0b7f79]/40 underline-offset-4 transition-colors hover:text-[#085f5b] disabled:opacity-60"
+            >
+              {words.manualLink}
+            </button>
+          )}
+          {online?.test && <p className="text-center text-xs font-medium text-[#A66A00]">{words.testMode}</p>}
+          <p className="text-center text-xs leading-relaxed text-gray-500">
+            {words.agree[0]}
+            {LEGAL_PAGES.map((page, i) => (
+              <span key={page.href}>
+                {i === 1 ? ", " : i === 2 ? words.agree[1] : ""}
+                <Link href={page.href} target="_blank" className="font-medium text-[#0b7f79] underline decoration-[#0b7f79]/30 underline-offset-2 hover:decoration-[#0b7f79]">
+                  {bn ? page.bn : page.en}
+                </Link>
+              </span>
+            ))}
+            {words.agree[2]}
           </p>
         </form>
       )}
     </div>
+
+    {/* The payment channels, as SSLCommerz asks every shop on its gateway to show them.
+        Phones get the square version, wider screens the one-line banner. */}
+    <div className="mx-auto mt-4 max-w-5xl overflow-hidden rounded-md border border-gray-200 bg-white p-2 shadow-sm sm:px-4 lg:max-w-none">
+      <Image
+        src="/payments/sslcommerz-channels.png"
+        alt={words.channelsAlt}
+        width={3678}
+        height={1784}
+        sizes="100vw"
+        className="h-auto w-full sm:hidden"
+      />
+      <Image
+        src="/payments/sslcommerz-banner.png"
+        alt={words.channelsAlt}
+        width={5235}
+        height={586}
+        sizes="(min-width: 1280px) 1200px, 100vw"
+        className="hidden h-auto w-full sm:block"
+      />
+    </div>
+    </>
   );
 };
 

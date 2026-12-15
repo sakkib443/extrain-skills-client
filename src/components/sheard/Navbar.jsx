@@ -21,10 +21,17 @@ const Navbar = () => {
   const { t, language } = useLanguage();
 
   useEffect(() => {
+    const read = () => {
+      const storedUser = localStorage.getItem("user");
+      setUser(storedUser ? JSON.parse(storedUser) : null);
+    };
     const storedUser = localStorage.getItem("user");
     if (storedUser) {
       setTimeout(() => setUser(JSON.parse(storedUser)), 0);
     }
+    // A buyer logged in by their paid order, on the page after the payment
+    window.addEventListener("auth-change", read);
+    return () => window.removeEventListener("auth-change", read);
   }, []);
 
   const handleLogout = () => {

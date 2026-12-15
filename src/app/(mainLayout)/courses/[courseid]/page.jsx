@@ -242,26 +242,15 @@ const SingleCourse = () => {
         const res = await fetch(`${API}/payment/sslcommerz/init`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ courseId: course._id, amount: feeNum, courseName: course.title }),
+          // The course opens only after SSLCommerz confirms the money; cancelling brings them back here
+          body: JSON.stringify({ courseId: course._id, courseName: course.title, returnPath: window.location.pathname }),
         });
         const data = await res.json();
-        if (data.success && data.data) {
-          if (data.data.isDemo) {
-            const execRes = await fetch(`${API}/payment/sslcommerz/demo-complete`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ tran_id: data.data.tran_id, courseId: course._id, amount: feeNum }),
-            });
-            const execData = await execRes.json();
-            if (execData.success) {
-              setIsEnrolled(true);
-              setShowPaymentModal(false);
-              alert('🎉 Payment successful! Course access activated.');
-            }
-          } else if (data.data.GatewayPageURL) {
-            window.location.href = data.data.GatewayPageURL;
-          }
+        if (data.success && data.data?.GatewayPageURL) {
+          window.location.href = data.data.GatewayPageURL;
+          return;
         }
+        alert(data.message || 'Payment could not be started. Please try again.');
       } else if (paymentMethod === 'manual') {
         // Redirect to manual payment page
         setShowPaymentModal(false);

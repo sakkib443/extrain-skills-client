@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
+import { FiUserCheck,
   FiHome, FiBook, FiUsers, FiAward, FiMessageSquare, FiImage,
   FiList, FiMenu, FiX, FiLogOut, FiChevronDown, FiArrowLeft,
   FiSettings, FiCalendar, FiDollarSign, FiFileText, FiClipboard,
@@ -47,14 +47,15 @@ const AdminSidebar = () => {
     {
       label: 'Overview',
       items: [
+        // The owner's daily order: dashboard, orders, unfinished orders, enrolled students; then the rest
         { title: 'Dashboard', href: '/dashboard/admin', icon: FiHome, exact: true },
-        { title: 'Analytics', href: '/dashboard/admin/analytics', icon: FiBarChart2 },
-        { title: 'Batch Analytics', href: '/dashboard/admin/batch-analytics', icon: FiCalendar },
-        { title: 'Student Progress', href: '/dashboard/admin/student-progress', icon: FiTrendingUp },
-        { title: 'Payment Progress', href: '/dashboard/admin/payment-progress', icon: FiDollarSign },
         { title: 'Orders', href: '/dashboard/admin/orders', icon: FiShoppingCart },
         { title: 'Incomplete Orders', href: '/dashboard/admin/incomplete-orders', icon: FiShoppingCart },
-        { title: 'Enrollments', href: '/dashboard/admin/enrollments', icon: FiDollarSign },
+        { title: 'Enrollments', href: '/dashboard/admin/enrollments', icon: FiUserCheck },
+        { title: 'Student Progress', href: '/dashboard/admin/student-progress', icon: FiTrendingUp },
+        { title: 'Analytics', href: '/dashboard/admin/analytics', icon: FiBarChart2 },
+        { title: 'Batch Analytics', href: '/dashboard/admin/batch-analytics', icon: FiCalendar },
+        { title: 'Payment Progress', href: '/dashboard/admin/payment-progress', icon: FiDollarSign },
         { title: 'Reports', href: '/dashboard/admin/reports', icon: FiFileText },
       ],
     },

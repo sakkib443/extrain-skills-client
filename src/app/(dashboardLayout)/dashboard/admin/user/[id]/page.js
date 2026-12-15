@@ -27,15 +27,15 @@ export default function StudentDetailPage() {
     setLoading(true);
     try {
       const token = getToken();
-      // Get student info
-      const userRes = await fetch(`${API}/students/${userId}`, {
+      // Get the student's account (the id in the link is the account id)
+      const userRes = await fetch(`${API}/user/${userId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const userData = await userRes.json();
       setStudent(userData.data || userData);
 
       // Get all enrollments then filter by this student
-      const enrollRes = await fetch(`${API}/enrollments/all`, {
+      const enrollRes = await fetch(`${API}/enrollments/all?limit=2000`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const enrollData = await enrollRes.json();
@@ -114,7 +114,7 @@ export default function StudentDetailPage() {
             </h2>
             <div className="flex flex-wrap gap-4 mt-2">
               <span className="text-sm text-slate-500 flex items-center gap-1.5"><FiMail size={13} /> {student?.email || '—'}</span>
-              <span className="text-sm text-slate-500 flex items-center gap-1.5"><FiPhone size={13} /> {student?.phone || '—'}</span>
+              <span className="text-sm text-slate-500 flex items-center gap-1.5"><FiPhone size={13} /> {student?.phoneNumber || student?.phone || '—'}</span>
               <span className="text-sm text-slate-500 flex items-center gap-1.5"><FiCalendar size={13} /> Joined: {student?.createdAt ? new Date(student.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</span>
             </div>
           </div>
