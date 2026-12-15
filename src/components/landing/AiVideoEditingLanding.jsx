@@ -163,7 +163,7 @@ const AiVideoEditingLanding = () => {
                   className="absolute inset-0 h-full w-full border-0"
                 />
               ) : (
-                <IntroVideo label={`${c.title} ${c.titleAccent}`} soundOn={bn ? "সাউন্ড চালু করুন" : "Turn sound on"} />
+                <IntroVideo label={`${c.title} ${c.titleAccent}`} soundOn={bn ? "সাউন্ড চালু করুন" : "Turn sound on"} closeLabel={bn ? "ভিডিও বন্ধ করুন" : "Close video"} />
               )}
             </div>
             <div ref={heroBuy} className="flex flex-col items-center justify-between gap-2.5 px-4 py-3 sm:flex-row sm:gap-3">
@@ -374,22 +374,15 @@ const AiVideoEditingLanding = () => {
         </div>
       </section>
 
-      {/* Floating bar: the order form is always one tap away. Phones leave room for the chat button. */}
+      {/* Floating buy button in the bottom left corner; the intro video floats in the bottom right */}
       {course && (
         <div
           inert={floatingHidden}
-          className={`fixed bottom-4 left-3 right-[96px] z-30 flex items-center justify-between gap-4 rounded-md border border-gray-200 bg-white p-3 shadow-2xl transition duration-300 md:left-1/2 md:right-auto md:w-[34rem] md:-translate-x-1/2 ${
+          className={`fixed bottom-4 left-3 z-30 transition duration-300 md:bottom-6 md:left-6 ${
             floatingHidden ? "translate-y-[150%] opacity-0" : "translate-y-0 opacity-100"
           }`}
         >
-          <div className="min-w-0">
-            <p className="hidden truncate text-sm font-medium text-gray-700 md:block">{c.checkout.courseName}</p>
-            <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className="text-xl font-semibold text-gray-900">{price}</span>
-              {oldPrice && <s className="text-sm text-gray-400">{oldPrice}</s>}
-            </p>
-          </div>
-          {getCourse("buy-nudge shrink-0 px-5 py-3")}
+          {getCourse("buy-nudge px-4 py-2.5 text-sm shadow-2xl sm:px-5 sm:py-3 sm:text-base")}
         </div>
       )}
     </div>
