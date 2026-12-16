@@ -1,4 +1,5 @@
 import AiVideoEditingLanding from "@/components/landing/AiVideoEditingLanding";
+import VisitCounter from "@/components/landing/VisitCounter";
 
 export const metadata = {
   title: "Earn with AI Video Editing | Extrain Skills",
@@ -6,5 +7,10 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <AiVideoEditingLanding />;
+  return (
+    <>
+      <VisitCounter page="/earn-with-ai-video-editing" />
+      <AiVideoEditingLanding />
+    </>
+  );
 }
