@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   FiArrowRight, FiCheckCircle, FiClock, FiRefreshCw, FiShoppingBag,
-  FiTrendingDown, FiTrendingUp, FiUserPlus, FiXCircle, FiDollarSign, FiCreditCard,
+  FiTrendingDown, FiTrendingUp, FiUserPlus, FiXCircle, FiDollarSign, FiCreditCard, FiEye,
 } from 'react-icons/fi';
 import SalesTrendChart from '@/components/Admin/SalesTrendChart';
 import { paidOf } from '@/components/Admin/orders/orderUtils';
@@ -14,6 +14,7 @@ const headers = () => ({ Authorization: `Bearer ${localStorage.getItem('token') 
 
 const DAY = 24 * 60 * 60 * 1000;
 const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const LANDING_PAGE = '/earn-with-ai-video-editing';
 const taka = (n) => `৳${Math.round(n || 0).toLocaleString('en-IN')}`;
 
 const compactTaka = (n) => (n >= 100000 ? `৳${+(n / 100000).toFixed(1)}L` : n >= 1000 ? `৳${+(n / 1000).toFixed(1)}k` : `৳${Math.round(n)}`);
@@ -66,6 +67,7 @@ const Change = ({ value, suffix }) => {
 export default function AdminDashboard() {
   const [orders, setOrders] = useState([]);
   const [students, setStudents] = useState({ total: 0, newThisMonth: 0 });
+  const [landing, setLanding] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [name, setName] = useState('');
@@ -76,10 +78,13 @@ export default function AdminDashboard() {
     setLoading(true);
     setError('');
     try {
-      const [orderRes, monthRes] = await Promise.all([
+      const [orderRes, monthRes, viewRes] = await Promise.all([
         fetch(`${API}/enrollments/all?limit=1000`, { headers: headers() }).then((r) => r.json()),
         fetch(`${API}/analytics/monthly-dashboard`, { headers: headers() }).then((r) => r.json()),
+        // The landing page's visits; the rest of the dashboard still loads if this fails
+        fetch(`${API}/views/overview?page=${encodeURIComponent(LANDING_PAGE)}`, { headers: headers() }).then((r) => r.json()).catch(() => null),
       ]);
+      setLanding(viewRes?.success ? viewRes.data : null);
       if (!orderRes.success) throw new Error(orderRes.message || 'Could not load orders');
       setOrders((orderRes.data || []).map((o) => ({ ...o, at: new Date(o.createdAt) })));
       if (monthRes.success) {
@@ -194,7 +199,19 @@ export default function AdminDashboard() {
       Icon: FiUserPlus,
       tint: 'bg-sky-50 text-sky-600',
     },
+    {
+      label: 'Landing page views',
+      value: landing ? landing.visits.toLocaleString('en-IN') : '–',
+      note: landing
+        ? <span className="text-slate-400"><span className="font-medium text-emerald-600">+{landing.today.toLocaleString('en-IN')}</span> new today</span>
+        : <span className="text-slate-400">Could not load</span>,
+      Icon: FiEye,
+      tint: 'bg-violet-50 text-violet-600',
+      href: '/dashboard/admin/page-views',
+    },
   ];
+  // Two a row on phones (the fifth across both), three then two on tablets and small laptops, five from 1360px wide
+  const SPANS = ['md:col-span-2', 'md:col-span-2', 'md:col-span-2', 'md:col-span-3', 'col-span-2 md:col-span-3'];
 
   const toggle = (active) => `rounded-md px-3 py-1.5 text-xs font-medium transition ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`;
 
@@ -217,12 +234,15 @@ export default function AdminDashboard() {
 
       {error && <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">{error}</p>}
 
-      {/* The four numbers that matter, in one panel instead of a wall of cards */}
-      <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200/70 bg-white shadow-sm lg:grid-cols-4">
-        {stats.map(({ label, value, note, Icon, tint }, i) => (
-          <div
+      {/* The five numbers that matter, in one panel instead of a wall of cards; the gaps show as the lines between them */}
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200/70 bg-slate-100 shadow-sm md:grid-cols-6 min-[85rem]:grid-cols-5">
+        {stats.map(({ label, value, note, Icon, tint, href }, i) => {
+          const Cell = href ? Link : 'div';
+          return (
+          <Cell
             key={label}
-            className={`px-4 py-3.5 ${i % 2 ? 'border-l border-slate-100' : ''} ${i > 1 ? 'border-t border-slate-100 lg:border-t-0' : ''} ${i === 2 ? 'lg:border-l' : ''}`}
+            {...(href ? { href, title: 'See all page views' } : {})}
+            className={`bg-white px-4 py-3.5 min-[85rem]:col-span-1 ${SPANS[i]} ${href ? 'transition hover:bg-slate-50' : ''}`}
           >
             <div className="flex items-center gap-2.5">
               <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${tint}`}><Icon size={15} aria-hidden="true" /></span>
@@ -232,8 +252,9 @@ export default function AdminDashboard() {
               {loading ? <span className="inline-block h-7 w-20 animate-pulse rounded-md bg-slate-100" /> : value}
             </p>
             <p className="mt-2 text-xs">{loading ? ' ' : note}</p>
-          </div>
-        ))}
+          </Cell>
+          );
+        })}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3 xl:grid-cols-4">

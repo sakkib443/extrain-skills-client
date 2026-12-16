@@ -66,6 +66,9 @@ const ProtectedRoute = ({ children, role, allowedRoles = [] }) => {
         router.replace("/login?reason=session_expired");
         return;
       }
+      // The server hands back a fresh login on each visit, so someone who keeps using the site stays signed in
+      const me = await res.json().catch(() => null);
+      if (me?.data?.token) localStorage.setItem("token", me.data.token);
     } catch (e) {
       // Network error - still allow if token not expired locally
       // (so offline/server-down doesn't lock user out)
