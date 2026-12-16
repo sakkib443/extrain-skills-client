@@ -2,12 +2,23 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FiEye, FiMonitor, FiRefreshCw, FiRepeat, FiSmartphone, FiTablet, FiUsers } from 'react-icons/fi';
+import { FaAndroid, FaApple, FaLinux, FaWindows } from 'react-icons/fa';
 import { request } from '@/components/Admin/orders/orderUtils';
 import SalesTrendChart from '@/components/Admin/SalesTrendChart';
 
 const PAGE = '/earn-with-ai-video-editing';
 const SOURCES = { facebook: 'Facebook', instagram: 'Instagram', google: 'Google', youtube: 'YouTube', whatsapp: 'WhatsApp', website: 'Our website', direct: 'Direct / typed link', other: 'Other sites' };
 const DEVICE = { mobile: ['Mobile', FiSmartphone], desktop: ['Computer', FiMonitor], tablet: ['Tablet', FiTablet] };
+// The system on each kind of device; an Apple phone is an iPhone, an Apple tablet an iPad
+const SYSTEM = {
+  android: ['Android', FaAndroid, 'text-emerald-600'],
+  ios: ['iPhone', FaApple, 'text-slate-700'],
+  windows: ['Windows', FaWindows, 'text-sky-600'],
+  mac: ['Mac', FaApple, 'text-slate-700'],
+  linux: ['Linux', FaLinux, 'text-amber-600'],
+  other: ['Other', null, ''],
+};
+const systemName = (device, os) => (os === 'ios' && device === 'tablet' ? 'iPad' : SYSTEM[os]?.[0] || 'Other');
 
 const num = (n) => (n || 0).toLocaleString('en-IN');
 const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0);
@@ -97,7 +108,8 @@ export default function PageViews() {
         ))}
       </div>
 
-      <section className="flex flex-col rounded-xl border border-slate-200/70 bg-white shadow-sm">
+      <div className="grid gap-4 lg:grid-cols-3 xl:grid-cols-4">
+      <section className="flex flex-col rounded-xl border border-slate-200/70 bg-white shadow-sm lg:col-span-2 xl:col-span-3">
         <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4">
           <div>
             <h2 className="text-base font-semibold text-slate-800 outfit">{metric === 'visits' ? 'Visits' : 'Devices'} per day</h2>
@@ -127,18 +139,16 @@ export default function PageViews() {
         )}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      {/* Beside the chart, like Top courses on the dashboard: phones and computers, by the same measure */}
+      <DeviceCard platforms={data?.platforms} metric={metric} days={days} total={metric === 'visits' ? t.visits : t.devices} color={series.color} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
         <Breakdown
           title="How often they came"
           note="Devices, by number of visits"
           total={t.devices}
           rows={data ? [['1 time', data.repeat.once], ['2 times', data.repeat.twice], ['3 times or more', data.repeat.more]] : null}
-        />
-        <Breakdown
-          title="Device"
-          note="Which devices opened the page"
-          total={t.devices}
-          rows={data ? data.deviceTypes.map((d) => [DEVICE[d.type][0], d.devices, DEVICE[d.type][1]]) : null}
         />
         <Breakdown
           title="Where they came from"
@@ -153,6 +163,60 @@ export default function PageViews() {
         browser, so one person on two devices counts twice. Your own visits while signed in as staff are not counted.
       </p>
     </div>
+  );
+}
+
+// Mobile, computer and tablet, each with its systems (Android, iPhone, Windows, Mac...) as small tags
+function DeviceCard({ platforms, metric, days, total, color }) {
+  const groups = platforms
+    ? ['mobile', 'desktop', 'tablet']
+        .map((device) => {
+          const rows = platforms.filter((p) => p.device === device && p[metric] > 0).sort((a, b) => b[metric] - a[metric]);
+          return { device, value: rows.reduce((sum, p) => sum + p[metric], 0), rows };
+        })
+        .filter((g) => g.device !== 'tablet' || g.value > 0)
+    : null;
+
+  return (
+    <section className="flex flex-col rounded-xl border border-slate-200/70 bg-white p-4 shadow-sm">
+      <h2 className="text-base font-semibold text-slate-800 outfit">Phones &amp; computers</h2>
+      <p className="mt-0.5 text-sm text-slate-500">Last {days} days, by {metric}</p>
+      <ul className="mt-4 flex-1 space-y-5">
+        {!groups && [0, 1].map((i) => <li key={i} className="h-16 animate-pulse rounded-lg bg-slate-50" />)}
+        {groups && !total && <li className="pt-8 text-center text-sm text-slate-400">No visits in these days</li>}
+        {groups && !!total && groups.map(({ device, value, rows }) => {
+          const [label, Icon] = DEVICE[device];
+          return (
+            <li key={device}>
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-500 ring-1 ring-slate-200/70"><Icon size={15} aria-hidden="true" /></span>
+                <p className="min-w-0 flex-1 text-sm font-medium text-slate-700">{label}</p>
+                <span className="text-sm font-semibold tabular-nums text-slate-900">{num(value)}</span>
+                <span className="w-9 text-right text-xs tabular-nums text-slate-400">{pct(value, total)}%</span>
+              </div>
+              <div className="ml-[42px] mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${pct(value, total)}%`, background: color }} />
+              </div>
+              {rows.length > 0 && (
+                <div className="ml-[42px] mt-2.5 flex flex-wrap gap-1.5">
+                  {rows.map((p) => {
+                    const [, OsIcon, tint] = SYSTEM[p.os] || SYSTEM.other;
+                    return (
+                      <span key={p.os} className="inline-flex items-center gap-1.5 rounded-md bg-slate-50 px-2 py-1 text-xs text-slate-600 ring-1 ring-slate-200/70">
+                        {OsIcon && <OsIcon size={12} className={tint} aria-hidden="true" />}
+                        {systemName(device, p.os)}
+                        <span className="font-semibold text-slate-900">{num(p[metric])}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-400">A website cannot tell a laptop from a desktop, so both count as Computer.</p>
+    </section>
   );
 }
 

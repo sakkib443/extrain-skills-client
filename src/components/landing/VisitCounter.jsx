@@ -37,6 +37,7 @@ export default function VisitCounter({ page }) {
           visitorId: deviceId(),
           utm: q.get("utm_source") || "",
           click: q.has("fbclid") ? "fbclid" : q.has("gclid") ? "gclid" : "",
+          touch: navigator.maxTouchPoints || 0,
           ref,
         }),
       }).catch(() => {});
