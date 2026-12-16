@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FiEye, FiMonitor, FiRefreshCw, FiRepeat, FiSmartphone, FiTablet, FiUsers } from 'react-icons/fi';
 import { request } from '@/components/Admin/orders/orderUtils';
+import SalesTrendChart from '@/components/Admin/SalesTrendChart';
 
 const PAGE = '/earn-with-ai-video-editing';
 const SOURCES = { facebook: 'Facebook', instagram: 'Instagram', google: 'Google', youtube: 'YouTube', whatsapp: 'WhatsApp', website: 'Our website', direct: 'Direct / typed link', other: 'Other sites' };
@@ -10,11 +11,17 @@ const DEVICE = { mobile: ['Mobile', FiSmartphone], desktop: ['Computer', FiMonit
 
 const num = (n) => (n || 0).toLocaleString('en-IN');
 const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0);
-const day = (iso, opts) => new Date(`${iso}T00:00:00+06:00`).toLocaleDateString('en-GB', { timeZone: 'Asia/Dhaka', ...opts });
+
+// The same wave chart as the dashboard: one line at a time, and the hover card lists both for that date
+const CHART_SERIES = [
+  { key: 'visits', label: 'Visits', color: '#0d9488', whole: true, axis: (v) => String(v), full: (v) => num(v), count: (v) => `${num(v)} visit${v === 1 ? '' : 's'}` },
+  { key: 'devices', label: 'Devices', color: '#0284c7', whole: true, axis: (v) => String(v), full: (v) => num(v), count: (v) => `${num(v)} device${v === 1 ? '' : 's'}` },
+];
 const toggle = (on) => `rounded-md px-3 py-1.5 text-sm font-medium transition ${on ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`;
 
 export default function PageViews() {
   const [days, setDays] = useState(30);
+  const [metric, setMetric] = useState('visits');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -35,6 +42,11 @@ export default function PageViews() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Midday in Dhaka, so each date stays on its own day in the chart
+  const chartDays = useMemo(() => (data?.byDay || []).map((d) => ({ ...d, date: new Date(`${d.date}T12:00:00+06:00`) })), [data]);
+  const best = chartDays.reduce((top, d) => (d[metric] > (top?.[metric] || 0) ? d : top), null);
+  const series = CHART_SERIES.find((x) => x.key === metric);
 
   const t = data?.totals || {};
   const mobile = data?.deviceTypes?.find((d) => d.type === 'mobile')?.devices || 0;
@@ -85,12 +97,34 @@ export default function PageViews() {
         ))}
       </div>
 
-      <section className="rounded-xl border border-slate-200/70 bg-white p-4 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-800 outfit">Visits per day</h2>
-        <p className="mt-0.5 text-sm text-slate-500">
-          {data ? <><span className="font-semibold text-slate-800">{num(t.visits)} visits</span> from {num(t.devices)} devices in the last {data.days} days</> : 'Loading…'}
-        </p>
-        {data ? <DayBars rows={data.byDay} /> : <div className="mt-4 h-56 animate-pulse rounded-lg bg-slate-50" />}
+      <section className="flex flex-col rounded-xl border border-slate-200/70 bg-white shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4">
+          <div>
+            <h2 className="text-base font-semibold text-slate-800 outfit">{metric === 'visits' ? 'Visits' : 'Devices'} per day</h2>
+            <p className="mt-0.5 text-sm text-slate-500">
+              {data ? <><span className="font-semibold text-slate-800">{num(t.visits)} visits</span> from {num(t.devices)} devices in the last {data.days} days · point at a date to see its numbers</> : 'Loading…'}
+            </p>
+          </div>
+          {/* Click to switch the line between visits and devices */}
+          <div className="flex rounded-lg bg-slate-100 p-0.5" role="group" aria-label="Show">
+            {CHART_SERIES.map((x) => (
+              <button key={x.key} onClick={() => setMetric(x.key)} aria-pressed={metric === x.key} className={`${toggle(metric === x.key)} inline-flex items-center gap-1.5`}>
+                <span className="h-2 w-2 rounded-full" style={{ background: x.color }} /> {x.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="px-2 pb-1 pt-2">
+          {!data ? <div className="mx-2 h-[272px] animate-pulse rounded-lg bg-slate-50" /> : <SalesTrendChart days={chartDays} series={CHART_SERIES} active={metric} />}
+        </div>
+
+        {best && (
+          <p className="mt-auto border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+            Best day: <span className="font-semibold text-slate-700">{best.date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}</span>
+            {' '}with {series.count(best[metric])}
+          </p>
+        )}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -118,49 +152,6 @@ export default function PageViews() {
         A visit is one opening of the page; opening it again within 30 minutes is the same visit. A device is one phone or computer
         browser, so one person on two devices counts twice. Your own visits while signed in as staff are not counted.
       </p>
-    </div>
-  );
-}
-
-// One bar per day, with the numbers on hover
-function DayBars({ rows }) {
-  const max = Math.max(1, ...rows.map((r) => r.visits));
-  const label = (i) => i === 0 || i === rows.length - 1 || (rows.length > 10 && i === Math.floor(rows.length / 2));
-  if (!rows.some((r) => r.visits)) {
-    return <p className="mt-4 rounded-lg bg-slate-50 px-4 py-12 text-center text-sm text-slate-400">No visits yet in these days. They show here as people open the page.</p>;
-  }
-  return (
-    <div className="mt-4">
-      <div className="relative h-56">
-        {/* Light guide lines at the top and the middle */}
-        {[1, 0.5].map((f) => (
-          <div key={f} className="absolute inset-x-0 border-t border-dashed border-slate-100" style={{ bottom: `${f * 100}%` }}>
-            <span className="absolute -top-2.5 right-0 bg-white pl-1 text-[10px] text-slate-400">{Math.round(max * f)}</span>
-          </div>
-        ))}
-        <div className="absolute inset-0 flex items-end gap-[2px] pr-6">
-          {rows.map((r) => (
-            <div key={r.date} className="group relative flex h-full flex-1 items-end">
-              <div
-                className="w-full rounded-t-[4px] bg-teal-500 transition group-hover:bg-teal-600"
-                style={{ height: r.visits ? `${Math.max(2, (r.visits / max) * 100)}%` : '0' }}
-              />
-              <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow-lg group-hover:block">
-                <p className="font-semibold">{day(r.date, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
-                <p className="text-slate-300">{r.visits} visits · {r.devices} devices</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="mt-2 flex gap-[2px] border-t border-slate-200 pr-6 pt-1.5">
-        {rows.map((r, i) => (
-          <div key={r.date} className="relative flex-1">
-            {label(i) && <span className={`absolute top-0 whitespace-nowrap text-[11px] text-slate-500 ${i === 0 ? 'left-0' : i === rows.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2'}`}>{day(r.date, { day: 'numeric', month: 'short' })}</span>}
-          </div>
-        ))}
-      </div>
-      <div className="h-4" />
     </div>
   );
 }
