@@ -18,12 +18,19 @@ const nextConfig = {
   async rewrites() {
     return [{ source: "/api/payment/sslcommerz/:path*", destination: `${API_ORIGIN}/api/payment/sslcommerz/:path*` }];
   },
+  // Pictures, logos and videos in /public: browsers keep them for a week instead of asking again on
+  // every page (Next's default is max-age=0). To change a picture, save it under a new file name.
+  async headers() {
+    const week = "public, max-age=604800, stale-while-revalidate=86400";
+    return ["/images/:path*", "/payments/:path*", "/og/:path*", "/videos/:path*"].map((source) => ({
+      source,
+      headers: [{ key: "Cache-Control", value: week }],
+    }));
+  },
   images: {
+    // Resized copies made by the image optimizer stay in browsers for a week (Next's default is 4 hours)
+    minimumCacheTTL: 604800,
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "api.bdcallingacademy.com",
-      },
       {
         protocol: "https",
         hostname: "i.ibb.co",

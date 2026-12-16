@@ -1,12 +1,21 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { FiSearch, FiCheckCircle, FiXCircle, FiAward, FiLoader } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
+// The page reads ?id= from the address, which Next.js only allows inside a Suspense boundary
 export default function VerifyCertificatePage() {
+  return (
+    <Suspense fallback={<div className="min-h-[60vh]" />}>
+      <VerifyCertificate />
+    </Suspense>
+  );
+}
+
+function VerifyCertificate() {
   const searchParams = useSearchParams();
   const [certId, setCertId] = useState(searchParams?.get('id') || '');
   const [result, setResult] = useState(null);
@@ -49,7 +58,7 @@ export default function VerifyCertificatePage() {
             <input
               value={certId}
               onChange={e => setCertId(e.target.value)}
-              placeholder="Enter Certificate ID (e.g. BAC-CERT-0001)"
+              placeholder="Enter Certificate ID (e.g. EXS-CERT-0001)"
               className="flex-1 px-4 py-3 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:border-[#41bfb8] focus:ring-2 focus:ring-[#41bfb8]/20"
             />
             <button type="submit" disabled={loading}

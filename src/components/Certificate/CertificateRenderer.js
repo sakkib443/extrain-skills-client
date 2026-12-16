@@ -97,7 +97,7 @@ export function renderCertificateHTML(cert) {
                 <div style="margin-top:16px;font-size:10px;color:#94a3b8;display:flex;justify-content:center;align-items:center;gap:16px;">
                     <span>Certificate ID: <span style="font-weight:600;font-family:monospace;color:#64748b;">${cert.id || '—'}</span></span>
                     <span style="color:#e2e8f0;">|</span>
-                    <span>Verify at: <span style="font-weight:600;color:#0d9488;">extrainweb.com/verify</span></span>
+                    <span>Verify at: <span style="font-weight:600;color:#0d9488;">extrainskills.com/verify-certificate</span></span>
                 </div>
             </div>
         </div>

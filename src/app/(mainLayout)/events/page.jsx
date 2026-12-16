@@ -10,7 +10,7 @@ import {
 } from "react-icons/fi";
 import { MdOutlineOnlinePrediction } from "react-icons/md";
 
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api`;
 
 // ============================================================
 // Registration Modal Component
@@ -144,12 +144,11 @@ const RegistrationModal = ({ seminar, onClose, onSuccess }) => {
                   className={`w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm work focus:outline-none focus:border-[#41bfb8] transition-all bg-white ${bengaliClass}`}
                 >
                   <option value="">{language === "bn" ? "বেছে নিন" : "Select one"}</option>
-                  <option value="Web Development">Web Development</option>
-                  <option value="Digital Marketing">Digital Marketing</option>
-                  <option value="Graphic Design">Graphic Design</option>
-                  <option value="Video Editing">Video Editing</option>
-                  <option value="Python & AI">Python & AI</option>
-                  <option value="UI/UX Design">UI/UX Design</option>
+                  <option value="Full Stack Web Development with AI">Full Stack Web Development with AI</option>
+                  <option value="Graphics and UI/UX Design with AI">Graphics and UI/UX Design with AI</option>
+                  <option value="Motion Graphics with AI">Motion Graphics with AI</option>
+                  <option value="Video Editing with AI">Video Editing with AI</option>
+                  <option value="AI 3D Video Animation">AI 3D Video Animation</option>
                   <option value="Others">Others</option>
                 </select>
               </div>

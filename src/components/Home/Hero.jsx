@@ -7,10 +7,11 @@ import { useSettings } from "@/context/SettingsContext";
 import HeroBackground from "./HeroBackground";
 import HeroIllustration from "./HeroIllustration";
 
-const STATS = [
-    { value: 50, suffix: "+", label: "hero.courses" },
-    { value: 10000, suffix: "+", label: "hero.students" },
-    { value: 92, suffix: "%", label: "hero.placement" },
+// Three things every course has (a short word, then what it means)
+const HIGHLIGHTS = [
+    { big: "hero.liveBig", label: "hero.liveLabel" },
+    { big: "hero.aiBig", label: "hero.aiLabel" },
+    { big: "hero.projectBig", label: "hero.projectLabel" },
 ];
 
 const Hero = () => {
@@ -18,7 +19,6 @@ const Hero = () => {
     const { getSetting } = useSettings();
 
     const isBn = language === "bn";
-    const numberFormat = new Intl.NumberFormat(isBn ? "bn-BD" : "en-US");
 
     // Text set in the admin dashboard wins over the translation files
     const text = (settingKey, key) => getSetting(settingKey, language) || t(key);
@@ -65,13 +65,10 @@ const Hero = () => {
                 </div>
 
                 <dl className="flex gap-8 border-t border-[#061b1b]/12 py-8 sm:gap-20">
-                    {STATS.map(({ value, suffix, label }) => (
+                    {HIGHLIGHTS.map(({ big, label }) => (
                         <div key={label} className="flex flex-col gap-x-3 sm:flex-row-reverse sm:items-baseline sm:justify-end">
                             <dt className="order-last text-base text-[#48605f] sm:order-none sm:text-lg">{t(label)}</dt>
-                            <dd className="text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">
-                                {numberFormat.format(value)}
-                                {suffix}
-                            </dd>
+                            <dd className="text-3xl font-semibold tracking-tight sm:text-4xl">{t(big)}</dd>
                         </div>
                     ))}
                 </dl>

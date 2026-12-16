@@ -1,6 +1,6 @@
 "use client";
 
-import { LuFacebook, LuInstagram, LuLinkedin, LuMail, LuPhone, LuYoutube } from "react-icons/lu";
+import { LuFacebook, LuLinkedin, LuMail, LuPhone, LuYoutube } from "react-icons/lu";
 import { useSettings } from "@/context/SettingsContext";
 
 const TopHeader = () => {
@@ -11,10 +11,9 @@ const TopHeader = () => {
 
   const socials = [
     { label: "Facebook", href: settings?.facebookUrl || "https://www.facebook.com/extrainweb", Icon: LuFacebook },
-    { label: "YouTube", href: settings?.youtubeUrl || "https://extrainweb.com", Icon: LuYoutube },
-    { label: "LinkedIn", href: settings?.linkedinUrl || "https://extrainweb.com", Icon: LuLinkedin },
-    { label: "Instagram", href: "https://extrainweb.com", Icon: LuInstagram },
-  ];
+    { label: "YouTube", href: settings?.youtubeUrl, Icon: LuYoutube },
+    { label: "LinkedIn", href: settings?.linkedinUrl, Icon: LuLinkedin },
+  ].filter((s) => s.href); // a button only for a page that exists (set in admin Settings)
 
   const linkClass = "flex items-center gap-2 transition-colors hover:text-[#FB8A3C]";
 

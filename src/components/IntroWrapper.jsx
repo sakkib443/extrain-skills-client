@@ -14,10 +14,8 @@ let hasLoaded = false;
 // preloader is gone, otherwise their text shows up before it.
 const IntroWrapper = ({ children, floating }) => {
     const [stage, setStage] = useState(hasLoaded ? "done" : "loading");
-    const [mounted, setMounted] = useState(hasLoaded);
 
     useEffect(() => {
-        setMounted(true);
         if (hasLoaded) return;
 
         const wait = Math.max(0, MIN_VISIBLE_MS - performance.now());
@@ -36,8 +34,8 @@ const IntroWrapper = ({ children, floating }) => {
     return (
         <>
             {stage !== "done" && <Preloader leaving={stage === "leaving"} />}
-            {/* Page content is client-only to avoid hydration mismatches */}
-            {mounted && children}
+            {/* Rendered on the server too, so the HTML arrives with the page and its images start downloading at once */}
+            {children}
             {stage === "done" && floating}
         </>
     );

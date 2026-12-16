@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { BUSINESS } from '@/config/business';
 import { FiHelpCircle, FiMessageCircle, FiPhone, FiMail, FiClock, FiChevronDown, FiChevronUp, FiExternalLink, FiLoader, FiSend } from 'react-icons/fi';
 
 export default function UserSupportPage() {
@@ -51,7 +52,7 @@ export default function UserSupportPage() {
         {
             icon: FiMail,
             title: 'Email Support',
-            value: 'support@extrainweb.com',
+            value: BUSINESS.email,
             subtext: '24-48 hours response',
             color: 'text-blue-600',
             bg: 'bg-blue-100',

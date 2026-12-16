@@ -355,16 +355,16 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
       <Image
         src="/payments/sslcommerz-channels.png"
         alt={words.channelsAlt}
-        width={3678}
-        height={1784}
+        width={1800}
+        height={873}
         sizes="100vw"
         className="h-auto w-full sm:hidden"
       />
       <Image
         src="/payments/sslcommerz-banner.png"
         alt={words.channelsAlt}
-        width={5235}
-        height={586}
+        width={2400}
+        height={269}
         sizes="(min-width: 1280px) 1200px, 100vw"
         className="hidden h-auto w-full sm:block"
       />

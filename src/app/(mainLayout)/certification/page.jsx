@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { HiOutlineSparkles } from "react-icons/hi2";
@@ -9,7 +10,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useSettings } from "@/context/SettingsContext";
 
 const CertificationPage = () => {
-  const [users, setUsers] = useState([]);
+  const [users] = useState([]);
   const [filteredUsers, setFilteredUsers] = useState([]);
   const [searchValues, setSearchValues] = useState({
     phoneNumber: "",
@@ -24,15 +25,7 @@ const CertificationPage = () => {
   const rawWhatsappNumber = '8801711946614';
   const whatsappNumber = rawWhatsappNumber.replace(/[^0-9]/g, '');
   const bengaliClass = language === "bn" ? "hind-siliguri" : "";
-
-  useEffect(() => {
-    fetch("/Certification.json")
-      .then((res) => res.json())
-      .then((data) => {
-        setUsers(data);
-        setFilteredUsers([]);
-      });
-  }, []);
+  const router = useRouter();
 
   const handleDownload = (studentId) => {
     console.log(`Downloading certificate ${studentId}`);
@@ -45,6 +38,12 @@ const CertificationPage = () => {
   const handleSearch = () => {
     setIsLoading(true);
     const { phoneNumber, email, studentId } = searchValues;
+
+    // A certificate ID is checked on the real verify page, against the database
+    if (studentId.trim()) {
+      router.push(`/verify-certificate?id=${encodeURIComponent(studentId.trim())}`);
+      return;
+    }
 
     setTimeout(() => {
       if (!phoneNumber && !email && !studentId) {
@@ -161,7 +160,7 @@ const CertificationPage = () => {
                 <input
                   type="text"
                   id="studentId"
-                  placeholder="e.g. BAC-2024-001"
+                  placeholder="e.g. EXS-CERT-0001"
                   className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-md focus:ring-2 focus:ring-[#41bfb8] focus:border-[#41bfb8] outline-none transition-all text-sm"
                   value={searchValues.studentId}
                   onChange={handleInputChange}

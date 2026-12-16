@@ -4,7 +4,7 @@ import { useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useInView } from "framer-motion";
-import { LuAlarmClockMinus, LuArrowRight, LuBriefcaseBusiness, LuLaptop } from "react-icons/lu";
+import { LuAlarmClockMinus, LuArrowRight, LuBriefcaseBusiness, LuLaptop, LuLifeBuoy, LuVideo } from "react-icons/lu";
 import { useLanguage } from "@/context/LanguageContext";
 import SectionDecor from "@/components/Home/SectionDecor";
 import SectionHeading from "@/components/Home/SectionHeading";
@@ -21,10 +21,11 @@ const ACTIONS = [
   { title: "career", text: "careerDesc", href: "/contact", Icon: LuBriefcaseBusiness },
 ];
 
-const STATS = [
-  { value: 100, label: "eventsCompleted" },
-  { value: 5000, label: "attendees" },
-  { value: 50, label: "expertSpeakers" },
+// What every course gives, shown in the dark box beside the two links
+const POINTS = [
+  { label: "liveClasses", Icon: LuVideo },
+  { label: "realProjects", Icon: LuLaptop },
+  { label: "support", Icon: LuLifeBuoy },
 ];
 
 const rise = (delay) => ({
@@ -36,7 +37,6 @@ const SeminarAndEvent = () => {
   const { t, language } = useLanguage();
   const isBn = language === "bn";
   const bengaliClass = isBn ? "hind-siliguri" : "";
-  const num = (n) => new Intl.NumberFormat(isBn ? "bn-BD" : "en-US", { useGrouping: false }).format(n);
 
   const sectionRef = useRef(null);
   const isInView = useInView(sectionRef, { once: true, amount: 0.15 });
@@ -99,10 +99,10 @@ const SeminarAndEvent = () => {
           ))}
 
           <dl className="grid grid-cols-3 items-center rounded-md bg-[#0b3a38] p-5 text-center text-white md:col-span-2 lg:col-span-1">
-            {STATS.map(({ value, label }) => (
-              <div key={label} className="flex flex-col-reverse px-1">
-                <dt className={`text-xs text-white/70 ${bengaliClass}`}>{t(`seminarEvent.${label}`)}</dt>
-                <dd className="text-2xl font-bold text-[#FB8A3C]">{num(value)}+</dd>
+            {POINTS.map(({ label, Icon }) => (
+              <div key={label} className="flex flex-col-reverse items-center gap-1.5 px-1">
+                <dt className={`text-xs text-white/80 ${bengaliClass}`}>{t(`seminarEvent.${label}`)}</dt>
+                <dd className="text-2xl text-[#FB8A3C]"><Icon aria-hidden="true" /></dd>
               </div>
             ))}
           </dl>

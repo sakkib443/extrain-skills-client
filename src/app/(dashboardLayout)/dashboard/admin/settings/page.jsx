@@ -166,7 +166,7 @@ const SettingsPage = () => {
                                     name="websiteUrl"
                                     value={settings.websiteUrl}
                                     onChange={handleChange}
-                                    placeholder="https://extrainweb.com"
+                                    placeholder="https://extrainskills.com"
                                     className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#41bfb8] focus:border-[#41bfb8] outline-none text-sm"
                                 />
                             </div>

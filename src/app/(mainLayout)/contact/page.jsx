@@ -103,10 +103,10 @@ const ContactPage = () => {
   // Dynamic social links from settings
   const socialLinks = [
     { icon: FaFacebookF, href: settings?.facebookUrl || "https://www.facebook.com/extrainweb", label: "Facebook", color: "#1877F2" },
-    { icon: FaYoutube, href: settings?.youtubeUrl || "https://extrainweb.com", label: "YouTube", color: "#FF0000" },
-    { icon: FaLinkedinIn, href: settings?.linkedinUrl || "https://extrainweb.com", label: "LinkedIn", color: "#0A66C2" },
+    { icon: FaYoutube, href: settings?.youtubeUrl, label: "YouTube", color: "#FF0000" },
+    { icon: FaLinkedinIn, href: settings?.linkedinUrl, label: "LinkedIn", color: "#0A66C2" },
     { icon: FaWhatsapp, href: `https://wa.me/${whatsappNumber}`, label: "WhatsApp", color: "#25D366" },
-  ];
+  ].filter((s) => s.href); // a button only for a page that exists (set in admin Settings)
 
   const field =
     "w-full rounded-md border border-gray-200 bg-[#f8fbfa] px-4 py-3 text-sm outline-none transition-all focus:border-[#EA580C] focus:bg-white focus:ring-2 focus:ring-[#EA580C]/20";

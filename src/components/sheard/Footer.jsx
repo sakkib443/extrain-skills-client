@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React, { useState } from "react";
-import { FaFacebook, FaLinkedin, FaYoutube, FaInstagram } from "react-icons/fa";
+import { FaFacebook, FaLinkedin, FaYoutube } from "react-icons/fa";
 import { IoCallOutline, IoLocationOutline, IoMailOutline } from "react-icons/io5";
 import { LuSend, LuArrowUpRight, LuHeart } from "react-icons/lu";
 import { useLanguage } from "@/context/LanguageContext";
@@ -26,8 +26,8 @@ const Footer = () => {
   const emailAddress = settings?.email || BUSINESS.email;
   const address = getSetting('address', language) || BUSINESS.address;
   const facebookUrl = settings?.facebookUrl || "https://www.facebook.com/extrainweb";
-  const linkedinUrl = settings?.linkedinUrl || "https://extrainweb.com";
-  const youtubeUrl = settings?.youtubeUrl || "https://extrainweb.com";
+  const linkedinUrl = settings?.linkedinUrl;
+  const youtubeUrl = settings?.youtubeUrl;
 
   // Apply Bengali font class when language is Bengali
   const bengaliClass = language === "bn" ? "hind-siliguri" : "";
@@ -42,21 +42,21 @@ const Footer = () => {
     { to: "/contact", label: t("navbar.contact") },
   ];
 
+  // The course categories the site has (the same names the courses page filters by)
   const categories = [
-    { key: "Programming", label: t("footer.programming") },
-    { key: "Digital Marketing", label: t("footer.digitalMarketing") },
-    { key: "Art & Design", label: t("footer.artDesign") },
-    { key: "Networking", label: t("footer.networking") },
-    { key: "Database", label: t("footer.database") },
-    { key: "Language Skills", label: t("footer.languageSkills") },
-  ];
+    { key: "Web Development", en: "Web Development", bn: "ওয়েব ডেভেলপমেন্ট" },
+    { key: "Graphics & UI/UX", en: "Graphics & UI/UX", bn: "গ্রাফিক্স ও ইউআই/ইউএক্স" },
+    { key: "Motion Graphics", en: "Motion Graphics", bn: "মোশন গ্রাফিক্স" },
+    { key: "Video Editing", en: "Video Editing", bn: "ভিডিও এডিটিং" },
+    { key: "3D Animation", en: "3D Animation", bn: "থ্রিডি অ্যানিমেশন" },
+    { key: "Programming", en: "Programming", bn: "প্রোগ্রামিং" },
+  ].map((c) => ({ key: c.key, label: language === "bn" ? c.bn : c.en }));
 
   const socialLinks = [
     { icon: FaFacebook, href: facebookUrl, color: "#1877F2", label: "Facebook" },
     { icon: FaLinkedin, href: linkedinUrl, color: "#0A66C2", label: "LinkedIn" },
     { icon: FaYoutube, href: youtubeUrl, color: "#FF0000", label: "YouTube" },
-    { icon: FaInstagram, href: "https://extrainweb.com", color: "#E4405F", label: "Instagram" },
-  ];
+  ].filter((s) => s.href); // a button only for a page that exists (set in admin Settings)
 
   return (
     <footer className="relative bg-gradient-to-b from-gray-50 via-white to-gray-100 overflow-hidden">
@@ -277,16 +277,16 @@ const Footer = () => {
             <Image
               src="/payments/sslcommerz-channels.png"
               alt={t("footer.payAlt")}
-              width={3678}
-              height={1784}
+              width={1800}
+              height={873}
               sizes="100vw"
               className="h-auto w-full sm:hidden"
             />
             <Image
               src="/payments/sslcommerz-banner.png"
               alt={t("footer.payAlt")}
-              width={5235}
-              height={586}
+              width={2400}
+              height={269}
               sizes="(min-width: 1280px) 1200px, 100vw"
               className="hidden h-auto w-full sm:block"
             />

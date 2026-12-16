@@ -52,7 +52,7 @@ export default function UsersPage() {
     fetchUsers();
   }, []);
 
-  // Handle role change - uses custom id for API call (backend uses custom id like bac-(2025)01)
+  // Handle role change - uses custom id for API call (backend uses custom id like exs-(2026)-01)
   const handleRoleChange = async (mongoId, customId, newRole) => {
     if (!customId) {
       alert('❌ User ID not found');
