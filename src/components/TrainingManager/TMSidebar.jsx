@@ -78,6 +78,7 @@ const TMSidebar = () => {
             { title: 'Create Batch', href: `${TM}/batch/create` },
           ],
         },
+        { title: 'Batch Materials', href: `${TM}/batch-materials`, icon: FiFolder },
         {
           title: 'Categories', icon: FiGrid,
           submenu: [
@@ -97,7 +98,6 @@ const TMSidebar = () => {
     {
       label: 'Academic',
       items: [
-        { title: 'Class Schedule', href: `${TM}/classes`, icon: FiCalendar },
         { title: 'Exams', href: `${TM}/exams`, icon: FiFileText },
         { title: 'Assignments', href: `${TM}/assignments`, icon: FiClipboard },
         { title: 'Certifications', href: `${TM}/certification`, icon: FiAward },
@@ -133,7 +133,6 @@ const TMSidebar = () => {
       label: 'Mentor Monitoring',
       items: [
         { title: 'All Batches', href: `${TM}/all-batches`, icon: FiLayers },
-        { title: 'All Materials', href: `${TM}/batch-materials`, icon: FiFolder },
         { title: 'All Students', href: `${TM}/students`, icon: FiUsers },
         { title: 'Attendance', href: `${TM}/attendance`, icon: FiCheckSquare },
         { title: 'Performance', href: `${TM}/performance`, icon: FiTrendingUp },

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import AdminSidebar from '@/components/Admin/AdminSidebar';
 import ProtectedRoute from '@/app/providers/protectedRoutes';
 import NotificationBell from '@/components/Shared/NotificationBell';
+import SwitchPanel from '@/components/Shared/SwitchPanel';
 import {
   FiUser, FiSettings, FiLogOut, FiChevronDown,
   FiSearch, FiBell, FiHelpCircle, FiCreditCard,
@@ -44,7 +45,8 @@ const AdminLayout = ({ children }) => {
 
   const getPageTitle = () => {
     const segments = pathname.split('/').filter(Boolean);
-    const last = segments[segments.length - 1];
+    // On an edit page the address ends in a database id: show the section's name instead
+    const last = segments.filter((s) => !/^[a-f0-9]{24}$/.test(s)).pop();
     if (last === 'admin') return 'Dashboard';
     return last?.charAt(0).toUpperCase() + last?.slice(1).replace(/-/g, ' ') || 'Dashboard';
   };
@@ -61,10 +63,10 @@ const AdminLayout = ({ children }) => {
         <AdminSidebar />
 
         {/* Main Content */}
-        <main className="min-h-screen transition-all duration-300 lg:ml-[260px]">
+        <main className="admin-main min-h-screen transition-all duration-300 lg:ml-[260px]">
           {/* ═══════ Top Header Bar ═══════ */}
           <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200/60">
-            <div className="flex items-center justify-between h-[64px] px-5 lg:px-7">
+            <div className="flex items-center justify-between h-[64px] pl-[68px] pr-5 lg:px-7">
               {/* Left Side — Page Title */}
               <div className="flex items-center gap-3">
                 <div>
@@ -143,6 +145,8 @@ const AdminLayout = ({ children }) => {
                           );
                         })}
                       </div>
+
+                      {user?.role === 'superAdmin' && <div className="border-t border-slate-100 p-1.5"><div className="hidden sm:block"><SwitchPanel /></div><div className="sm:hidden"><SwitchPanel stacked /></div></div>}
 
                       <div className="border-t border-slate-100 pt-1">
                         <button

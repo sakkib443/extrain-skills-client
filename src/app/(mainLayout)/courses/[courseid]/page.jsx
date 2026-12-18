@@ -17,7 +17,7 @@ import {
 } from "react-icons/md";
 import {
   LuBookOpen, LuTrophy, LuUsers, LuClock, LuVideo,
-  LuLayoutGrid, LuTarget, LuFileText, LuMonitor, LuLock, LuUnlock
+  LuLayoutGrid, LuTarget, LuFileText, LuMonitor, LuLock, LuUnlock, LuInfinity
 } from "react-icons/lu";
 import { RiLiveLine, RiComputerLine, RiTranslate2 } from "react-icons/ri";
 import {
@@ -30,6 +30,9 @@ import CourseHero from "@/components/coursepage/CourseHero";
 import CourseRoadmap from "@/components/coursepage/CourseRoadmap";
 import { fetchCategories } from "@/redux/categorySlice";
 import { priceLabel, toNumber } from "@/lib/coursePrice";
+import { durationText, isRecorded } from "@/lib/courseFormat";
+import { checkoutHref, courseHref, findCourse } from "@/lib/courseLink";
+import ShareCourse from "@/components/coursepage/ShareCourse";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -77,10 +80,10 @@ const SingleCourse = () => {
 
   useEffect(() => {
     if (courses && courses.length > 0) {
-      const foundCourse = courses.find((c) => c.id == courseId);
+      const foundCourse = findCourse(courses, courseId);
       setTimeout(() => {
         setCourse(foundCourse);
-        setPopularCourses(courses.filter((c) => c.id != courseId).slice(0, 3));
+        setPopularCourses(courses.filter((c) => c._id !== foundCourse?._id).slice(0, 3));
 
         if (foundCourse && mentors.length > 0) {
           const foundMentor = mentors.find(m => m._id === foundCourse.mentor || m.id === foundCourse.mentor);
@@ -100,6 +103,11 @@ const SingleCourse = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [courseId]);
+
+  // An old link with the course number moves to the address with the course name
+  useEffect(() => {
+    if (course?.slug && decodeURIComponent(String(courseId)) !== course.slug) router.replace(courseHref(course));
+  }, [course, courseId, router]);
 
   // ── Fetch Curriculum (Modules + Lessons) ───────────────────
   useEffect(() => {
@@ -170,16 +178,18 @@ const SingleCourse = () => {
   // ── Handle Enrollment ──────────────────────────────────────
   const handleEnroll = () => {
     const token = localStorage.getItem('token');
+    const feeNum = toNumber(priceLabel(course));
     if (!token) {
-      router.push(`/login?redirect=${encodeURIComponent(`/checkout/${course.id}`)}`);
+      // A free course is joined right here, so signing in brings the visitor back to this page
+      const back = feeNum ? checkoutHref(course) : courseHref(course);
+      router.push(`/login?redirect=${encodeURIComponent(back)}`);
       return;
     }
     // Check if free course
-    const feeNum = toNumber(priceLabel(course));
     if (!feeNum || feeNum === 0) {
       handleFreeEnroll();
     } else {
-      router.push(`/checkout/${course.id}`);
+      router.push(checkoutHref(course));
     }
   };
 
@@ -195,7 +205,11 @@ const SingleCourse = () => {
       const data = await res.json();
       if (data.success) {
         setIsEnrolled(true);
-        alert('🎉 Successfully enrolled!');
+        const page = new URLSearchParams({ course: course.title, free: '1', id: course._id, type: course.type || '' });
+        router.push(`/checkout/success?${page}`);
+      } else if (/already enrolled/i.test(data.message || '')) {
+        setIsEnrolled(true);
+        router.push(`/learn/${course._id}`);
       } else {
         alert(data.message || 'Enrollment failed');
       }
@@ -320,7 +334,7 @@ const SingleCourse = () => {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 text-sm font-bold outfit transition-all relative rounded-md ${bengaliClass} ${activeTab === tab.id
+                    className={`flex-1 flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold outfit transition-all relative rounded-md ${bengaliClass} ${activeTab === tab.id
                       ? "text-teal-600 bg-white"
                       : "text-gray-500 hover:text-gray-800"
                       }`}
@@ -339,7 +353,7 @@ const SingleCourse = () => {
                 ))}
               </div>
 
-              <div className="p-8 lg:p-12">
+              <div className="p-5 lg:p-8">
                 <AnimatePresence mode="wait">
                   {activeTab === "overview" && (
                     <motion.div
@@ -347,34 +361,52 @@ const SingleCourse = () => {
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -20 }}
-                      className="space-y-12"
+                      className="space-y-9"
                     >
-                      {course.roadmap?.length > 0 && <CourseRoadmap steps={course.roadmap} bn={language === "bn"} />}
+                      {course.roadmap?.length > 0 && <CourseRoadmap steps={course.roadmap} bn={language === "bn"} general={isRecorded(course)} />}
 
-                      <div className="space-y-6">
-                        <h2 className={`text-3xl font-bold outfit text-gray-900 flex items-center gap-3 ${bengaliClass}`}>
-                          <span className="w-2 h-8 bg-teal-500 rounded-full"></span>
+                      <div className="space-y-3">
+                        <h2 className={`text-xl font-bold outfit text-gray-900 flex items-center gap-2.5 ${bengaliClass}`}>
+                          <span className="w-1 h-5 bg-teal-500 rounded-sm"></span>
                           {t("courseDetails.courseDetails")}
                         </h2>
-                        <p className="text-gray-600 work text-lg leading-relaxed text-justify">
+                        <p className="text-gray-600 work text-[15px] leading-7">
                           {course.details}
                         </p>
                       </div>
 
+                      {/* What a student walks away with, for recorded courses */}
+                      {isRecorded(course) && course.curriculum?.length > 0 && (
+                        <div className="space-y-3">
+                          <h3 className={`text-xl font-bold outfit text-gray-900 flex items-center gap-2.5 ${bengaliClass}`}>
+                            <span className="w-1 h-5 bg-teal-500 rounded-sm"></span>
+                            {language === "bn" ? "যা যা শিখবেন" : "What you will learn"}
+                          </h3>
+                          <ul className="grid grid-cols-1 gap-x-6 gap-y-2.5 md:grid-cols-2">
+                            {course.curriculum.map((item) => (
+                              <li key={item} className={`flex items-start gap-2.5 text-[15px] text-gray-700 ${bengaliClass}`}>
+                                <MdVerified className="mt-0.5 shrink-0 text-lg text-[#0b7f79]" />
+                                {item}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
                       {/* What you will learn grid */}
-                      <div className="space-y-8">
-                        <h3 className={`text-2xl font-bold outfit text-gray-900 flex items-center gap-3 ${bengaliClass}`}>
-                          <span className="w-2 h-8 bg-amber-500 rounded-full"></span>
-                          {t("courseDetails.coreValue")}
+                      <div className="space-y-4">
+                        <h3 className={`text-xl font-bold outfit text-gray-900 flex items-center gap-2.5 ${bengaliClass}`}>
+                          <span className="w-1 h-5 bg-amber-500 rounded-sm"></span>
+                          {isRecorded(course) ? (language === "bn" ? "কোর্সে যা পাচ্ছেন" : "What is in the course") : t("courseDetails.coreValue")}
                         </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {course.courseIncludes?.map((item, idx) => (
-                            <div key={idx} className="group p-6 bg-gradient-to-br from-white to-[#F8FAFB] border border-gray-100 rounded-3xl hover:border-teal-200 hover:shadow-lg transition-all">
-                              <div className="w-14 h-14 rounded-2xl bg-teal-50 flex items-center justify-center text-teal-600 mb-4 group-hover:scale-110 transition-transform">
+                            <div key={idx} className="group flex items-center gap-3 p-3.5 bg-white border border-gray-200 rounded-md hover:border-teal-300 transition-colors">
+                              <div className="w-10 h-10 shrink-0 rounded-md bg-teal-50 flex items-center justify-center text-teal-600 text-xl">
                                 {renderIcon(item.icon)}
                               </div>
-                              <h4 className="text-lg font-bold outfit text-gray-900 mb-2 truncate">{item.text}</h4>
-                              <p className="text-gray-500 text-sm work">Professional guidance and real-world tools provided for your success.</p>
+                              <h4 className={`text-sm font-semibold outfit text-gray-900 ${isRecorded(course) ? "" : "truncate"}`}>{item.text}</h4>
+                              {!isRecorded(course) && <p className="text-gray-500 text-sm work">Professional guidance and real-world tools provided for your success.</p>}
                             </div>
                           ))}
                         </div>
@@ -389,11 +421,11 @@ const SingleCourse = () => {
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -20 }}
-                      className="space-y-8"
+                      className="space-y-5"
                     >
-                      <div className="flex items-center justify-between">
-                        <h2 className={`text-3xl font-bold outfit text-gray-900 flex items-center gap-3 ${bengaliClass}`}>
-                          <span className="w-2 h-8 bg-teal-500 rounded-full"></span>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className={`text-xl font-bold outfit text-gray-900 flex items-center gap-2.5 ${bengaliClass}`}>
+                          <span className="w-1 h-5 bg-teal-500 rounded-sm"></span>
                           {t("courseDetails.learningModules")}
                         </h2>
                         {modules.length > 0 && (
@@ -421,18 +453,18 @@ const SingleCourse = () => {
                             const moduleDuration = lessons.reduce((acc, l) => acc + (l.videoDuration || 0), 0);
 
                             return (
-                              <div key={mod._id} className="bg-white border border-gray-100 rounded-2xl overflow-hidden hover:shadow-md transition-all">
+                              <div key={mod._id} className="bg-white border border-gray-200 rounded-md overflow-hidden">
                                 {/* Module Header */}
                                 <button
                                   onClick={() => toggleModule(mod._id)}
-                                  className="w-full flex items-center gap-4 px-6 py-5 hover:bg-gray-50/50 transition-colors text-left"
+                                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50/60 transition-colors text-left"
                                 >
-                                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-50 to-teal-100 flex items-center justify-center text-teal-600 font-bold outfit flex-shrink-0 border border-teal-100">
+                                  <div className="w-8 h-8 rounded-md bg-teal-50 flex items-center justify-center text-teal-700 text-xs font-bold outfit flex-shrink-0">
                                     {String(idx + 1).padStart(2, '0')}
                                   </div>
                                   <div className="flex-1 min-w-0">
-                                    <h3 className="font-bold text-gray-800 outfit">{mod.title}</h3>
-                                    <div className="flex items-center gap-3 mt-1 text-xs text-gray-400">
+                                    <h3 className="text-[15px] font-semibold text-gray-800 outfit">{mod.title}</h3>
+                                    <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-500">
                                       <span>{lessons.length} lessons</span>
                                       {moduleDuration > 0 && <span>{Math.round(moduleDuration / 60)} min</span>}
                                     </div>
@@ -452,15 +484,15 @@ const SingleCourse = () => {
                                     >
                                       <div className="divide-y divide-gray-50">
                                         {lessons.map((lesson, lesIdx) => (
-                                          <div key={lesson._id} className="flex items-center gap-3 px-6 py-3.5 hover:bg-gray-50/50 transition-colors group">
+                                          <div key={lesson._id} className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50/60 transition-colors group">
                                             {/* Icon */}
-                                            <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center flex-shrink-0">
+                                            <div className="w-7 h-7 rounded-md bg-gray-50 flex items-center justify-center flex-shrink-0">
                                               {getLessonIcon(lesson.type)}
                                             </div>
 
                                             {/* Info */}
                                             <div className="flex-1 min-w-0">
-                                              <p className="text-sm font-medium text-gray-700 truncate">{lesson.title}</p>
+                                              <p className="text-sm text-gray-700 truncate">{lesson.title}</p>
                                               <div className="flex items-center gap-2 mt-0.5">
                                                 {lesson.videoDuration && (
                                                   <span className="text-[11px] text-gray-400">{Math.round(lesson.videoDuration / 60)} min</span>
@@ -471,7 +503,7 @@ const SingleCourse = () => {
                                             {/* Status */}
                                             <div className="flex items-center gap-2">
                                               {lesson.isFree ? (
-                                                <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full border border-green-100">FREE</span>
+                                                <span className="text-[10px] font-bold text-green-600 bg-green-50 px-1.5 py-0.5 rounded">FREE</span>
                                               ) : !isEnrolled ? (
                                                 <FiLock className="text-gray-300" size={14} />
                                               ) : null}
@@ -479,7 +511,7 @@ const SingleCourse = () => {
                                               {(lesson.isFree || isEnrolled) && lesson.type === 'video' && (
                                                 <Link
                                                   href={isEnrolled ? `/learn/${course._id}?lesson=${lesson._id}` : '#'}
-                                                  className="p-1.5 text-teal-500 hover:bg-teal-50 rounded-lg transition opacity-0 group-hover:opacity-100"
+                                                  className="p-1.5 text-teal-500 hover:bg-teal-50 rounded-md transition opacity-0 group-hover:opacity-100"
                                                 >
                                                   <FiPlay size={14} />
                                                 </Link>
@@ -499,12 +531,12 @@ const SingleCourse = () => {
                         /* Fallback to old curriculum array */
                         <div className="space-y-4">
                           {course.curriculum?.map((item, idx) => (
-                            <div key={idx} className="flex items-center justify-between p-5 bg-[#F9FBFC] border border-gray-100 rounded-2xl hover:bg-white hover:shadow-md transition-all group">
+                            <div key={idx} className="flex items-center justify-between p-3.5 bg-[#F9FBFC] border border-gray-200 rounded-md group">
                               <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-teal-600 shadow-sm font-bold outfit border border-teal-50">
+                                <div className="w-8 h-8 rounded-md bg-white flex items-center justify-center text-teal-600 text-xs font-bold outfit border border-teal-100">
                                   {String(idx + 1).padStart(2, '0')}
                                 </div>
-                                <span className="font-bold text-gray-800 work">{item}</span>
+                                <span className="text-[15px] font-semibold text-gray-800 work">{item}</span>
                               </div>
                               <MdPlayCircleOutline className="text-gray-300 group-hover:text-teal-500 text-2xl transition-colors cursor-pointer" />
                             </div>
@@ -513,14 +545,14 @@ const SingleCourse = () => {
                       )}
 
                       {/* Software Stack */}
-                      <div className="space-y-6">
-                        <h2 className={`text-2xl font-bold outfit text-gray-900 flex items-center gap-3 ${bengaliClass}`}>
-                          <span className="w-2 h-8 bg-amber-500 rounded-full"></span>
+                      <div className="space-y-3">
+                        <h2 className={`text-xl font-bold outfit text-gray-900 flex items-center gap-2.5 ${bengaliClass}`}>
+                          <span className="w-1 h-5 bg-amber-500 rounded-sm"></span>
                           {t("courseDetails.industryTools")}
                         </h2>
-                        <div className="flex flex-wrap gap-3">
+                        <div className="flex flex-wrap gap-2">
                           {(Array.isArray(course.softwareYoullLearn) ? course.softwareYoullLearn : course.softwareYoullLearn?.split(",") || []).map((tech, idx) => (
-                            <span key={idx} className="px-6 py-3 bg-white border border-gray-100 rounded-2xl shadow-sm text-gray-700 font-bold work text-sm hover:border-teal-400 hover:text-teal-600 transition-all cursor-default">
+                            <span key={idx} className="px-4 py-2 bg-white border border-gray-200 rounded-md text-gray-700 font-semibold work text-sm hover:border-teal-400 hover:text-teal-600 transition-all cursor-default">
                               {tech.trim()}
                             </span>
                           ))}
@@ -655,7 +687,7 @@ const SingleCourse = () => {
                       className={`w-full py-4 bg-[#EA580C] hover:bg-[#C2410C] text-white font-bold rounded-md shadow-lg transform transition-all active:scale-95 flex items-center justify-center gap-3 ${bengaliClass}`}
                     >
                       {enrolling ? <FiLoader className="animate-spin" /> : <FiShoppingCart />}
-                      {t("courseDetails.enrollCourse")}
+                      {toNumber(priceLabel(course)) ? t("courseDetails.enrollCourse") : (language === "bn" ? "ফ্রিতে এনরোল করুন" : "Enroll for Free")}
                       <FaArrowRight className="text-sm" />
                     </button>
                   )}
@@ -666,16 +698,33 @@ const SingleCourse = () => {
                   <ul className="space-y-4">
                     <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
                       <LuMonitor className="text-[#0b7f79] text-lg" />
-                      {totalLessons || course.lectures}+ {t("courseDetails.videoLessons")}
+                      {totalLessons || course.lectures}{isRecorded(course) ? "" : "+"} {t("courseDetails.videoLessons")}
                     </li>
-                    <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
-                      <LuTarget className="text-[#0b7f79] text-lg" />
-                      {course.totalProject}+ {t("courseDetails.projects")}
-                    </li>
-                    <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
-                      <LuClock className="text-[#0b7f79] text-lg" />
-                      {course.durationMonth || course.duration} {t("courseDetails.duration")}
-                    </li>
+                    {Number(course.totalProject) > 0 && (
+                      <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
+                        <LuTarget className="text-[#0b7f79] text-lg" />
+                        {course.totalProject}+ {t("courseDetails.projects")}
+                      </li>
+                    )}
+                    {isRecorded(course) ? (
+                      <>
+                        {Number(course.totalDurationMinutes) > 0 && (
+                          <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
+                            <LuClock className="text-[#0b7f79] text-lg" />
+                            {language === "bn" ? "মোট" : "Total"} {durationText(course.totalDurationMinutes, language === "bn")}
+                          </li>
+                        )}
+                        <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
+                          <LuInfinity className="text-[#0b7f79] text-lg" />
+                          {language === "bn" ? "যেকোনো সময়, নিজের গতিতে দেখুন" : "Watch any time, at your own pace"}
+                        </li>
+                      </>
+                    ) : (
+                      <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
+                        <LuClock className="text-[#0b7f79] text-lg" />
+                        {course.durationMonth || course.duration} {t("courseDetails.duration")}
+                      </li>
+                    )}
                     <li className={`flex items-center gap-3 text-gray-600 work text-sm font-medium ${bengaliClass}`}>
                       <LuTrophy className="text-[#0b7f79] text-lg" />
                       {t("courseDetails.certificate")}
@@ -683,14 +732,14 @@ const SingleCourse = () => {
                     {modules.length > 0 && (
                       <li className="flex items-center gap-3 text-gray-600 work text-sm font-medium">
                         <MdOutlineMenuBook className="text-[#0b7f79] text-lg" />
-                        {modules.length} Modules
+                        {language === "bn" ? `${new Intl.NumberFormat("bn-BD").format(modules.length)}টি মডিউল` : `${modules.length} Modules`}
                       </li>
                     )}
                   </ul>
                 </div>
 
                 <div className="flex items-center justify-center gap-6 pt-4 border-t border-gray-50">
-                  <p className={`text-xs text-gray-400 font-bold work cursor-help hover:text-teal-500 transition-colors uppercase tracking-widest ${bengaliClass}`}>{t("courseDetails.shareCourse")}</p>
+                  <ShareCourse course={course} bn={language === "bn"} />
                   <p className={`text-xs text-gray-400 font-bold work cursor-help hover:text-teal-500 transition-colors uppercase tracking-widest ${bengaliClass}`}>{t("courseDetails.giftCourse")}</p>
                 </div>
               </div>
@@ -701,7 +750,7 @@ const SingleCourse = () => {
               <h3 className={`text-xl font-bold outfit text-gray-900 ${bengaliClass}`}>{t("courseDetails.recommendedCourses")}</h3>
               <div className="space-y-6">
                 {popularCourses.map(item => (
-                  <Link href={`/courses/${item.id}`} key={item.id} className="flex gap-4 group">
+                  <Link href={courseHref(item)} key={item.id} className="flex gap-4 group">
                     <div className="w-20 h-20 rounded-md overflow-hidden flex-shrink-0 bg-white shadow-sm border border-gray-100">
                       <img src={item.image} alt={item.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
                     </div>

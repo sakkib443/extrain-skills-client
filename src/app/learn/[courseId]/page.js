@@ -1,19 +1,78 @@
 'use client';
 
+import { fileLink } from "@/components/materials/folders";
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import YouTubePlayer from '@/components/learn/YouTubePlayer';
 import {
     FiChevronDown, FiChevronUp, FiChevronLeft, FiChevronRight,
     FiVideo, FiFileText, FiPlay, FiCheck, FiCheckCircle,
     FiDownload, FiArrowLeft, FiX,
-    FiBook, FiClock, FiList,
+    FiBook, FiClock, FiList, FiLock, FiSun, FiMoon,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getToken = () => typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '';
 
-function getYouTubeEmbedUrl(url) {
+// The signed-in student's id: from the saved user, or from inside the sign-in token
+const getStudentId = () => {
+    try {
+        const saved = JSON.parse(localStorage.getItem('user') || '{}');
+        if (saved._id) return saved._id;
+        return JSON.parse(atob(getToken().split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))._id || '';
+    } catch { return ''; }
+};
+
+const minutes = (seconds) => (seconds ? `${Math.max(1, Math.round(seconds / 60))} min` : '');
+
+// A lesson's description: paragraphs, and lines that start with a tick become a checklist
+function Description({ text }) {
+    const lines = String(text || '').split('\n').map((l) => l.trim());
+    const blocks = [];
+    lines.forEach((line) => {
+        if (!line) return;
+        const tick = /^(✅|✔️|☑️)\s*/.test(line);
+        const last = blocks[blocks.length - 1];
+        if (tick) {
+            const item = line.replace(/^(✅|✔️|☑️)\s*/, '');
+            if (last?.type === 'list') last.items.push(item);
+            else blocks.push({ type: 'list', items: [item] });
+        } else blocks.push({ type: 'p', text: line });
+    });
+    return (
+        <div className="space-y-3 text-[15px] leading-7 text-slate-600">
+            {blocks.map((b, i) =>
+                b.type === 'list' ? (
+                    <ul key={i} className="space-y-2 rounded-lg bg-slate-50 p-4 ring-1 ring-inset ring-slate-200">
+                        {b.items.map((item, j) => (
+                            <li key={j} className="flex items-start gap-2.5">
+                                <FiCheckCircle className="mt-1.5 flex-shrink-0 text-emerald-600" size={15} aria-hidden="true" />
+                                <span>{item}</span>
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <p key={i}>{b.text}</p>
+                )
+            )}
+        </div>
+    );
+}
+
+// Round progress meter
+function Ring({ percent, size = 38 }) {
+    const r = (size - 6) / 2;
+    const c = 2 * Math.PI * r;
+    return (
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
+            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="3.5" />
+            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#5eead4" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${(percent / 100) * c} ${c}`} className="transition-all duration-700" />
+        </svg>
+    );
+}
+
+function getYouTubeId(url) {
     if (!url) return null;
     let videoId = null;
     try {
@@ -21,8 +80,9 @@ function getYouTubeEmbedUrl(url) {
         if (u.hostname.includes('youtube.com')) videoId = u.searchParams.get('v');
         else if (u.hostname.includes('youtu.be')) videoId = u.pathname.replace('/', '');
     } catch { }
-    return videoId ? `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1` : null;
+    return videoId || null;
 }
+const getYouTubeEmbedUrl = (url) => (getYouTubeId(url) ? 'youtube' : null);
 
 export default function CoursePlayerPage() {
     const { courseId } = useParams();
@@ -40,6 +100,9 @@ export default function CoursePlayerPage() {
     const [overallProgress, setOverallProgress] = useState(0);
     const [loading, setLoading] = useState(true);
     const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [dark, setDark] = useState(true); // dark unless the student chose light
+    useEffect(() => { setDark(localStorage.getItem('learnTheme') !== 'light'); }, []);
+    const toggleTheme = () => setDark(d => { localStorage.setItem('learnTheme', d ? 'light' : 'dark'); return !d; });
     const [activeTab, setActiveTab] = useState('overview');
 
     useEffect(() => {
@@ -78,26 +141,28 @@ export default function CoursePlayerPage() {
                 mods.forEach(m => { expanded[m._id] = true; });
                 setExpandedModules(expanded);
 
-                const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
-                if (storedUser._id) {
-                    const progRes = await fetch(`${API}/lessons/progress/${courseId}/${storedUser._id}`, {
+                const studentId = getStudentId();
+                const progMapAll = {};
+                if (studentId) {
+                    const progRes = await fetch(`${API}/lessons/progress/${courseId}/${studentId}`, {
                         headers: { Authorization: `Bearer ${token}` },
                     });
                     const progData = await progRes.json();
                     if (progData.success && progData.data) {
                         const progMap = {};
-                        (progData.data.progress || []).forEach(p => { progMap[p.lessonId] = p; });
+                        (progData.data.progress || []).forEach(p => { progMap[p.lessonId] = p; progMapAll[p.lessonId] = p; });
                         setLessonProgress(progMap);
                         setOverallProgress(progData.data.overallPercent || 0);
                     }
                 }
 
+                // Lessons open one after another, so start at the first one not finished yet
+                const done = (id) => !!progMapAll[id]?.isCompleted;
+                const firstOpen = flatLessons.find(l => !done(l._id)) || flatLessons[flatLessons.length - 1];
                 const lessonParam = searchParams.get('lesson');
-                if (lessonParam && flatLessons.length > 0) {
-                    setCurrentLesson(flatLessons.find(l => l._id === lessonParam) || flatLessons[0]);
-                } else if (flatLessons.length > 0) {
-                    setCurrentLesson(flatLessons[0]);
-                }
+                const asked = flatLessons.findIndex(l => l._id === lessonParam);
+                const askedIsOpen = asked === 0 || (asked > 0 && done(flatLessons[asked - 1]._id)) || (asked >= 0 && done(flatLessons[asked]._id));
+                if (flatLessons.length > 0) setCurrentLesson(askedIsOpen ? flatLessons[asked] : firstOpen);
             } catch (err) { console.error(err); }
             finally { setLoading(false); }
         };
@@ -112,18 +177,18 @@ export default function CoursePlayerPage() {
         const lastPosition = Math.round(video.currentTime);
         try {
             const token = getToken();
-            const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+            const studentId = getStudentId();
             await fetch(`${API}/lessons/${currentLesson._id}/progress`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ courseId, studentId: storedUser._id, watchedPercent, lastPosition }),
+                body: JSON.stringify({ courseId, studentId, watchedPercent, lastPosition }),
             });
             setLessonProgress(prev => ({
                 ...prev,
                 [currentLesson._id]: { ...prev[currentLesson._id], watchedPercent, lastPosition, isCompleted: watchedPercent >= 90 },
             }));
             if (watchedPercent >= 90) {
-                const progRes = await fetch(`${API}/lessons/progress/${courseId}/${storedUser._id}`, {
+                const progRes = await fetch(`${API}/lessons/progress/${courseId}/${studentId}`, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
                 const progData = await progRes.json();
@@ -154,7 +219,13 @@ export default function CoursePlayerPage() {
     }, [currentLesson, lessonProgress]);
 
     const currentIndex = allLessons.findIndex(l => l._id === currentLesson?._id);
-    const goToLesson = (lesson) => { saveProgress(); setCurrentLesson(lesson); };
+    // A lesson opens when the one before it is finished (or it is finished itself)
+    const isOpen = (index) => index <= 0 || !!lessonProgress[allLessons[index]?._id]?.isCompleted || !!lessonProgress[allLessons[index - 1]?._id]?.isCompleted;
+    const goToLesson = (lesson) => {
+        if (!isOpen(allLessons.findIndex(l => l._id === lesson._id))) return;
+        saveProgress();
+        setCurrentLesson(lesson);
+    };
     const goNext = () => { if (currentIndex < allLessons.length - 1) goToLesson(allLessons[currentIndex + 1]); };
     const goPrev = () => { if (currentIndex > 0) goToLesson(allLessons[currentIndex - 1]); };
     const completedCount = Object.values(lessonProgress).filter(p => p.isCompleted).length;
@@ -191,153 +262,195 @@ export default function CoursePlayerPage() {
         ...mod,
         lessons: allLessons.filter(l => l.moduleId === mod._id),
     }));
-    const youtubeUrl = getYouTubeEmbedUrl(currentLesson?.videoUrl);
+    const youtubeId = getYouTubeId(currentLesson?.videoUrl);
+    const nextLesson = allLessons[currentIndex + 1];
+    const isDone = !!lessonProgress[currentLesson?._id]?.isCompleted;
+    const finished = allLessons.length > 0 && completedCount >= allLessons.length;
+    const nextOpen = currentIndex >= 0 && isOpen(currentIndex + 1);
+    // Videos report their own progress; other lessons are marked by hand
+    const manualComplete = !(currentLesson?.type === 'video' && (youtubeId || currentLesson?.videoUrl));
+
+    // What the player reports while a YouTube video plays: saved for the lesson it belongs to
+    const saveWatched = async (lesson, watchedPercent, lastPosition) => {
+        const studentId = getStudentId();
+        if (!studentId) return;
+        try {
+            await fetch(`${API}/lessons/${lesson._id}/progress`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+                body: JSON.stringify({ courseId, studentId, watchedPercent, lastPosition }),
+            });
+            setLessonProgress(prev => ({
+                ...prev,
+                [lesson._id]: { ...prev[lesson._id], watchedPercent, lastPosition, isCompleted: prev[lesson._id]?.isCompleted || watchedPercent >= 90 },
+            }));
+            if (watchedPercent >= 90) {
+                const progRes = await fetch(`${API}/lessons/progress/${courseId}/${studentId}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+                const progData = await progRes.json();
+                if (progData.success) setOverallProgress(progData.data.overallPercent || 0);
+            }
+        } catch { }
+    };
+
+    // The student can also mark a lesson as done by hand
+    const markComplete = async () => {
+        if (!currentLesson || isDone) return;
+        const studentId = getStudentId();
+        try {
+            await fetch(`${API}/lessons/${currentLesson._id}/progress`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+                body: JSON.stringify({ courseId, studentId, watchedPercent: 100, lastPosition: 0 }),
+            });
+            setLessonProgress(prev => ({ ...prev, [currentLesson._id]: { ...prev[currentLesson._id], watchedPercent: 100, isCompleted: true } }));
+            const progRes = await fetch(`${API}/lessons/progress/${courseId}/${studentId}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+            const progData = await progRes.json();
+            if (progData.success) setOverallProgress(progData.data.overallPercent || 0);
+        } catch { }
+    };
 
     return (
-        <div className="min-h-screen bg-[#f5f6f8]">
-            {/* ═══════ Top Navigation Bar ═══════ */}
-            {/* Sticky header */}
-            <header className="sticky top-0 z-30 bg-white border-b border-slate-200/80 shadow-sm">
-              <div className="max-w-[1440px] mx-auto h-[56px] flex items-center px-4 lg:px-6 gap-3">
-                <Link
-                    href="/dashboard/user/courses"
-                    className="flex items-center gap-2 text-slate-500 hover:text-teal-600 transition text-sm font-medium"
-                >
-                    <FiArrowLeft size={18} />
-                    <span className="hidden sm:inline">My Courses</span>
-                </Link>
+        <div className={`min-h-screen bg-[#f6f7f9] ${dark ? 'learn-dark' : ''}`}>
+            {/* ═══════ Top bar ═══════ */}
+            <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
+                <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-4 px-4 lg:px-6">
+                    <Link href="/dashboard/user/courses" className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">
+                        <FiArrowLeft size={18} />
+                        <span className="hidden sm:inline">My Courses</span>
+                    </Link>
+                    <div className="h-6 w-px bg-slate-200" />
+                    <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-slate-900">{course.title}</h1>
 
-                <div className="w-px h-6 bg-slate-200" />
-
-                <div className="flex-1 min-w-0">
-                    <h1 className="text-slate-800 font-semibold text-sm truncate max-w-[300px] lg:max-w-[500px]">
-                        {course.title}
-                    </h1>
-                </div>
-
-                {/* Progress Pill */}
-                <div className="hidden sm:flex items-center gap-3 bg-slate-50 rounded-full px-4 py-1.5 border border-slate-200/60">
-                    <div className="w-28 h-[5px] bg-slate-200 rounded-full overflow-hidden">
-                        <div
-                            className="h-full bg-gradient-to-r from-teal-500 to-emerald-400 rounded-full transition-all duration-700"
-                            style={{ width: `${overallProgress}%` }}
-                        />
+                    <div className="hidden w-56 sm:block">
+                        <div className="flex items-center justify-between text-xs">
+                            <span className="font-medium text-slate-500">{completedCount} of {allLessons.length} lessons</span>
+                            <span className="font-semibold tabular-nums text-slate-900">{overallProgress}%</span>
+                        </div>
+                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                            <div className="h-full rounded-full bg-emerald-500 transition-all duration-700" style={{ width: `${overallProgress}%` }} />
+                        </div>
                     </div>
-                    <span className="text-xs text-slate-500 font-semibold tabular-nums">
-                        {overallProgress}%
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                        ({completedCount}/{allLessons.length})
-                    </span>
-                </div>
 
-                <button
-                    onClick={() => setSidebarOpen(!sidebarOpen)}
-                    className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition"
-                    title={sidebarOpen ? 'Hide content' : 'Show content'}
-                >
-                    <FiList size={18} />
-                </button>
-              </div>
+                    <button
+                        onClick={toggleTheme}
+                        className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"
+                        title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+                        aria-label="Toggle dark mode"
+                    >
+                        {dark ? <FiSun size={17} /> : <FiMoon size={17} />}
+                    </button>
+                    <button
+                        onClick={() => setSidebarOpen(!sidebarOpen)}
+                        className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                        title={sidebarOpen ? 'Hide content' : 'Show content'}
+                    >
+                        <FiList size={17} />
+                        <span className="hidden md:inline">{sidebarOpen ? 'Hide content' : 'Course content'}</span>
+                    </button>
+                </div>
             </header>
 
-            {/* ═══════ Main Content ═══════ */}
-            <div className="max-w-[1440px] mx-auto flex gap-5 px-4 lg:px-6 py-5">
-                {/* ─── Video + Info ─── */}
-                <main className="flex-1 min-w-0">
-                    {/* Video Player — always dark bg for contrast */}
-                    <div className="bg-[#1a1a1a] rounded-xl overflow-hidden shadow-sm">
-                        {currentLesson?.type === 'video' && youtubeUrl ? (
-                            <div className="aspect-video w-full max-h-[calc(100vh-280px)]">
-                                <iframe
-                                    key={currentLesson._id}
-                                    src={youtubeUrl}
-                                    title={currentLesson.title}
-                                    className="w-full h-full"
-                                    allowFullScreen
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    frameBorder="0"
-                                />
-                            </div>
+            {/* ═══════ Main ═══════ */}
+            <div className="mx-auto flex max-w-[1500px] gap-6 px-4 py-6 lg:px-6">
+                <main className="min-w-0 flex-1">
+                    {/* Player */}
+                    <div className="overflow-hidden rounded-xl bg-black shadow-sm ring-1 ring-slate-900/10">
+                        {currentLesson?.type === 'video' && youtubeId ? (
+                            <YouTubePlayer
+                                key={currentLesson._id}
+                                videoId={youtubeId}
+                                title={currentLesson.title}
+                                startAt={lessonProgress[currentLesson._id]?.isCompleted ? 0 : lessonProgress[currentLesson._id]?.lastPosition || 0}
+                                onProgress={(percent, position) => saveWatched(currentLesson, percent, position)}
+                                onNext={nextLesson && nextOpen ? goNext : undefined}
+                                allowSkip={isDone}
+                            />
                         ) : currentLesson?.type === 'video' && currentLesson.videoUrl ? (
-                            <div className="aspect-video w-full max-h-[calc(100vh-280px)]">
-                                <video ref={videoRef} key={currentLesson._id} src={currentLesson.videoUrl} controls className="w-full h-full" autoPlay />
+                            <div className="aspect-video w-full">
+                                <video ref={videoRef} key={currentLesson._id} src={fileLink(currentLesson.videoUrl)} controls className="h-full w-full" autoPlay />
                             </div>
                         ) : currentLesson?.type === 'text' ? (
-                            <div className="bg-white p-8 lg:p-12 min-h-[40vh]">
-                                <div className="max-w-3xl mx-auto prose">
-                                    <div className="text-slate-700 text-base leading-relaxed whitespace-pre-wrap">
-                                        {currentLesson.textContent || 'No content available.'}
-                                    </div>
+                            <div className="min-h-[40vh] bg-white p-8 lg:p-12">
+                                <div className="mx-auto max-w-3xl whitespace-pre-wrap text-base leading-relaxed text-slate-700">
+                                    {currentLesson.textContent || 'No content available.'}
                                 </div>
                             </div>
                         ) : (
-                            <div className="bg-white p-12 min-h-[40vh] flex flex-col items-center justify-center">
-                                <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mb-4">
+                            <div className="flex min-h-[40vh] flex-col items-center justify-center bg-white p-12">
+                                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100">
                                     <FiFileText className="text-slate-400" size={24} />
                                 </div>
-                                <h3 className="text-slate-800 text-lg font-bold mb-1">{currentLesson?.title}</h3>
-                                <p className="text-slate-400 text-sm">{currentLesson?.type === 'quiz' ? 'Quiz' : 'Assignment'} — coming soon</p>
+                                <h3 className="mb-1 text-lg font-bold text-slate-800">{currentLesson?.title}</h3>
+                                <p className="text-sm text-slate-400">{currentLesson?.type === 'quiz' ? 'Quiz' : 'Assignment'}: coming soon</p>
                             </div>
                         )}
                     </div>
 
-                    {/* ─── Below Video ─── */}
-                    <div className="bg-white rounded-xl border border-slate-200/60 mt-4 shadow-sm overflow-hidden">
-                        {/* Lesson Info + Nav */}
-                        <div className="px-5 lg:px-8 py-5 border-b border-slate-100">
-                            <div className="flex items-start justify-between gap-4">
-                                <div className="min-w-0">
-                                    <p className="text-teal-600 text-xs font-semibold uppercase tracking-wider mb-1.5">
-                                        {currentLesson?.moduleTitle}
-                                    </p>
-                                    <h2 className="text-slate-900 text-xl font-bold leading-tight">{currentLesson?.title}</h2>
-                                    {currentLesson?.description && (
-                                        <p className="text-slate-500 text-sm mt-2 leading-relaxed max-w-2xl">
-                                            {currentLesson.description}
-                                        </p>
-                                    )}
-                                </div>
-                                <div className="flex items-center gap-2 flex-shrink-0">
+                    {/* Lesson card */}
+                    <div className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                        <div className="px-5 pb-5 pt-6 lg:px-8">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                    {currentLesson?.moduleTitle}
+                                </span>
+                                <span className="text-slate-300">/</span>
+                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                                    <FiPlay size={11} /> Lesson {currentIndex + 1} of {allLessons.length}
+                                </span>
+                                {currentLesson?.videoDuration > 0 && (
+                                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                                        <FiClock size={11} /> {minutes(currentLesson.videoDuration)}
+                                    </span>
+                                )}
+                            </div>
+
+                            <h2 className="mt-2 text-xl font-bold leading-snug text-slate-900 sm:text-[22px]">{currentLesson?.title}</h2>
+
+                            <div className="mt-5 flex flex-wrap items-center gap-3">
+                                {(manualComplete || isDone) && <button
+                                    onClick={markComplete}
+                                    disabled={isDone}
+                                    className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition ${isDone
+                                        ? 'cursor-default bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'
+                                        : 'learn-mark bg-slate-900 text-white hover:bg-slate-700'}`}
+                                >
+                                    <FiCheckCircle size={17} /> {isDone ? 'Lesson completed' : 'Mark as complete'}
+                                </button>}
+                                {!manualComplete && !isDone && (
+                                    <span className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-medium text-slate-600">
+                                        <FiLock size={15} /> Watch this lesson to unlock the next
+                                    </span>
+                                )}
+                                <div className="ml-auto flex items-center gap-2">
                                     <button
                                         onClick={goPrev}
                                         disabled={currentIndex === 0}
-                                        className="w-10 h-10 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 hover:text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed transition"
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                                     >
-                                        <FiChevronLeft size={18} />
+                                        <FiChevronLeft size={17} /> <span className="hidden sm:inline">Previous</span>
                                     </button>
                                     <button
                                         onClick={goNext}
-                                        disabled={currentIndex === allLessons.length - 1}
-                                        className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center hover:bg-teal-700 disabled:opacity-30 disabled:cursor-not-allowed transition shadow-sm shadow-teal-600/20"
+                                        disabled={currentIndex === allLessons.length - 1 || !nextOpen}
+                                        title={nextOpen ? undefined : 'Finish this lesson to unlock the next one'}
+                                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#EA580C] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:opacity-40"
                                     >
-                                        <FiChevronRight size={18} />
+                                        <span className="hidden sm:inline">Next lesson</span> <FiChevronRight size={17} />
                                     </button>
                                 </div>
-                            </div>
-                            <div className="mt-3 flex items-center gap-4 text-xs text-slate-400">
-                                <span className="flex items-center gap-1.5">
-                                    <FiPlay size={11} /> Lesson {currentIndex + 1} of {allLessons.length}
-                                </span>
-                                {currentLesson?.videoDuration && (
-                                    <span className="flex items-center gap-1.5">
-                                        <FiClock size={11} /> {Math.round(currentLesson.videoDuration / 60)} min
-                                    </span>
-                                )}
                             </div>
                         </div>
 
                         {/* Tabs */}
-                        <div className="px-5 lg:px-8 border-b border-slate-100">
-                            <div className="flex gap-0">
+                        <div className="border-t border-slate-100 px-5 lg:px-8">
+                            <div className="flex gap-1">
                                 {['Overview', 'Materials'].map(tab => (
                                     <button
                                         key={tab}
                                         onClick={() => setActiveTab(tab.toLowerCase())}
-                                        className={`px-4 py-3 text-sm font-medium border-b-2 transition ${activeTab === tab.toLowerCase()
-                                            ? 'text-teal-600 border-teal-500'
-                                            : 'text-slate-400 border-transparent hover:text-slate-600'
-                                            }`}
+                                        className={`-mb-px border-b-2 px-4 py-3.5 text-sm font-semibold transition ${activeTab === tab.toLowerCase()
+                                            ? 'border-slate-900 text-slate-900'
+                                            : 'border-transparent text-slate-500 hover:text-slate-800'}`}
                                     >
                                         {tab}
                                     </button>
@@ -345,161 +458,141 @@ export default function CoursePlayerPage() {
                             </div>
                         </div>
 
-                        {/* Tab Content */}
-                        <div className="px-5 lg:px-8 py-6">
+                        <div className="border-t border-slate-100 px-5 py-6 lg:px-8">
                             {activeTab === 'overview' && (
                                 <div className="max-w-3xl">
-                                    <h3 className="text-slate-800 font-semibold mb-3">About this lesson</h3>
-                                    <p className="text-slate-500 text-sm leading-relaxed">
-                                        {currentLesson?.description || 'No description available for this lesson.'}
-                                    </p>
+                                    <h3 className="mb-3 text-base font-bold text-slate-900">About this lesson</h3>
+                                    {currentLesson?.description
+                                        ? <Description text={currentLesson.description} />
+                                        : <p className="text-sm text-slate-400">No description available for this lesson.</p>}
                                 </div>
                             )}
                             {activeTab === 'materials' && (
                                 <div>
                                     {currentLesson?.materials?.length > 0 ? (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+                                        <div className="grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
                                             {currentLesson.materials.map((mat, idx) => (
                                                 <a
                                                     key={idx}
                                                     href={mat.fileUrl}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl hover:bg-slate-100 border border-slate-200/60 transition group"
+                                                    className="group flex items-center gap-3 rounded-xl border border-slate-200/70 bg-slate-50 p-4 transition hover:bg-slate-100"
                                                 >
-                                                    <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center border border-slate-200 group-hover:border-teal-200 transition">
+                                                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white transition group-hover:border-teal-200">
                                                         <FiFileText className="text-slate-400 group-hover:text-teal-500" size={16} />
                                                     </div>
-                                                    <div className="flex-1 min-w-0">
-                                                        <p className="text-sm text-slate-700 truncate font-medium">{mat.title}</p>
-                                                        <p className="text-xs text-slate-400 uppercase">{mat.fileType}</p>
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="truncate text-sm font-medium text-slate-700">{mat.title}</p>
+                                                        <p className="text-xs uppercase text-slate-400">{mat.fileType}</p>
                                                     </div>
                                                     <FiDownload className="text-slate-300 group-hover:text-teal-500" size={14} />
                                                 </a>
                                             ))}
                                         </div>
                                     ) : (
-                                        <p className="text-slate-400 text-sm">No materials available for this lesson.</p>
+                                        <p className="text-sm text-slate-400">No materials available for this lesson.</p>
                                     )}
                                 </div>
                             )}
                         </div>
                     </div>
+
+                    {/* Up next / finished */}
+                    {finished ? (
+                        <div className="mt-5 flex items-center gap-4 rounded-xl bg-emerald-600 p-5 text-white">
+                            <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-white/20"><FiCheckCircle size={24} /></span>
+                            <div>
+                                <p className="text-base font-bold">You finished every lesson. Well done!</p>
+                                <p className="text-sm text-white/85">You can watch any lesson again, any time.</p>
+                            </div>
+                        </div>
+                    ) : nextLesson && (
+                        <button onClick={goNext} disabled={!nextOpen} className={`group mt-5 flex w-full items-center gap-4 rounded-xl border p-4 text-left transition ${nextOpen ? 'border-slate-200 bg-white hover:border-slate-400' : 'cursor-not-allowed border-slate-200/70 bg-slate-50'}`}>
+                            <span className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl transition ${nextOpen ? 'bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white' : 'bg-slate-200 text-slate-400'}`}>{nextOpen ? <FiPlay size={20} /> : <FiLock size={19} />}</span>
+                            <span className="min-w-0 flex-1">
+                                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">{nextOpen ? 'Up next' : 'Locked'}</span>
+                                <span className={`block truncate text-[15px] font-bold ${nextOpen ? 'text-slate-800' : 'text-slate-500'}`}>{nextLesson.title}</span>
+                                <span className="text-xs text-slate-500">{nextOpen ? minutes(nextLesson.videoDuration) : 'Finish this lesson to unlock it'}</span>
+                            </span>
+                            {nextOpen && <FiChevronRight className="flex-shrink-0 text-slate-300 transition group-hover:translate-x-1 group-hover:text-slate-700" size={22} />}
+                        </button>
+                    )}
                 </main>
 
                 {/* ═══════ Sidebar ═══════ */}
-                <aside className={`${sidebarOpen ? 'w-[350px]' : 'w-0 lg:hidden'} bg-white border border-slate-200/60 rounded-xl flex-shrink-0 overflow-hidden transition-all duration-300 flex flex-col fixed lg:relative lg:sticky lg:top-[76px] right-0 top-0 h-full lg:h-[calc(100vh-96px)] z-20 shadow-xl lg:shadow-sm`}>
-                    {/* Header */}
-                    <div className="h-[52px] px-4 flex items-center justify-between border-b border-slate-100 flex-shrink-0 bg-slate-50/50 rounded-t-xl">
-                        <div className="flex items-center gap-2">
-                            <FiBook size={15} className="text-teal-600" />
-                            <h3 className="text-slate-800 font-semibold text-sm">Course Content</h3>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-400 font-medium bg-slate-100 px-2 py-0.5 rounded-full">
-                                {completedCount}/{allLessons.length}
-                            </span>
-                            <button onClick={() => setSidebarOpen(false)} className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100">
-                                <FiX size={16} />
+                <aside className={`${sidebarOpen ? 'w-[370px] max-w-[92vw]' : 'w-0 lg:hidden'} fixed right-0 top-0 z-40 flex h-full flex-shrink-0 flex-col overflow-hidden bg-white shadow-2xl transition-all duration-300 lg:sticky lg:top-[88px] lg:z-20 lg:h-[calc(100vh-112px)] lg:rounded-xl lg:border lg:border-slate-200 lg:shadow-none`}>
+                    <div className="flex-shrink-0 border-b border-slate-100 px-5 py-4">
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-base font-semibold text-slate-900">Course content</h3>
+                            <button onClick={() => setSidebarOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 lg:hidden" aria-label="Close">
+                                <FiX size={17} />
                             </button>
                         </div>
-                    </div>
-
-                    {/* Progress Bar */}
-                    <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/30">
-                        <div className="flex items-center gap-2">
-                            <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                                <div className="h-full bg-gradient-to-r from-teal-500 to-emerald-400 rounded-full transition-all duration-500" style={{ width: `${overallProgress}%` }} />
-                            </div>
-                            <span className="text-[11px] text-slate-500 font-bold tabular-nums">{overallProgress}%</span>
+                        <div className="mt-3 flex items-center justify-between text-[13px] text-slate-500">
+                            <span>{modules.length} modules · {allLessons.length} lessons</span>
+                            <span className="font-semibold text-slate-900">{overallProgress}% done</span>
+                        </div>
+                        <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+                            <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${overallProgress}%` }} />
                         </div>
                     </div>
 
-                    {/* Modules */}
-                    <div className="flex-1 overflow-y-auto course-sidebar-scroll">
+                    <div className="course-sidebar-scroll flex-1 overflow-y-auto">
                         {groupedByModule.map((mod, modIdx) => {
                             const modLessons = mod.lessons || [];
                             const modCompleted = modLessons.filter(l => lessonProgress[l._id]?.isCompleted).length;
+                            const open = !!expandedModules[mod._id];
 
                             return (
-                                <div key={mod._id} className="border-b border-slate-100">
+                                <div key={mod._id} className="border-b border-slate-100 last:border-b-0">
                                     <button
                                         onClick={() => setExpandedModules(prev => ({ ...prev, [mod._id]: !prev[mod._id] }))}
-                                        className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition text-left group"
+                                        className="group flex w-full items-center gap-3 border-b border-slate-100 bg-slate-50 px-5 py-3.5 text-left transition hover:bg-slate-100"
+                                        aria-expanded={open}
                                     >
-                                        <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-500 flex-shrink-0 group-hover:bg-teal-50 group-hover:text-teal-600 transition">
-                                            {String(modIdx + 1).padStart(2, '0')}
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-[13px] text-slate-700 font-semibold truncate">
-                                                {mod.title?.replace(/Module \d+:\s*/, '')}
-                                            </p>
-                                            <div className="flex items-center gap-2 mt-0.5">
-                                                <span className="text-[11px] text-slate-400">{modLessons.length} lessons</span>
-                                                {modCompleted > 0 && (
-                                                    <>
-                                                        <span className="text-[11px] text-slate-300">·</span>
-                                                        <span className="text-[11px] text-teal-600 font-medium">{modCompleted} done</span>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </div>
-                                        {expandedModules[mod._id] ? <FiChevronUp className="text-slate-400" size={14} /> : <FiChevronDown className="text-slate-400" size={14} />}
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Module {modIdx + 1}</span>
+                                            <span className="block truncate text-[15px] font-semibold text-slate-900">{mod.title?.replace(/Module \d+:\s*/, '')}</span>
+                                            <span className="text-xs text-slate-500">{modCompleted}/{modLessons.length} completed</span>
+                                        </span>
+                                        {open ? <FiChevronUp className="text-slate-400" size={16} /> : <FiChevronDown className="text-slate-400" size={16} />}
                                     </button>
 
-                                    {expandedModules[mod._id] && (
-                                        <div className="bg-slate-50/30">
+                                    {open && (
+                                        <ul>
                                             {modLessons.map((lesson, lesIdx) => {
                                                 const isActive = currentLesson?._id === lesson._id;
                                                 const progress = lessonProgress[lesson._id];
                                                 const isCompleted = progress?.isCompleted;
+                                                const locked = !isOpen(allLessons.findIndex(l => l._id === lesson._id));
 
                                                 return (
-                                                    <button
-                                                        key={lesson._id}
-                                                        onClick={() => { goToLesson(lesson); if (window.innerWidth < 1024) setSidebarOpen(false); }}
-                                                        className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-all group
-                                                            ${isActive
-                                                                ? 'bg-teal-50 border-l-[3px] border-teal-500'
-                                                                : 'hover:bg-slate-50 border-l-[3px] border-transparent'
-                                                            }`}
-                                                    >
-                                                        <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-[11px] font-bold transition
-                                                            ${isCompleted
-                                                                ? 'bg-teal-100 text-teal-600'
+                                                    <li key={lesson._id}>
+                                                        <button
+                                                            onClick={() => { goToLesson(lesson); if (!locked && window.innerWidth < 1024) setSidebarOpen(false); }}
+                                                            disabled={locked}
+                                                            title={locked ? 'Finish the lesson before this one to unlock it' : undefined}
+                                                            className={`group flex w-full items-start gap-3 border-l-[3px] px-5 py-3.5 text-left transition ${locked ? 'cursor-not-allowed border-transparent opacity-55' : isActive ? 'border-[#EA580C] bg-slate-50' : 'border-transparent hover:bg-slate-50'}`}
+                                                        >
+                                                            <span className={`mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition ${isCompleted
+                                                                ? 'bg-emerald-500 text-white'
                                                                 : isActive
-                                                                    ? 'bg-teal-500 text-white shadow-sm shadow-teal-500/30'
-                                                                    : 'bg-slate-100 text-slate-400 group-hover:bg-slate-200'
-                                                            }`}>
-                                                            {isCompleted ? <FiCheck size={13} /> : isActive ? <FiPlay size={11} /> : lesIdx + 1}
-                                                        </div>
-
-                                                        <div className="flex-1 min-w-0">
-                                                            <p className={`text-[13px] truncate ${isActive ? 'text-teal-700 font-semibold' : isCompleted ? 'text-slate-400' : 'text-slate-600'}`}>
-                                                                {lesson.title}
-                                                            </p>
-                                                            <div className="flex items-center gap-2 mt-0.5">
-                                                                <FiVideo size={10} className="text-slate-300" />
-                                                                <span className="text-[11px] text-slate-400">
-                                                                    {lesson.videoDuration ? `${Math.round(lesson.videoDuration / 60)} min` : 'Video'}
+                                                                    ? 'bg-[#EA580C] text-white'
+                                                                    : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'}`}>
+                                                                {isCompleted ? <FiCheck size={13} /> : locked ? <FiLock size={11} /> : isActive ? <FiPlay size={10} /> : lesIdx + 1}
+                                                            </span>
+                                                            <span className="min-w-0 flex-1">
+                                                                <span className={`line-clamp-2 text-sm leading-snug ${isActive ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'}`}>{lesson.title}</span>
+                                                                <span className="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
+                                                                    <FiVideo size={11} /> {minutes(lesson.videoDuration) || 'Video'}{locked && <span className="ml-1 font-semibold text-slate-500">· Locked</span>}
                                                                 </span>
-                                                            </div>
-                                                        </div>
-
-                                                        {isCompleted && <FiCheckCircle size={14} className="text-teal-500 flex-shrink-0" />}
-                                                        {progress && !isCompleted && progress.watchedPercent > 0 && (
-                                                            <div className="w-6 h-6 relative flex-shrink-0">
-                                                                <svg className="w-6 h-6 -rotate-90" viewBox="0 0 24 24">
-                                                                    <circle cx="12" cy="12" r="10" fill="none" stroke="#e2e8f0" strokeWidth="2" />
-                                                                    <circle cx="12" cy="12" r="10" fill="none" stroke="#14b8a6" strokeWidth="2"
-                                                                        strokeDasharray={`${progress.watchedPercent * 0.628} 62.8`} strokeLinecap="round" />
-                                                                </svg>
-                                                            </div>
-                                                        )}
-                                                    </button>
+                                                            </span>
+                                                        </button>
+                                                    </li>
                                                 );
                                             })}
-                                        </div>
+                                        </ul>
                                     )}
                                 </div>
                             );
@@ -508,15 +601,15 @@ export default function CoursePlayerPage() {
                 </aside>
 
                 {sidebarOpen && (
-                    <div className="fixed inset-0 bg-black/20 backdrop-blur-sm lg:hidden z-10" onClick={() => setSidebarOpen(false)} />
+                    <div className="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-sm lg:hidden" onClick={() => setSidebarOpen(false)} />
                 )}
             </div>
 
             <style jsx global>{`
-                .course-sidebar-scroll::-webkit-scrollbar { width: 4px; }
+                .course-sidebar-scroll::-webkit-scrollbar { width: 5px; }
                 .course-sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
-                .course-sidebar-scroll::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
-                .course-sidebar-scroll::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
+                .course-sidebar-scroll::-webkit-scrollbar-thumb { background: #dbe2ea; border-radius: 10px; }
+                .course-sidebar-scroll::-webkit-scrollbar-thumb:hover { background: #c3ccd7; }
             `}</style>
         </div>
     );

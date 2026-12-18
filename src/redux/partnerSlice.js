@@ -1,4 +1,5 @@
-﻿import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+﻿import { authHeaders } from '@/components/Admin/course/adminUi';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
@@ -12,7 +13,7 @@ export const fetchPartners = createAsyncThunk('partners/fetchPartners', async ()
 export const createPartner = createAsyncThunk('partners/createPartner', async (partnerData) => {
     const response = await fetch(`${API_URL}/partners`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify(partnerData),
     });
     if (!response.ok) throw new Error("Failed to create partner");
@@ -23,7 +24,7 @@ export const createPartner = createAsyncThunk('partners/createPartner', async (p
 export const updatePartner = createAsyncThunk('partners/updatePartner', async ({ id, partnerData }) => {
     const response = await fetch(`${API_URL}/partners/${id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify(partnerData),
     });
     if (!response.ok) throw new Error("Failed to update partner");
@@ -34,6 +35,7 @@ export const updatePartner = createAsyncThunk('partners/updatePartner', async ({
 export const deletePartner = createAsyncThunk('partners/deletePartner', async (id) => {
     const response = await fetch(`${API_URL}/partners/${id}`, {
         method: 'DELETE',
+        headers: authHeaders(),
     });
     if (!response.ok) throw new Error("Failed to delete partner");
     return id;

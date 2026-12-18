@@ -1,5 +1,6 @@
 'use client';
 
+import { authHeaders } from '@/components/Admin/course/adminUi';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -23,7 +24,7 @@ export default function SeminarAttendees() {
     try {
       const [semRes, attRes] = await Promise.all([
         fetch(`${API_BASE}/seminars/${id}`),
-        fetch(`${API_BASE}/seminars/${id}/attendees`),
+        fetch(`${API_BASE}/seminars/${id}/attendees`, { headers: authHeaders() }),
       ]);
       const semData = await semRes.json();
       const attData = await attRes.json();

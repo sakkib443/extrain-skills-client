@@ -48,7 +48,7 @@ const UserSidebar = () => {
                 { title: 'My Courses', href: '/dashboard/user/courses', icon: FiBook },
                 { title: 'Class Schedule', href: '/dashboard/user/schedule', icon: FiCalendar },
                 { title: 'Payments', href: '/dashboard/user/payments', icon: FiCreditCard },
-                { title: 'Course Materials', href: '/dashboard/user/materials', icon: FiFolder },
+                { title: 'Batch Materials', href: '/dashboard/user/materials', icon: FiFolder },
                 { title: 'My Progress', href: '/dashboard/user/my-progress', icon: FiTrendingUp },
             ],
         },
@@ -95,14 +95,9 @@ const UserSidebar = () => {
                     {/* Header */}
                     <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'} px-4 h-16 border-b border-slate-100`}>
                         {!collapsed && (
-                            <Link href="/" className="flex items-center gap-2.5 group">
-                                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0d9488] to-[#14b8a6] flex items-center justify-center shadow-md shadow-teal-500/20">
-                                    <span className="text-white font-black text-xs">EX</span>
-                                </div>
-                                <div className="leading-tight">
-                                    <p className="text-base font-bold text-slate-800">Extrain</p>
-                                    <p className="text-[11px] text-slate-400 -mt-0.5">Academy</p>
-                                </div>
+                            <Link href="/" className="flex items-center group" aria-label="Extrain Skills, home">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src="/images/brand/extrain-skills-logo-v6.svg" alt="Extrain Skills" className="h-10 w-auto" />
                             </Link>
                         )}
                         {collapsed && (
@@ -123,7 +118,7 @@ const UserSidebar = () => {
                         {menuGroups.map((group) => (
                             <div key={group.label}>
                                 {!collapsed && (
-                                    <p className="px-3 mb-2 text-[11px] font-semibold text-slate-400 uppercase tracking-[0.12em]">
+                                    <p className="px-3 mb-2 text-[13px] font-semibold text-slate-400 uppercase tracking-[0.12em]">
                                         {group.label}
                                     </p>
                                 )}
@@ -157,7 +152,7 @@ const UserSidebar = () => {
                                                     strokeWidth={active ? 2.5 : 2}
                                                 />
                                                 {!collapsed && (
-                                                    <span className={`text-[14px] ${active ? 'font-semibold' : 'font-medium'}`}>
+                                                    <span className={`text-[17px] ${active ? 'font-semibold' : 'font-medium'}`}>
                                                         {item.title}
                                                     </span>
                                                 )}
@@ -178,7 +173,7 @@ const UserSidebar = () => {
                             title="Back to Website"
                         >
                             <FiArrowLeft size={15} />
-                            {!collapsed && <span className="text-[14px] font-medium">Back to Website</span>}
+                            {!collapsed && <span className="text-[17px] font-medium">Back to Website</span>}
                         </Link>
 
                         {/* User info */}
@@ -188,8 +183,8 @@ const UserSidebar = () => {
                                     {userName.charAt(0).toUpperCase()}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-sm font-semibold text-slate-700 truncate">{userName}</p>
-                                    <p className="text-[11px] text-slate-400 truncate">{userEmail}</p>
+                                    <p className="text-base font-semibold text-slate-700 truncate">{userName}</p>
+                                    <p className="text-[13px] text-slate-400 truncate">{userEmail}</p>
                                 </div>
                                 <button
                                     onClick={handleLogout}

@@ -7,13 +7,13 @@ import { FiUserCheck,
   FiHome, FiBook, FiUsers, FiAward, FiMessageSquare, FiImage,
   FiList, FiMenu, FiX, FiLogOut, FiChevronDown, FiArrowLeft,
   FiSettings, FiCalendar, FiDollarSign, FiFileText, FiClipboard,
-  FiBarChart2, FiBell, FiChevronLeft, FiShoppingCart, FiTrendingUp, FiEye,
+  FiBarChart2, FiBell, FiChevronLeft, FiShoppingCart, FiTrendingUp, FiEye, FiFolder, FiUser, FiShield,
 } from 'react-icons/fi';
 
 const AdminSidebar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [openMenu, setOpenMenu] = useState(null);
+  const [opened, setOpened] = useState({}); // { at: page, title: the group opened or null } — the person's own click
   const [userName, setUserName] = useState('Admin');
   const [userEmail, setUserEmail] = useState('');
   const pathname = usePathname();
@@ -29,13 +29,19 @@ const AdminSidebar = () => {
     }
   }, []);
 
+  // The page beside the sidebar reads this to take the freed space when the sidebar is folded
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-admin-collapsed', collapsed);
+    return () => document.documentElement.removeAttribute('data-admin-collapsed');
+  }, [collapsed]);
+
   const isActive = (href) =>
     pathname === href || (href !== '/dashboard/admin' && pathname.startsWith(href + '/'));
   const isExactActive = (href) => pathname === href;
+  // Inside a submenu only the closest page is lit: on /course/create that is Create Course, not All Courses
+  const bestSub = (item) =>
+    item.submenu.filter((s) => isActive(s.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
-  const toggleMenu = (menu) => {
-    setOpenMenu(openMenu === menu ? null : menu);
-  };
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -53,11 +59,11 @@ const AdminSidebar = () => {
         { title: 'Incomplete Orders', href: '/dashboard/admin/incomplete-orders', icon: FiShoppingCart },
         { title: 'Page Views', href: '/dashboard/admin/page-views', icon: FiEye },
         { title: 'Enrollments', href: '/dashboard/admin/enrollments', icon: FiUserCheck },
-        { title: 'Student Progress', href: '/dashboard/admin/student-progress', icon: FiTrendingUp },
-        { title: 'Analytics', href: '/dashboard/admin/analytics', icon: FiBarChart2 },
-        { title: 'Batch Analytics', href: '/dashboard/admin/batch-analytics', icon: FiCalendar },
-        { title: 'Payment Progress', href: '/dashboard/admin/payment-progress', icon: FiDollarSign },
-        { title: 'Reports', href: '/dashboard/admin/reports', icon: FiFileText },
+        { todo: true, title: 'Student Progress', href: '/dashboard/admin/student-progress', icon: FiTrendingUp },
+        { todo: true, title: 'Analytics', href: '/dashboard/admin/analytics', icon: FiBarChart2 },
+        { todo: true, title: 'Batch Analytics', href: '/dashboard/admin/batch-analytics', icon: FiCalendar },
+        { todo: true, title: 'Payment Progress', href: '/dashboard/admin/payment-progress', icon: FiDollarSign },
+        { todo: true, title: 'Reports', href: '/dashboard/admin/reports', icon: FiFileText },
       ],
     },
     {
@@ -96,23 +102,20 @@ const AdminSidebar = () => {
     {
       label: 'Academic',
       items: [
-        { title: 'Class Schedule', href: '/dashboard/admin/classes', icon: FiCalendar },
-        { title: 'Exams', href: '/dashboard/admin/exams', icon: FiFileText },
-        { title: 'Assignments', href: '/dashboard/admin/assignments', icon: FiClipboard },
-        { title: 'Certifications', href: '/dashboard/admin/certification', icon: FiAward },
+        { title: 'Batch Materials', href: '/dashboard/admin/batch-materials', icon: FiFolder },
+        { todo: true, title: 'Exams', href: '/dashboard/admin/exams', icon: FiFileText },
+        { todo: true, title: 'Assignments', href: '/dashboard/admin/assignments', icon: FiClipboard },
+        { todo: true, title: 'Certifications', href: '/dashboard/admin/certification', icon: FiAward },
       ],
     },
     {
       label: 'People',
       items: [
-        {
-          title: 'Mentors', icon: FiUsers,
-          submenu: [
-            { title: 'All Mentors', href: '/dashboard/admin/mentor' },
-            { title: 'Add Mentor', href: '/dashboard/admin/mentor/create' },
-          ],
-        },
-        { title: 'Users', href: '/dashboard/admin/user', icon: FiUsers },
+        // By what they are: an account only, a course buyer, a mentor, or someone who runs the site
+        { title: 'Users', href: '/dashboard/admin/user', icon: FiUser },
+        { title: 'Students', href: '/dashboard/admin/student', icon: FiUsers },
+        { title: 'Mentors', href: '/dashboard/admin/mentor', icon: FiUserCheck },
+        { title: 'Admins', href: '/dashboard/admin/admins', icon: FiShield },
       ],
     },
     {
@@ -146,6 +149,11 @@ const AdminSidebar = () => {
     },
   ];
 
+  // The group of the current page is open by itself; a click on this page changes that
+  const currentGroup = menuGroups.flatMap((g) => g.items).find((i) => i.submenu?.some((s) => isActive(s.href)))?.title;
+  const openMenu = opened.at === pathname ? opened.title : currentGroup;
+  const toggleMenu = (title) => setOpened({ at: pathname, title: openMenu === title ? null : title });
+
   const sidebarWidth = collapsed ? 'w-[72px]' : 'w-[260px]';
 
   return (
@@ -169,24 +177,26 @@ const AdminSidebar = () => {
           {/* Header */}
           <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'} px-4 h-16 border-b border-slate-100`}>
             {!collapsed && (
-              <Link href="/" className="flex items-center gap-2.5 group">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0d9488] to-[#14b8a6] flex items-center justify-center shadow-md shadow-teal-500/20">
-                  <span className="text-white font-black text-xs">EX</span>
-                </div>
-                <div className="leading-tight">
-                  <p className="text-base font-bold text-slate-800">Extrain</p>
-                  <p className="text-[10px] text-teal-600 font-semibold -mt-0.5">Admin Panel</p>
-                </div>
+              <Link href="/" className="flex flex-col group" aria-label="Extrain Skills, home">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/images/brand/extrain-skills-logo-v6.svg" alt="Extrain Skills" className="h-11 w-auto" />
               </Link>
             )}
             {collapsed && (
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0d9488] to-[#14b8a6] flex items-center justify-center shadow-md shadow-teal-500/20">
-                <span className="text-white font-black text-xs">EX</span>
-              </div>
+              <Link href="/" aria-label="Extrain Skills, home" className="block">
+                {/* Only the "e" of the logo: the address shows that part of the picture, the clip trims the corner of the "x" */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/brand/extrain-skills-logo-v6.svg#svgView(viewBox(0,0,168,180))"
+                  alt="Extrain Skills"
+                  className="h-[42px] w-[39px] max-w-none [clip-path:polygon(0_0,100%_0,100%_75%,86%_100%,0_100%)]"
+                />
+              </Link>
             )}
             <button
               onClick={() => setCollapsed(!collapsed)}
-              className="hidden lg:flex w-6 h-6 rounded-md border border-slate-200 items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-all"
+              aria-label={collapsed ? 'Open the sidebar' : 'Fold the sidebar'}
+              className={`hidden lg:flex w-6 h-6 cursor-pointer rounded-md border border-slate-200 bg-white items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors ${collapsed ? 'absolute -right-3 top-5 shadow-sm' : ''}`}
             >
               <FiChevronLeft size={12} className={`transition-transform duration-300 ${collapsed ? 'rotate-180' : ''}`} />
             </button>
@@ -197,7 +207,7 @@ const AdminSidebar = () => {
             {menuGroups.map((group) => (
               <div key={group.label}>
                 {!collapsed && (
-                  <p className="px-3 mb-2 text-[10px] font-semibold text-slate-400 uppercase tracking-[0.12em]">
+                  <p className="px-3 mb-2 text-[12px] font-semibold text-slate-400 uppercase tracking-[0.12em]">
                     {group.label}
                   </p>
                 )}
@@ -213,13 +223,14 @@ const AdminSidebar = () => {
 
                       if (collapsed) {
                         return (
-                          <div key={item.title} className="relative group/sub">
-                            <div
+                          <div key={item.title}>
+                            <Link
+                              href={item.submenu[0].href}
                               className={`flex justify-center px-0 py-2.5 mx-1 rounded-lg transition-all cursor-pointer ${activeSub ? 'bg-teal-50 text-teal-700' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                               title={item.title}
                             >
                               <Icon size={18} className={activeSub ? 'text-teal-600' : 'text-slate-400'} />
-                            </div>
+                            </Link>
                           </div>
                         );
                       }
@@ -228,25 +239,32 @@ const AdminSidebar = () => {
                         <div key={item.title}>
                           <button
                             onClick={() => toggleMenu(item.title)}
-                            className={`group w-full flex items-center justify-between px-3 py-[9px] rounded-lg transition-all
-                              ${activeSub ? 'bg-teal-50 text-teal-700' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
+                            aria-expanded={isMenuOpen}
+                            className={`group relative w-full cursor-pointer flex items-center justify-between px-3 py-[9px] rounded-lg transition-all
+                              ${activeSub ? (isMenuOpen ? 'text-slate-900 hover:bg-slate-50' : 'bg-teal-50 text-teal-700') : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'}`}
                           >
+                            {/* Closed, the group itself is the lit item; open, the page under it is */}
+                            {activeSub && !isMenuOpen && <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-teal-500" />}
                             <span className="flex items-center gap-3">
-                              <Icon size={16} className={activeSub ? 'text-teal-600' : 'text-slate-400 group-hover:text-slate-600'} strokeWidth={activeSub ? 2.5 : 2} />
-                              <span className={`text-[14px] ${activeSub ? 'font-semibold' : 'font-medium'}`}>{item.title}</span>
+                              <Icon size={18} className={activeSub ? 'text-teal-600' : 'text-slate-400 group-hover:text-slate-600'} strokeWidth={activeSub ? 2.5 : 2} />
+                              <span className={`text-[17px] ${activeSub ? 'font-semibold' : 'font-medium'}`}>{item.title}</span>
                             </span>
                             <FiChevronDown size={14} className={`text-slate-400 transition-transform duration-200 ${isMenuOpen ? 'rotate-180' : ''}`} />
                           </button>
 
                           <div className={`overflow-hidden transition-all duration-200 ${isMenuOpen ? 'max-h-40' : 'max-h-0'}`}>
-                            <div className="ml-7 mt-1 pl-3 border-l-2 border-slate-100 space-y-0.5">
+                            <div className="relative ml-[21px] mt-0.5 space-y-0.5 pb-1 pl-4 before:absolute before:bottom-2 before:left-0 before:top-1 before:w-px before:bg-slate-200">
                               {item.submenu.map((sub) => (
                                 <Link
                                   key={sub.href}
                                   href={sub.href}
                                   onClick={() => setIsOpen(false)}
-                                  className={`flex items-center px-3 py-[7px] rounded-lg text-[13px] transition-all
-                                    ${isActive(sub.href) ? 'bg-teal-500 text-white font-semibold shadow-sm' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'}`}
+                                  tabIndex={isMenuOpen ? undefined : -1}
+                                  aria-current={sub.href === bestSub(item) ? 'page' : undefined}
+                                  className={`relative flex items-center px-3 py-[7px] rounded-lg text-[16px] transition-colors
+                                    ${sub.href === bestSub(item)
+                                      ? 'bg-teal-50 font-semibold text-teal-700 before:absolute before:-left-[17px] before:top-1/2 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-teal-500'
+                                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'}`}
                                 >
                                   {sub.title}
                                 </Link>
@@ -273,12 +291,12 @@ const AdminSidebar = () => {
                           <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 bg-teal-500 rounded-r-full" />
                         )}
                         <Icon
-                          size={collapsed ? 18 : 16}
-                          className={`flex-shrink-0 transition-colors ${active ? 'text-teal-600' : 'text-slate-400 group-hover:text-slate-600'}`}
+                          size={collapsed ? 19 : 18}
+                          className={`flex-shrink-0 transition-colors ${active ? 'text-teal-600' : item.todo ? 'text-red-300 group-hover:text-red-400' : 'text-slate-400 group-hover:text-slate-600'}`}
                           strokeWidth={active ? 2.5 : 2}
                         />
                         {!collapsed && (
-                          <span className={`text-[14px] ${active ? 'font-semibold' : 'font-medium'}`}>
+                          <span className={`text-[17px] ${active ? 'font-semibold' : 'font-medium'}`}>
                             {item.title}
                           </span>
                         )}
@@ -298,7 +316,7 @@ const AdminSidebar = () => {
               title="Back to Website"
             >
               <FiArrowLeft size={15} />
-              {!collapsed && <span className="text-[14px] font-medium">Back to Website</span>}
+              {!collapsed && <span className="text-[17px] font-medium">Back to Website</span>}
             </Link>
 
             {!collapsed && (
@@ -307,8 +325,8 @@ const AdminSidebar = () => {
                   {userName.charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-slate-700 truncate">{userName}</p>
-                  <p className="text-[11px] text-slate-400 truncate">{userEmail}</p>
+                  <p className="text-[17px] font-semibold text-slate-700 truncate">{userName}</p>
+                  <p className="text-[13px] text-slate-400 truncate">{userEmail}</p>
                 </div>
                 <button
                   onClick={handleLogout}

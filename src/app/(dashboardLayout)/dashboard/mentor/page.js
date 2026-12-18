@@ -1,248 +1,112 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import {
-  FiBook, FiUsers, FiCalendar, FiArrowRight, FiClock,
-  FiActivity, FiLoader, FiCheckCircle,
-} from 'react-icons/fi';
-
-const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { FiCalendar, FiChevronRight, FiFolder, FiLayers, FiUsers } from "react-icons/fi";
+import { Face } from "@/components/Admin/people/PeopleList";
+import { call, me, nameOf } from "@/components/Admin/people/people";
+import { dayText, inOrder, plural, recordingsOf } from "@/components/materials/folders";
+import MentorBatches, { NoBatch } from "@/components/Mentor/MentorBatches";
+import { useTeaching } from "@/components/Mentor/mentor";
+import NextClass from "@/components/User/NextClass";
+import { WEEK, clock, dateText, fromNow, greeting, nextClassOf, useNow, weekday } from "@/components/User/student";
+import { Card, CardHead, ErrorNote, MoreLink, PageTitle, Skeleton, StatStrip, WeekStrip } from "@/components/User/ui";
 
 export default function MentorDashboard() {
-  const [mentorName, setMentorName] = useState('Mentor');
-  const [loading, setLoading] = useState(true);
-  const [batches, setBatches] = useState([]);
-  const [students, setStudents] = useState([]);
+  const { loading, error, batches, students } = useTeaching();
+  const [folders, setFolders] = useState({}); // by batch id
+  const now = useNow(30000);
+  // The dashboard renders only in the browser (after the sign-in check), so the saved user can be read at once
+  const [hello] = useState(() => ({ name: me().firstName, text: greeting(), today: dateText(new Date(), { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }));
 
+  // The class folders give a coming class its name and link
   useEffect(() => {
-    const user = localStorage.getItem('user');
-    if (user) {
-      try {
-        const u = JSON.parse(user);
-        setMentorName(u.firstName || u.name || 'Mentor');
-      } catch (e) {}
-    }
-    fetchData();
-  }, []);
+    for (const b of batches) call(`/classes/batch/${b._id}`).then((list) => setFolders((f) => ({ ...f, [b._id]: inOrder(list) })), () => {});
+  }, [batches]);
 
-  const fetchData = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      const headers = { Authorization: `Bearer ${token}` };
-      const [batchRes, studentRes] = await Promise.all([
-        fetch(`${API}/batches/my-batches`, { headers }).then(r => r.json()),
-        fetch(`${API}/enrollments/mentor-students`, { headers }).then(r => r.json()),
-      ]);
-      setBatches(batchRes.data || []);
-      setStudents(studentRes.data || []);
-    } catch (err) {
-      console.error('Error:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Real stats
-  const activeBatches = batches.filter(b => b.status === 'active');
-  const upcomingBatches = batches.filter(b => b.status === 'upcoming');
-
-  // Real student count per batch
-  const getStudentCount = (batchId) => {
-    return students.filter(e => {
-      const eBatch = typeof e.batchId === 'object' ? e.batchId?._id : e.batchId;
-      return eBatch === batchId;
-    }).length;
-  };
-
-  const totalStudents = students.length;
-
-  // Today's classes
-  const todayName = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()];
-  const todaysClasses = activeBatches.filter(b => b.classDays?.includes(todayName));
+  const running = useMemo(() => batches.filter((b) => b.status !== "completed"), [batches]);
+  const coming = running.map((b) => ({ batch: b, next: nextClassOf({ batchId: b, courseId: b.courseId }, folders[b._id] || [], now) })).filter((c) => c.next).sort((a, b) => a.next.start - b.next.start);
+  const first = coming[0];
+  const latest = batches.flatMap((b) => (folders[b._id] || []).map((c) => ({ ...c, batch: b }))).sort((a, b) => new Date(b.date) - new Date(a.date));
+  const people = [...new Map(students.map((e) => [e.studentId._id, e])).values()];
+  const active = batches.filter((b) => b.status === "active").length;
 
   const stats = [
-    { title: 'My Batches', value: batches.length, icon: FiBook, color: '#EA580C', bg: 'bg-orange-50', border: 'border-orange-200' },
-    { title: 'Total Students', value: totalStudents, icon: FiUsers, color: '#41bfb8', bg: 'bg-teal-50', border: 'border-teal-200' },
-    { title: 'Active Batches', value: activeBatches.length, icon: FiCheckCircle, color: '#10B981', bg: 'bg-emerald-50', border: 'border-emerald-200' },
-    { title: "Today's Classes", value: todaysClasses.length, icon: FiCalendar, color: '#8B5CF6', bg: 'bg-purple-50', border: 'border-purple-200' },
-  ];
-
-  const quickActions = [
-    { title: 'My Batches', href: '/dashboard/mentor/my-batches', icon: FiBook, color: '#EA580C' },
-    { title: 'My Students', href: '/dashboard/mentor/students', icon: FiUsers, color: '#41bfb8' },
-    { title: 'My Courses', href: '/dashboard/mentor/courses', icon: FiBook, color: '#8B5CF6' },
-    { title: 'Profile', href: '/dashboard/mentor/profile', icon: FiUsers, color: '#EF4444' },
+    { label: "Batches", Icon: FiLayers, tint: "bg-teal-50 text-teal-600", value: batches.length, note: `${active} active, ${running.length - active} upcoming` },
+    { label: "Students", Icon: FiUsers, tint: "bg-violet-50 text-violet-600", value: people.length, note: people.length ? "In all your batches" : "None yet" },
+    { label: "Next class", Icon: FiCalendar, tint: "bg-sky-50 text-sky-600", value: first ? dateText(first.next.start, { year: undefined }) : "—", note: first ? `${first.batch.classTime ? `${clock(first.next.start)} · ` : ""}${fromNow(first.next.start, now)}` : "No class is coming up" },
+    { label: "Class folders", Icon: FiFolder, tint: "bg-emerald-50 text-emerald-600", value: latest.length, note: latest.length ? "Files, links and recordings" : "Add one in Batch Materials" },
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800 outfit">Dashboard Overview</h1>
-          <p className="text-slate-500 text-sm">Welcome back, {mentorName}! Here's your teaching summary.</p>
-        </div>
-        <div className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 shadow-sm">
-          <FiClock className="text-[#41bfb8]" />
-          <span>{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageTitle kicker={hello.today} title={hello.name ? `${hello.text}, ${hello.name}` : "Dashboard"} />
+      <ErrorNote>{error}</ErrorNote>
+      <StatStrip stats={stats} loading={loading} />
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map(stat => {
-          const Icon = stat.icon;
-          return (
-            <div key={stat.title} className={`bg-white rounded-xl border ${stat.border} p-5 hover:shadow-lg hover:-translate-y-1 transition-all duration-300`}>
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-slate-500 text-xs font-medium uppercase tracking-wider">{stat.title}</p>
-                  <p className="text-3xl font-bold text-slate-800 mt-2 outfit">
-                    {loading ? <span className="inline-block w-12 h-8 bg-slate-200 animate-pulse rounded" /> : stat.value}
-                  </p>
-                </div>
-                <div className={`${stat.bg} p-3 rounded-xl`}>
-                  <Icon className="text-xl" style={{ color: stat.color }} />
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Today's Classes */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200">
-          <div className="flex items-center justify-between p-5 border-b border-slate-100">
-            <div>
-              <h2 className="text-lg font-bold text-slate-800 outfit">Today's Classes ({todayName})</h2>
-              <p className="text-xs text-slate-500">{todaysClasses.length} class{todaysClasses.length !== 1 ? 'es' : ''} scheduled</p>
-            </div>
-            <Link href="/dashboard/mentor/my-batches" className="flex items-center gap-1 text-sm text-[#41bfb8] hover:text-[#38a89d] font-medium transition-colors">
-              View All <FiArrowRight />
-            </Link>
-          </div>
-          <div className="divide-y divide-slate-100">
-            {loading ? (
-              <div className="p-8 text-center"><FiLoader className="mx-auto animate-spin text-teal-500" size={24} /></div>
-            ) : todaysClasses.length === 0 ? (
-              <div className="p-8 text-center">
-                <FiCalendar className="mx-auto text-slate-300 mb-3" size={32} />
-                <p className="text-sm text-slate-500">No classes scheduled for today</p>
-              </div>
-            ) : (
-              todaysClasses.map(cls => (
-                <div key={cls._id} className="flex items-center justify-between p-5 hover:bg-slate-50 transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#41bfb8] to-[#38a89d] flex items-center justify-center text-white">
-                      <FiBook size={20} />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-slate-800">{cls.name || cls.courseName}</h3>
-                      <p className="text-xs text-slate-500">{cls.courseId?.title || cls.courseName}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold text-amber-600">{cls.classTime || '—'}</p>
-                    <p className="text-xs text-slate-400">
-                      <FiUsers className="inline mr-1" size={11} />
-                      {getStudentCount(cls._id)} students
-                    </p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          {loading ? <Skeleton className="h-[290px]" /> : <NextClass cls={first?.next} manage={first && `/dashboard/mentor/batch-materials/${first.batch._id}`} />}
         </div>
-
-        {/* Quick Actions */}
-        <div className="bg-white rounded-xl border border-slate-200">
-          <div className="p-5 border-b border-slate-100">
-            <h2 className="text-lg font-bold text-slate-800 outfit">Quick Actions</h2>
-          </div>
-          <div className="p-4 space-y-3">
-            {quickActions.map(action => {
-              const Icon = action.icon;
-              return (
-                <Link key={action.title} href={action.href}
-                  className="flex items-center gap-3 p-4 rounded-xl border border-slate-200 hover:shadow-md hover:border-slate-300 transition-all group">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${action.color}15` }}>
-                    <Icon className="text-lg" style={{ color: action.color }} />
-                  </div>
-                  <div className="flex-1"><p className="text-sm font-semibold text-slate-800">{action.title}</p></div>
-                  <FiArrowRight className="text-slate-400 group-hover:text-slate-600 group-hover:translate-x-1 transition-all" />
+        <Card className="p-4">
+          <h2 className="text-base font-semibold text-slate-800 outfit">Class days</h2>
+          <p className="mt-0.5 text-sm text-slate-500">The week of your running batches</p>
+          <div className="mt-3"><WeekStrip days={WEEK.filter((d) => running.some((b) => b.classDays?.includes(d)))} today={weekday(now)} /></div>
+          <ul className="mt-3 divide-y divide-slate-100">
+            {!loading && coming.length === 0 && <li className="py-6 text-center text-sm text-slate-500">No class is coming up</li>}
+            {coming.slice(0, 4).map(({ batch, next }) => (
+              <li key={batch._id}>
+                <Link href={`/dashboard/mentor/batch-materials/${batch._id}`} className="group flex items-center gap-3 py-3">
+                  <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg bg-teal-50 text-teal-800"><b className="text-base leading-none">{dateText(next.start, { month: undefined, year: undefined })}</b><span className="mt-0.5 text-[11px] leading-none">{dateText(next.start, { day: undefined, year: undefined })}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-800 group-hover:text-teal-700">{batch.name || batch.id}</span><span className="block truncate text-xs text-slate-500">{batch.classTime || "Time not set"}</span></span>
+                  <FiChevronRight size={16} className="shrink-0 text-slate-400" aria-hidden="true" />
                 </Link>
-              );
-            })}
-          </div>
-          <div className="p-4">
-            <div className="bg-gradient-to-br from-[#41bfb8] to-[#38a89d] rounded-xl p-5 text-white">
-              <div className="flex items-center gap-2 mb-2">
-                <FiActivity />
-                <span className="text-sm font-medium opacity-90">Upcoming</span>
-              </div>
-              <p className="text-3xl font-bold">{loading ? '...' : upcomingBatches.length}</p>
-              <p className="text-sm opacity-80 mt-1">batches starting soon</p>
-            </div>
-          </div>
-        </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
       </div>
 
-      {/* Batches Table */}
-      {!loading && batches.length > 0 && (
-        <div className="bg-white rounded-xl border border-slate-200">
-          <div className="p-5 border-b border-slate-100">
-            <h2 className="text-lg font-bold text-slate-800 outfit">All My Batches</h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-100">
-                  <th className="text-left px-5 py-3 text-[11px] font-bold text-slate-400 uppercase">Batch</th>
-                  <th className="text-left px-5 py-3 text-[11px] font-bold text-slate-400 uppercase">Course</th>
-                  <th className="text-center px-5 py-3 text-[11px] font-bold text-slate-400 uppercase">Students</th>
-                  <th className="text-center px-5 py-3 text-[11px] font-bold text-slate-400 uppercase">Schedule</th>
-                  <th className="text-center px-5 py-3 text-[11px] font-bold text-slate-400 uppercase">Time</th>
-                  <th className="text-center px-5 py-3 text-[11px] font-bold text-slate-400 uppercase">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {batches.map(b => {
-                  const sc = getStudentCount(b._id);
-                  return (
-                    <tr key={b._id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition">
-                      <td className="px-5 py-3">
-                        <p className="font-semibold text-slate-800">{b.id}</p>
-                        <p className="text-[11px] text-slate-400">{b.name}</p>
-                      </td>
-                      <td className="px-5 py-3 text-slate-600">{b.courseId?.title || b.courseName}</td>
-                      <td className="px-5 py-3 text-center">
-                        <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
-                          <FiUsers size={12} className="text-teal-500" /> {sc}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3 text-center">
-                        <div className="flex flex-wrap justify-center gap-1">
-                          {(b.classDays || []).map(d => (
-                            <span key={d} className="text-[9px] font-bold bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded">{d.slice(0,3)}</span>
-                          ))}
-                          {(!b.classDays || b.classDays.length === 0) && <span className="text-slate-400 text-xs">—</span>}
-                        </div>
-                      </td>
-                      <td className="px-5 py-3 text-center text-xs font-medium text-amber-600">{b.classTime || '—'}</td>
-                      <td className="px-5 py-3 text-center">
-                        <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${
-                          b.status === 'active' ? 'bg-emerald-50 text-emerald-700' :
-                          b.status === 'upcoming' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'
-                        }`}>{b.status}</span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+      <section className="pt-1">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold text-slate-800 outfit">My batches</h2>
+          <MoreLink href="/dashboard/mentor/my-batches" />
+        </div>
+        {loading ? <Skeleton className="h-64" /> : running.length ? <MentorBatches batches={running.slice(0, 4)} /> : <NoBatch text={batches.length ? "All your batches are completed." : undefined} />}
+      </section>
+
+      {!loading && (latest.length > 0 || people.length > 0) && (
+        <div className="grid items-start gap-4 lg:grid-cols-3">
+          <Card className="overflow-hidden lg:col-span-2">
+            <CardHead title="Class folders" note="The newest ones" action={<MoreLink href="/dashboard/mentor/batch-materials" />} />
+            <ul className="mt-2 divide-y divide-slate-100">
+              {latest.length === 0 && <li className="px-4 py-10 text-center text-sm text-slate-500">Your class folders will show here</li>}
+              {latest.slice(0, 5).map((c) => (
+                <li key={c._id}>
+                  <Link href={`/dashboard/mentor/batch-materials/${c.batch._id}/${c._id}`} className="group flex items-center gap-3 px-4 py-3 transition hover:bg-slate-50">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700"><FiFolder size={18} aria-hidden="true" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-slate-800 group-hover:text-teal-700">Class {c.number}{c.name && `: ${c.name}`}</span>
+                      <span className="mt-0.5 block truncate text-xs text-slate-500">{c.batch.id} · {dayText(c.date)} · {plural(c.materials?.length || 0, "file")} · {plural(recordingsOf(c).length, "video")}</span>
+                    </span>
+                    <FiChevronRight size={16} className="shrink-0 text-slate-400" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card className="overflow-hidden">
+            <CardHead title="New students" note="Who joined last" action={<MoreLink href="/dashboard/mentor/students" />} />
+            <ul className="mt-2 divide-y divide-slate-100">
+              {people.length === 0 && <li className="px-4 py-10 text-center text-sm text-slate-500">No student yet</li>}
+              {people.slice(0, 5).map(({ _id, studentId: s, batchId: b }) => (
+                <li key={_id} className="flex items-center gap-3 px-4 py-3">
+                  <Face src={s.image} name={nameOf(s)} />
+                  <span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-800">{nameOf(s)}</span><span className="block truncate text-xs text-slate-500">{[b?.id, s.phoneNumber].filter(Boolean).join(" · ")}</span></span>
+                </li>
+              ))}
+            </ul>
+          </Card>
         </div>
       )}
     </div>

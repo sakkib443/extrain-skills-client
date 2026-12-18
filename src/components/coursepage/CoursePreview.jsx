@@ -15,6 +15,7 @@ const embedUrl = (url = "") => {
 const CoursePreview = ({ course, bn }) => {
   const [isOpen, setIsOpen] = useState(false);
   const video = embedUrl(course.previewVideo);
+  const recordedCourse = String(course.type || "").toLowerCase() === "recorded";
 
   useEffect(() => {
     if (!isOpen) return;
@@ -40,7 +41,9 @@ const CoursePreview = ({ course, bn }) => {
         <span className="absolute bottom-3 left-4 right-4 text-white">
           <span className="block text-sm font-bold">{bn ? "ভিডিও টিউটোরিয়াল দেখুন" : "Watch the video tutorial"}</span>
           {course.roadmap?.length > 0 && (
-            <span className="block text-xs text-white/80">{bn ? "ভিডিও বানানো থেকে আয় পর্যন্ত পুরো প্রসেস" : "Full process: from first video to earning"}</span>
+            <span className="block text-xs text-white/80">
+              {recordedCourse ? (bn ? "কোর্সের প্রথম ক্লাসের একটু ঝলক" : "A first look at the course") : bn ? "ভিডিও বানানো থেকে আয় পর্যন্ত পুরো প্রসেস" : "Full process: from first video to earning"}
+            </span>
           )}
         </span>
       </button>

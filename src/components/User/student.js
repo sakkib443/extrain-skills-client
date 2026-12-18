@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { parseTimes } from '@/lib/classTime';
 
 // What the student pages share: one way to load the student's orders and classes, and the
 // words and times they show. Class times are Bangladesh time wherever the student is.
@@ -90,8 +91,35 @@ export const CLASS_STATES = {
   done: { label: 'Done', tone: 'slate' },
   cancelled: { label: 'Cancelled', tone: 'slate' },
 };
-// The class link opens 30 minutes before the start
-export const canJoin = (c, now = Date.now()) => Boolean(c.meetingLink) && c.status !== 'cancelled' && now >= +c.start - 30 * 60000 && now <= +c.end;
+export const canJoin = (c, now = Date.now()) => Boolean(c.meetingLink) && c.status !== 'cancelled' && now <= +c.end;
+
+// The next class of a batch: its next class day at its usual time, or the day of a class folder if that comes
+// first. A folder already made for that day gives the class its name and link.
+export const nextClassOf = (e, folders, now = Date.now()) => {
+  const batch = e?.batchId;
+  if (!batch?.classDays?.length || !batch.startDate || batch.status === 'completed') return null;
+  const [from, to] = parseTimes(batch.classTime);
+  const dayOf = (d) => new Date(d).toISOString().slice(0, 10);
+  const today = dayKey(now);
+  const first = today > dayOf(batch.startDate) ? today : dayOf(batch.startDate);
+  for (let i = 0; i < 15; i++) {
+    const date = dayOf(Date.parse(first) + i * 86400000);
+    const folder = folders.find((c) => dayOf(c.date) === date && c.status !== 'cancelled');
+    const planned = batch.classDays.includes(new Date(date).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })) && (!batch.endDate || date <= dayOf(batch.endDate));
+    const end = at(date, to || '23:59');
+    if ((folder || planned) && +end >= now) {
+      return { _id: `${batch._id}-${date}`, title: folder?.title || e.courseId?.title || 'Class', topic: folder?.topic, meetingLink: folder?.meetingLink, start: at(date, from), end, course: batch.name || batch.id, mentor: mentorOf(e) };
+    }
+  }
+  return null;
+};
+
+// How much of the batch's time has passed, in percent
+export const batchPassed = (batch, now = Date.now()) => {
+  const start = Date.parse(batch?.startDate);
+  const end = Date.parse(batch?.endDate) + 86400000;
+  return end > start ? Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100)) : 0;
+};
 
 export const WEEK = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 

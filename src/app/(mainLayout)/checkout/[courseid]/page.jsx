@@ -1,55 +1,87 @@
 "use client";
 
-import { priceLabel, toNumber } from "@/lib/coursePrice";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { FaStar } from "react-icons/fa";
+import { LuArrowLeft, LuArrowRight, LuAward, LuBookOpen, LuCheck, LuCirclePlay, LuClock, LuHourglass, LuUsers, LuWrench } from "react-icons/lu";
+import API from "@/config/api";
+import OrderSummary from "@/components/checkout/OrderSummary";
+import PaymentMethods, { WALLETS } from "@/components/checkout/PaymentMethods";
+import SectionDecor from "@/components/Home/SectionDecor";
 import { useLanguage } from "@/context/LanguageContext";
-import {
-  FiShoppingCart, FiCheck, FiArrowLeft, FiClock, FiVideo,
-  FiBookOpen, FiAward, FiShield, FiLoader, FiCopy, FiUpload
-} from "react-icons/fi";
-import { FaWhatsapp, FaStar } from "react-icons/fa";
-import { LuBookOpen, LuUsers, LuClock } from "react-icons/lu";
+import { isRecorded, typeLabel } from "@/lib/courseFormat";
+import { priceLabel, toNumber } from "@/lib/coursePrice";
+import { checkoutHref, courseHref, findCourse } from "@/lib/courseLink";
 
-const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000") + "/api";
+const DRAFT = "checkout-draft"; // what was typed, kept while the student logs in
+const card = "rounded-md border border-gray-200 bg-white p-4 shadow-sm sm:p-5";
+
+// Bangla digits, spaces, dashes and the country code are all fine
+const cleanPhone = (value) =>
+  value.replace(/[০-৯]/g, (d) => "০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/[^0-9]/g, "").replace(/^88(?=01)/, "");
+
+// A full-page message: not found, already enrolled, or details received
+const Notice = ({ Icon, title, text, href, action }) => (
+  <main className="relative flex min-h-[60vh] items-center justify-center overflow-hidden bg-gradient-to-br from-[#eef9f8] via-white to-[#FFF3E8] px-4 py-16">
+    <SectionDecor />
+    <div role="status" className="relative w-full max-w-lg rounded-md border border-gray-200 bg-white p-8 text-center shadow-xl shadow-teal-900/5">
+      <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#E6F7F5] text-3xl text-[#0b7f79]"><Icon aria-hidden="true" /></span>
+      <h1 className="outfit mt-5 text-2xl text-gray-900">{title}</h1>
+      <p className="mt-2 leading-relaxed text-gray-600">{text}</p>
+      <Link href={href} className="mt-6 inline-flex items-center gap-2 rounded-md bg-[#EA580C] px-6 py-3 font-bold text-white transition-colors hover:bg-[#C2410C]">
+        {action} <LuArrowRight aria-hidden="true" />
+      </Link>
+    </div>
+  </main>
+);
 
 export default function CheckoutPage() {
-  const params = useParams();
-  const courseId = params.courseid;
+  const { courseid: courseId } = useParams();
   const router = useRouter();
-  const { t, language } = useLanguage();
-  const bengaliClass = language === "bn" ? "hind-siliguri" : "";
+  const { language } = useLanguage();
+  const bn = language === "bn";
 
   const [course, setCourse] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState(null);
-  const [paymentMethod, setPaymentMethod] = useState("bkash");
-  const [processing, setProcessing] = useState(false);
+  const [enrolled, setEnrolled] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [method, setMethod] = useState("bkash");
+  const [form, setForm] = useState({ senderNumber: "", transactionId: "", paymentType: "bkash" });
   const [agreed, setAgreed] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  // Manual payment form
-  const [manualForm, setManualForm] = useState({
-    senderNumber: "",
-    transactionId: "",
-    paymentType: "bkash",
-    screenshot: null,
-  });
+  const [errors, setErrors] = useState({});
+  const [processing, setProcessing] = useState(false);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    if (storedUser) setUser(JSON.parse(storedUser));
-  }, []);
-
-  useEffect(() => {
-    const fetchCourse = async () => {
+    const load = async () => {
       try {
         const res = await fetch(`${API}/courses`);
         const data = await res.json();
-        if (data.success) {
-          const found = data.data.find((c) => c.id == courseId);
+        const found = data.success && findCourse(data.data, courseId);
+        if (found && !toNumber(priceLabel(found))) {
+          router.replace(courseHref(found)); // a free course is joined on its own page
+          return;
+        }
+        if (found) {
           setCourse(found);
+          // An old link with the course number moves to the address with the course name
+          if (found.slug && decodeURIComponent(String(courseId)) !== found.slug) router.replace(checkoutHref(found));
+          // Someone who already has the course must not pay for it again
+          const token = localStorage.getItem("token");
+          if (token) {
+            const access = await fetch(`${API}/enrollments/check-access/${found._id}`, { headers: { Authorization: `Bearer ${token}` } })
+              .then((r) => r.json())
+              .catch(() => null);
+            if (access?.success && access.data?.hasAccess) setEnrolled(true);
+            else {
+              // Opening the checkout counts as an incomplete order until it is placed or paid
+              fetch(`${API}/orders/checkout-start`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ courseId: found._id }),
+              }).catch(() => null);
+            }
+          }
         }
       } catch (err) {
         console.error(err);
@@ -57,81 +89,101 @@ export default function CheckoutPage() {
         setLoading(false);
       }
     };
-    fetchCourse();
+    load();
+  }, [courseId, router]);
+
+  // Back from logging in: what they typed is still here
+  useEffect(() => {
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(DRAFT) || "null");
+      sessionStorage.removeItem(DRAFT);
+      if (kept?.courseId !== courseId) return;
+      setMethod(kept.method);
+      setForm(kept.form);
+    } catch {
+      /* nothing kept */
+    }
   }, [courseId]);
 
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const digits = (n) => new Intl.NumberFormat(bn ? "bn-BD" : "en-US").format(n);
+  const money = (n) => `৳\u00a0${digits(n)}`;
+
+  const updateForm = (changes) => {
+    setForm((f) => ({ ...f, ...changes }));
+    setErrors((e) => {
+      const next = { ...e };
+      Object.keys(changes).forEach((key) => delete next[key]);
+      return next;
+    });
   };
 
-  const handleCheckout = async () => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      router.push(`/login?redirect=${encodeURIComponent(`/checkout/${courseId}`)}`);
+  const post = async (path, body) => {
+    const res = await fetch(`${API}/payment/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || "");
+    return data.data;
+  };
+
+  const payWithBkash = async (amount) => {
+    const payment = await post("bkash/initiate", { courseId: course._id, amount });
+    if (payment?.isDemo) {
+      await post("bkash/demo-complete", { paymentID: payment.paymentID, courseId: course._id, amount });
+      router.push(`/checkout/success?${new URLSearchParams({ course: course.title, id: course._id, type: course.type || "" })}`);
+    } else if (payment?.bkashURL) {
+      window.location.href = payment.bkashURL;
+    } else {
+      throw new Error("");
+    }
+  };
+
+  const handlePay = async () => {
+    const senderNumber = cleanPhone(form.senderNumber);
+    const transactionId = form.transactionId.trim();
+
+    const found = {};
+    if (method === "manual") {
+      if (!/^01[3-9]\d{8}$/.test(senderNumber)) found.senderNumber = bn ? "১১ সংখ্যার সঠিক মোবাইল নম্বর দিন" : "Enter a valid 11-digit mobile number";
+      if (!transactionId) found.transactionId = bn ? "ট্রানজেকশন আইডি দিন" : "Enter the transaction ID";
+    }
+    if (!agreed) found.agreed = bn ? "এগোতে হলে শর্তগুলোতে টিক দিন" : "Tick the box to agree before you continue";
+    setErrors(found);
+    const first = ["senderNumber", "transactionId"].find((name) => found[name]);
+    if (first) document.getElementById(`checkout-${first}`)?.focus();
+    if (Object.keys(found).length) return;
+
+    if (!localStorage.getItem("token")) {
+      sessionStorage.setItem(DRAFT, JSON.stringify({ courseId, method, form }));
+      router.push(`/login?redirect=${encodeURIComponent(checkoutHref(course))}`);
       return;
     }
 
     setProcessing(true);
-    const feeNum = toNumber(priceLabel(course));
-
+    const amount = toNumber(priceLabel(course));
     try {
-      if (paymentMethod === "bkash") {
-        const res = await fetch(`${API}/payment/bkash/initiate`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ courseId: course._id, amount: feeNum }),
+      if (method === "bkash") {
+        await payWithBkash(amount);
+      } else {
+        await post("manual/submit", {
+          courseId: course._id,
+          amount,
+          courseName: course.title,
+          senderNumber,
+          transactionId,
+          paymentType: form.paymentType,
+          bankName: WALLETS.find((w) => w.id === form.paymentType)?.name, // the server stores the wallet under this name
         });
-        const data = await res.json();
-        if (data.success && data.data) {
-          if (data.data.isDemo) {
-            const execRes = await fetch(`${API}/payment/bkash/demo-complete`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ paymentID: data.data.paymentID, courseId: course._id, amount: feeNum }),
-            });
-            const execData = await execRes.json();
-            if (execData.success) {
-              router.push(`/checkout/success?course=${encodeURIComponent(course.title)}`);
-            } else {
-              alert(execData.message || "Payment failed");
-            }
-          } else if (data.data.bkashURL) {
-            window.location.href = data.data.bkashURL;
-          }
-        } else {
-          alert(data.message || "Payment initiation failed");
-        }
-      } else if (paymentMethod === "manual") {
-        // Manual payment submission
-        if (!manualForm.senderNumber || !manualForm.transactionId) {
-          alert(language === "bn" ? "সব তথ্য দিন" : "Please fill all fields");
-          setProcessing(false);
-          return;
-        }
-
-        const res = await fetch(`${API}/payment/manual/submit`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({
-            courseId: course._id,
-            amount: feeNum,
-            courseName: course.title,
-            senderNumber: manualForm.senderNumber,
-            transactionId: manualForm.transactionId,
-            paymentType: manualForm.paymentType,
-          }),
-        });
-        const data = await res.json();
-        if (data.success) {
-          router.push(`/checkout/success?course=${encodeURIComponent(course.title)}`);
-        } else {
-          alert(data.message || "Submission failed. Please contact support.");
-        }
+        setSubmitted(true);
+        window.scrollTo(0, 0);
       }
     } catch (err) {
-      alert("Payment failed. Please try again.");
+      const reason = /already enrolled/i.test(err.message)
+        ? bn ? "এই কোর্সে আপনার একটা অর্ডার আগে থেকেই আছে। ড্যাশবোর্ডে দেখুন।" : "You already have an order for this course. See your dashboard."
+        : bn ? "পেমেন্ট এগোয়নি। আবার চেষ্টা করুন, না হলে হোয়াটসঅ্যাপ-এ জানান।" : "The payment did not go through. Try again, or message us on WhatsApp.";
+      setErrors({ pay: reason });
     } finally {
       setProcessing(false);
     }
@@ -139,414 +191,110 @@ export default function CheckoutPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="w-12 h-12 border-4 border-teal-100 border-t-teal-500 rounded-full animate-spin"></div>
+      <div role="status" aria-label={bn ? "লোড হচ্ছে" : "Loading"} className="flex min-h-[70vh] items-center justify-center bg-[#f5faf9]">
+        <div className="h-12 w-12 animate-spin rounded-full border-4 border-teal-100 border-t-[#0b7f79]" />
       </div>
     );
   }
 
   if (!course) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">Course Not Found</h2>
-          <Link href="/courses" className="text-[#41bfb8] hover:underline">Browse Courses</Link>
-        </div>
-      </div>
-    );
+    return <Notice Icon={LuBookOpen} title={bn ? "কোর্সটি পাওয়া যায়নি" : "Course not found"} text={bn ? "লিংকটা হয়তো পুরোনো। আমাদের সব কোর্স দেখে নিন।" : "The link may be old. Have a look at all our courses."} href="/courses" action={bn ? "সব কোর্স দেখুন" : "See all courses"} />;
   }
 
-  const feeNum = toNumber(priceLabel(course));
+  if (enrolled) {
+    return <Notice Icon={LuCheck} title={bn ? "আপনি এই কোর্সে আগে থেকেই আছেন" : "You already have this course"} text={course.title} href={`/learn/${course._id}`} action={bn ? "ক্লাস চালিয়ে যান" : "Continue learning"} />;
+  }
+
+  if (submitted) {
+    return <Notice Icon={LuHourglass} title={bn ? "তথ্য পেয়েছি, ধন্যবাদ!" : "We have your details, thank you!"} text={bn ? "পেমেন্ট মিলিয়ে দেখে আমরা কোর্সটা চালু করে দেব। অবস্থা ড্যাশবোর্ডে দেখতে পাবেন।" : "We will check the payment and open your course. You can follow it on your dashboard."} href="/dashboard/user" action={bn ? "ড্যাশবোর্ডে যান" : "Go to dashboard"} />;
+  }
+
+  const price = toNumber(priceLabel(course));
+  const recorded = isRecorded(course);
+  const count = (value) => Number(value) || 0;
+  const includes = [
+    count(course.lectures) > 0 && { Icon: LuCirclePlay, text: bn ? `${digits(count(course.lectures))}টি ${recorded ? "ভিডিও" : "লাইভ"} ক্লাস` : `${course.lectures} ${recorded ? "video lessons" : "live classes"}` },
+    count(course.totalProject) > 0 && { Icon: LuWrench, text: bn ? `${digits(count(course.totalProject))}টি প্রজেক্ট` : `${course.totalProject} projects` },
+    count(course.totalExam) > 0 && { Icon: LuBookOpen, text: bn ? `${digits(count(course.totalExam))}টি পরীক্ষা` : `${course.totalExam} exams` },
+    { Icon: LuAward, text: bn ? "সার্টিফিকেট" : "Certificate" },
+    { Icon: LuUsers, text: bn ? "স্টুডেন্ট কমিউনিটি" : "Student community" },
+  ].filter(Boolean);
+  const steps = bn ? ["কোর্স", "পেমেন্ট", "ক্লাস শুরু"] : ["Course", "Payment", "Learn"];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#f8fafb] via-white to-[#f0fffe]">
-      {/* Sticky Header */}
-      <div className="bg-white/80 backdrop-blur-md border-b border-gray-100 sticky top-0 z-30">
-        <div className="container mx-auto px-4 lg:px-8 py-3">
-          <div className="flex items-center justify-between max-w-7xl mx-auto">
-            <button
-              onClick={() => router.back()}
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition group"
-            >
-              <FiArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
-              <span className={`font-medium text-sm ${bengaliClass}`}>
-                {language === "bn" ? "ফিরে যান" : "Back to Course"}
-              </span>
-            </button>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-1.5 text-green-600">
-                <FiShield size={15} />
-                <span className="text-xs font-semibold">SSL Secured</span>
-              </div>
-              <div className="hidden sm:flex items-center gap-1.5 text-gray-500">
-                <FiCheck size={15} />
-                <span className="text-xs font-semibold">Money Back Guarantee</span>
-              </div>
-            </div>
+    <main className="relative overflow-x-clip bg-gradient-to-br from-[#eef9f8] via-[#f8fcfb] to-[#FFF3E8] pb-12 pt-5 lg:pb-14 lg:pt-6">
+      <div className="absolute inset-0 overflow-hidden [&_.decor-float]:hidden"><SectionDecor /></div>
+
+      <div className="container relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <Link href={courseHref(course)} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-gray-600 transition-colors hover:text-[#C2410C]">
+          <LuArrowLeft aria-hidden="true" /> {bn ? "কোর্সে ফিরে যান" : "Back to the course"}
+        </Link>
+
+        <div className="mb-5 mt-2 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h1 className="font-semibold text-2xl leading-tight text-gray-900">{bn ? "আর মাত্র এক ধাপ বাকি" : "Just one step left"}</h1>
+            <p className="mt-0.5 text-sm text-gray-600">{bn ? "পেমেন্ট শেষ করে কোর্সে যোগ দিন।" : "Complete the payment to join the course."}</p>
           </div>
+          <ol className="flex items-center self-start rounded-full border border-gray-200 bg-white py-1.5 pl-1.5 pr-4 text-[13px] font-medium shadow-sm lg:self-auto">
+            {steps.map((step, i) => (
+              <li key={step} aria-current={i === 1 ? "step" : undefined} className={`flex items-center ${i === 2 ? "text-gray-500" : "text-gray-900"}`}>
+                {i > 0 && <span aria-hidden="true" className={`mx-2 h-0.5 w-4 sm:mx-3 sm:w-10 ${i === 1 ? "bg-[#0b7f79]" : "bg-gray-300"}`} />}
+                <span className={`mr-1.5 flex h-6 w-6 shrink-0 text-xs items-center justify-center rounded-full ${i === 0 ? "bg-[#0b7f79] text-white" : i === 1 ? "bg-[#EA580C] text-white ring-[3px] ring-[#EA580C]/15" : "border-2 border-gray-300 bg-white"}`}>
+                  {i === 0 ? <LuCheck aria-hidden="true" /> : digits(i + 1)}
+                </span>
+                {step}
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
+          <div className="min-w-0 space-y-5">
+            <section className={card}>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <img src={course.image} alt="" className="aspect-video w-full shrink-0 rounded-md border border-gray-100 object-cover sm:w-40" />
+                <div className="min-w-0">
+                  <span className="inline-block rounded-md bg-[#0b7f79] px-2 py-0.5 text-xs font-medium text-white">{typeLabel(course, bn)}</span>
+                  <h2 className="mt-1.5 text-lg font-semibold leading-snug text-gray-900">{course.title}</h2>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-gray-600">
+                    {count(course.totalRating) > 0 && <span className="flex items-center gap-1.5"><FaStar aria-hidden="true" className="text-amber-400" /> <b className="font-semibold text-gray-900">{digits(Number(course.rating))}</b> ({digits(count(course.totalRating))})</span>}
+                    {count(course.durationMonth) > 0 && <span className="flex items-center gap-1.5"><LuClock aria-hidden="true" className="text-[#0b7f79]" /> {bn ? `${digits(count(course.durationMonth))} মাস` : `${course.durationMonth} months`}</span>}
+                    {count(course.totalStudentsEnroll) > 0 && <span className="flex items-center gap-1.5"><LuUsers aria-hidden="true" className="text-[#0b7f79]" /> {bn ? `${digits(count(course.totalStudentsEnroll))}+ শিক্ষার্থী` : `${course.totalStudentsEnroll}+ students`}</span>}
+                  </p>
+                </div>
+              </div>
+              <ul aria-label={bn ? "কোর্সে যা পাবেন" : "What you get"} className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-gray-100 pt-3.5">
+                {includes.map(({ Icon, text }) => (
+                  <li key={text} className="flex items-center gap-1.5 text-[13px] text-gray-700">
+                    <Icon aria-hidden="true" className="text-base text-[#0b7f79]" /> {text}
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className={card}>
+              <h2 className="mb-3 text-base font-semibold text-gray-900">{bn ? "কীভাবে পেমেন্ট করবেন?" : "How would you like to pay?"}</h2>
+              <PaymentMethods method={method} onMethod={(m) => { setMethod(m); setErrors({}); }} form={form} onForm={updateForm} errors={errors} amount={money(price)} digits={digits} bn={bn} />
+            </section>
+          </div>
+
+          <OrderSummary
+            course={course}
+            price={price}
+            fullPrice={toNumber(course.fee)}
+            money={money}
+            digits={digits}
+            method={method}
+            agreed={agreed}
+            onAgree={(on) => { setAgreed(on); setErrors((e) => ({ ...e, agreed: undefined })); }}
+            agreeError={errors.agreed}
+            error={errors.pay}
+            processing={processing}
+            onPay={handlePay}
+            bn={bn}
+          />
         </div>
       </div>
-
-      {/* Main Content */}
-      <div className="container mx-auto px-4 lg:px-8 py-6 lg:py-10">
-        <div className="max-w-7xl mx-auto">
-
-          {/* Page Title */}
-          <div className="mb-6">
-            <h1 className={`text-2xl lg:text-3xl font-bold outfit text-gray-900 ${bengaliClass}`}>
-              {language === "bn" ? "চেকআউট" : "Checkout"}
-            </h1>
-            <p className={`text-gray-400 mt-1 text-sm ${bengaliClass}`}>
-              {language === "bn" ? "কোর্সে এনরোল করতে পেমেন্ট সম্পন্ন করুন" : "Complete your payment to get instant access"}
-            </p>
-          </div>
-
-          <div className="grid lg:grid-cols-12 gap-6">
-
-            {/* ═══════ LEFT COLUMN ═══════ */}
-            <div className="lg:col-span-8 space-y-5">
-
-              {/* Course Summary Card */}
-              <div className="bg-white rounded-md border border-gray-200 p-5">
-                <div className="flex gap-4">
-                  <div className="w-28 h-20 rounded-md overflow-hidden flex-shrink-0 border border-gray-100">
-                    <img src={course.image} alt={course.title} className="w-full h-full object-cover" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-bold text-white bg-[#EA580C] px-2 py-0.5 rounded">
-                        {course.type}
-                      </span>
-                      <span className="flex items-center gap-1 text-xs text-gray-400">
-                        <FaStar className="text-amber-400" size={10} /> {course.rating}
-                      </span>
-                    </div>
-                    <h3 className="text-base font-bold text-gray-900 outfit line-clamp-2 leading-snug">{course.title}</h3>
-                    <div className="flex items-center gap-4 mt-1.5 text-xs text-gray-400">
-                      <span className="flex items-center gap-1"><LuClock size={12} /> {course.durationMonth || 3} months</span>
-                      <span className="flex items-center gap-1"><FiVideo size={12} /> {course.lectures || 40}+ lectures</span>
-                      <span className="flex items-center gap-1"><LuUsers size={12} /> {course.totalStudentsEnroll || 50}+ enrolled</span>
-                    </div>
-                  </div>
-                  <div className="hidden sm:block text-right flex-shrink-0">
-                    <p className="text-xl font-extrabold text-[#41bfb8] outfit">{priceLabel(course)}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* What You Get */}
-              <div className="bg-white rounded-md border border-gray-200 p-5">
-                <h3 className={`text-sm font-bold text-gray-800 mb-3 uppercase tracking-wide ${bengaliClass}`}>
-                  {language === "bn" ? "কোর্সে যা পাবেন" : "What You'll Get"}
-                </h3>
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {[
-                    { icon: FiVideo, text: `${course.lectures || 40}+ Live Classes` },
-                    { icon: LuClock, text: `${course.durationMonth || 3} Month Access` },
-                    { icon: FiBookOpen, text: `${course.totalExam || 10}+ Exams` },
-                    { icon: FiAward, text: "Certificate" },
-                    { icon: LuUsers, text: "Community Access" },
-                    { icon: FiShoppingCart, text: `${course.totalProject || 5}+ Projects` },
-                  ].map((item, i) => (
-                    <div key={i} className="flex items-center gap-2.5 p-2.5 rounded-md bg-gray-50 border border-gray-100">
-                      <item.icon className="text-[#41bfb8] flex-shrink-0" size={15} />
-                      <span className="text-xs font-medium text-gray-600">{item.text}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* ═══ Payment Method Selection ═══ */}
-              <div className="bg-white rounded-md border border-gray-200 p-5">
-                <h3 className={`text-sm font-bold text-gray-800 mb-4 uppercase tracking-wide ${bengaliClass}`}>
-                  {language === "bn" ? "পেমেন্ট মেথড নির্বাচন করুন" : "Select Payment Method"}
-                </h3>
-
-                {/* Method Tabs */}
-                <div className="flex gap-3 mb-5">
-                  {[
-                    { id: "bkash", name: "bKash", desc: "Instant Payment", emoji: "🫰", color: "#E2136E" },
-                    { id: "manual", name: "Manual", desc: "Send & Submit Info", emoji: "🏦", color: "#41bfb8" },
-                  ].map((method) => (
-                    <button
-                      key={method.id}
-                      onClick={() => setPaymentMethod(method.id)}
-                      className={`flex-1 flex items-center gap-3 p-4 rounded-md border-2 transition-all duration-200 ${
-                        paymentMethod === method.id
-                          ? "border-[#41bfb8] bg-[#f0fffe] shadow-sm"
-                          : "border-gray-150 bg-white hover:border-gray-200 hover:bg-gray-50"
-                      }`}
-                    >
-                      <span className="text-2xl">{method.emoji}</span>
-                      <div className="text-left">
-                        <p className="font-bold text-gray-800 text-sm">{method.name}</p>
-                        <p className="text-[11px] text-gray-400">{method.desc}</p>
-                      </div>
-                      <div className={`ml-auto w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
-                        paymentMethod === method.id ? "border-[#41bfb8] bg-[#41bfb8]" : "border-gray-200"
-                      }`}>
-                        {paymentMethod === method.id && <FiCheck className="text-white" size={11} />}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-
-                {/* bKash Payment Content */}
-                {paymentMethod === "bkash" && (
-                  <div className="rounded-md border border-pink-100 bg-gradient-to-br from-pink-50/50 to-white p-5">
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="text-lg">🫰</span>
-                      <h4 className="font-bold text-gray-800 text-sm">bKash Payment</h4>
-                    </div>
-                    <p className={`text-xs text-gray-500 mb-4 ${bengaliClass}`}>
-                      {language === "bn"
-                        ? "bKash এর মাধ্যমে নিরাপদে পেমেন্ট করুন। বাটনে ক্লিক করলে bKash পেমেন্ট পেজে নিয়ে যাবে।"
-                        : "You will be redirected to bKash secure payment page. Complete the payment there and you'll get instant course access."}
-                    </p>
-                    <div className="flex items-center gap-3 p-3 rounded-md bg-white border border-gray-100">
-                      <FiCheck className="text-green-500" size={16} />
-                      <span className="text-xs text-gray-600">Instant enrollment after successful payment</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Manual Payment Content */}
-                {paymentMethod === "manual" && (
-                  <div className="rounded-md border border-teal-100 bg-gradient-to-br from-teal-50/30 to-white p-5 space-y-5">
-                    {/* Step 1: Send Money */}
-                    <div>
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="w-6 h-6 rounded-full bg-[#41bfb8] text-white text-xs font-bold flex items-center justify-center">1</span>
-                        <h4 className={`font-bold text-gray-800 text-sm ${bengaliClass}`}>
-                          {language === "bn" ? "টাকা পাঠান" : "Send Money"}
-                        </h4>
-                      </div>
-                      <div className="grid sm:grid-cols-2 gap-3">
-                        <div className="p-3 rounded-md bg-white border border-gray-100">
-                          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">bKash (Personal)</p>
-                          <div className="flex items-center justify-between">
-                            <span className="text-base font-bold text-gray-800 font-mono">01711-946614</span>
-                            <button
-                              onClick={() => copyToClipboard("1711946614")}
-                              className="p-1.5 hover:bg-gray-100 rounded transition text-gray-400 hover:text-gray-600"
-                            >
-                              {copied ? <FiCheck size={14} className="text-green-500" /> : <FiCopy size={14} />}
-                            </button>
-                          </div>
-                        </div>
-                        <div className="p-3 rounded-md bg-white border border-gray-100">
-                          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Nagad (Personal)</p>
-                          <div className="flex items-center justify-between">
-                            <span className="text-base font-bold text-gray-800 font-mono">01711-946614</span>
-                            <button
-                              onClick={() => copyToClipboard("1711946614")}
-                              className="p-1.5 hover:bg-gray-100 rounded transition text-gray-400 hover:text-gray-600"
-                            >
-                              {copied ? <FiCheck size={14} className="text-green-500" /> : <FiCopy size={14} />}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                      <p className={`text-[11px] text-gray-400 mt-2 ${bengaliClass}`}>
-                        {language === "bn"
-                          ? `উপরের যেকোনো নম্বরে ${priceLabel(course)} "Send Money" করুন`
-                          : `Send ${priceLabel(course)} to any of the above numbers via "Send Money"`}
-                      </p>
-                    </div>
-
-                    {/* Divider */}
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1 h-px bg-gray-200"></div>
-                      <span className="text-[10px] font-bold text-gray-300 uppercase">then</span>
-                      <div className="flex-1 h-px bg-gray-200"></div>
-                    </div>
-
-                    {/* Step 2: Fill Info */}
-                    <div>
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="w-6 h-6 rounded-full bg-[#41bfb8] text-white text-xs font-bold flex items-center justify-center">2</span>
-                        <h4 className={`font-bold text-gray-800 text-sm ${bengaliClass}`}>
-                          {language === "bn" ? "তথ্য দিন" : "Fill Payment Info"}
-                        </h4>
-                      </div>
-                      <div className="space-y-3">
-                        {/* Payment Type */}
-                        <div>
-                          <label className={`text-xs font-semibold text-gray-600 mb-1 block ${bengaliClass}`}>
-                            {language === "bn" ? "পেমেন্ট মাধ্যম" : "Payment Via"}
-                          </label>
-                          <div className="flex gap-2">
-                            {["bkash", "nagad", "rocket"].map((type) => (
-                              <button
-                                key={type}
-                                onClick={() => setManualForm({ ...manualForm, paymentType: type })}
-                                className={`px-4 py-2 rounded-md text-xs font-bold capitalize border transition ${
-                                  manualForm.paymentType === type
-                                    ? "border-[#41bfb8] bg-[#f0fffe] text-[#41bfb8]"
-                                    : "border-gray-200 bg-white text-gray-500 hover:border-gray-300"
-                                }`}
-                              >
-                                {type}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Sender Number */}
-                        <div>
-                          <label className={`text-xs font-semibold text-gray-600 mb-1 block ${bengaliClass}`}>
-                            {language === "bn" ? "যে নম্বর থেকে পাঠিয়েছেন" : "Sender Number"}
-                          </label>
-                          <input
-                            type="tel"
-                            placeholder="01XXXXXXXXX"
-                            value={manualForm.senderNumber}
-                            onChange={(e) => setManualForm({ ...manualForm, senderNumber: e.target.value })}
-                            className="w-full px-4 py-2.5 rounded-md border border-gray-200 bg-white text-sm focus:border-[#41bfb8] focus:ring-2 focus:ring-[#41bfb8]/10 outline-none transition"
-                          />
-                        </div>
-
-                        {/* Transaction ID */}
-                        <div>
-                          <label className={`text-xs font-semibold text-gray-600 mb-1 block ${bengaliClass}`}>
-                            {language === "bn" ? "ট্রানজেকশন আইডি" : "Transaction ID"}
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="e.g. TXN8K4F2J9D"
-                            value={manualForm.transactionId}
-                            onChange={(e) => setManualForm({ ...manualForm, transactionId: e.target.value })}
-                            className="w-full px-4 py-2.5 rounded-md border border-gray-200 bg-white text-sm focus:border-[#41bfb8] focus:ring-2 focus:ring-[#41bfb8]/10 outline-none transition font-mono"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* ═══════ RIGHT COLUMN — Order Summary ═══════ */}
-            <div className="lg:col-span-4">
-              <div className="bg-white rounded-md border border-gray-200 p-5 sticky top-20">
-                <h3 className={`text-sm font-bold text-gray-800 mb-4 uppercase tracking-wide ${bengaliClass}`}>
-                  {language === "bn" ? "অর্ডার সারাংশ" : "Order Summary"}
-                </h3>
-
-                {/* Course Title */}
-                <div className="pb-4 border-b border-gray-100">
-                  <p className="text-sm font-semibold text-gray-700 line-clamp-2">{course.title}</p>
-                  <p className="text-xs text-gray-400 mt-1">{course.type} • {course.durationMonth || 3} months</p>
-                </div>
-
-                {/* Price Breakdown */}
-                <div className="py-4 space-y-2.5 border-b border-gray-100">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">Course Fee</span>
-                    <span className="font-semibold text-gray-700">{course.fee}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">Platform Fee</span>
-                    <span className="font-semibold text-green-600">FREE</span>
-                  </div>
-                  {toNumber(course.fee) > feeNum && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-500">Discount</span>
-                      <span className="font-semibold text-green-600">
-                        - ৳{toNumber(course.fee) - feeNum}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Total */}
-                <div className="flex justify-between items-center py-4 border-b border-gray-100">
-                  <span className="text-base font-bold text-gray-900">Total</span>
-                  <span className="text-2xl font-extrabold text-[#41bfb8] outfit">
-                    {priceLabel(course)}
-                  </span>
-                </div>
-
-                {/* Agreement */}
-                <label className="flex items-start gap-2.5 mt-4 cursor-pointer">
-                  <div className={`w-4 h-4 mt-0.5 rounded border-2 flex items-center justify-center flex-shrink-0 transition ${
-                    agreed ? "bg-[#41bfb8] border-[#41bfb8]" : "border-gray-300"
-                  }`}>
-                    {agreed && <FiCheck className="text-white" size={10} />}
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={agreed}
-                    onChange={(e) => setAgreed(e.target.checked)}
-                    className="hidden"
-                  />
-                  <span className={`text-[11px] text-gray-500 leading-relaxed ${bengaliClass}`}>
-                    {language === "bn" ? (
-                      <>আমি <Link href="/terms-and-conditions" target="_blank" className="text-[#41bfb8] underline">শর্তাবলি</Link>, <Link href="/privacy-policy" target="_blank" className="text-[#41bfb8] underline">প্রাইভেসি পলিসি</Link> ও <Link href="/refund-policy" target="_blank" className="text-[#41bfb8] underline">রিফান্ড পলিসি</Link> মেনে নিচ্ছি</>
-                    ) : (
-                      <>I agree to the <Link href="/terms-and-conditions" target="_blank" className="text-[#41bfb8] underline">terms and conditions</Link>, <Link href="/privacy-policy" target="_blank" className="text-[#41bfb8] underline">privacy policy</Link> and <Link href="/refund-policy" target="_blank" className="text-[#41bfb8] underline">refund policy</Link></>
-                    )}
-                  </span>
-                </label>
-
-                {/* Pay Button */}
-                <button
-                  onClick={handleCheckout}
-                  disabled={!agreed || processing}
-                  className={`w-full mt-5 py-3.5 rounded-md font-bold text-sm flex items-center justify-center gap-2.5 transition-all shadow-md ${
-                    !agreed || processing
-                      ? "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none"
-                      : "bg-gradient-to-r from-[#41bfb8] to-[#38a89d] text-white hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98]"
-                  } ${bengaliClass}`}
-                >
-                  {processing ? (
-                    <>
-                      <FiLoader className="animate-spin" size={16} />
-                      {language === "bn" ? "প্রসেসিং..." : "Processing..."}
-                    </>
-                  ) : (
-                    <>
-                      <FiShoppingCart size={16} />
-                      {paymentMethod === "bkash"
-                        ? (language === "bn" ? "bKash দিয়ে পেমেন্ট করুন" : "Pay with bKash")
-                        : (language === "bn" ? "পেমেন্ট তথ্য জমা দিন" : "Submit Payment Info")}
-                    </>
-                  )}
-                </button>
-
-                {/* Trust */}
-                <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-center gap-5">
-                  <div className="flex items-center gap-1 text-[10px] text-gray-400 font-medium">
-                    <FiShield size={12} className="text-green-500" />
-                    <span>Secured</span>
-                  </div>
-                  <div className="flex items-center gap-1 text-[10px] text-gray-400 font-medium">
-                    <FiCheck size={12} className="text-green-500" />
-                    <span>Money Back</span>
-                  </div>
-                  <div className="flex items-center gap-1 text-[10px] text-gray-400 font-medium">
-                    <FiCheck size={12} className="text-green-500" />
-                    <span>Verified</span>
-                  </div>
-                </div>
-
-                {/* WhatsApp Help */}
-                <div className="mt-3 text-center">
-                  <a
-                    href={`https://wa.me/8801711946614?text=${encodeURIComponent(`আমি "${course.title}" কোর্সের পেমেন্ট করতে চাই।`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[11px] text-green-600 hover:text-green-700 font-medium transition"
-                  >
-                    <FaWhatsapp size={13} />
-                    {language === "bn" ? "সাহায্য দরকার?" : "Need help?"}
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    </main>
   );
 }

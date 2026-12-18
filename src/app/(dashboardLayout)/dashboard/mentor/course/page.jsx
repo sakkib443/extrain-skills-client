@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { courseHref } from '@/lib/courseLink';
 import {
     FiEdit2,
     FiEye,
@@ -159,7 +160,7 @@ export default function MentorCoursePage() {
                             <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 bg-slate-50">
                                 <div className="flex gap-2">
                                     <Link
-                                        href={`/courses/${course._id}`}
+                                        href={courseHref(course)}
                                         className="flex items-center gap-1.5 px-3 py-1.5 text-[#41bfb8] hover:bg-[#41bfb8]/10 rounded-lg text-xs font-bold transition-colors"
                                     >
                                         <FiEye size={14} /> View
@@ -181,7 +182,7 @@ export default function MentorCoursePage() {
                                     {dropdownOpen === course._id && (
                                         <div className="absolute right-0 mt-1 w-36 bg-white rounded-lg shadow-lg border border-slate-200 py-1 z-10">
                                             <Link
-                                                href={`/courses/${course._id}`}
+                                                href={courseHref(course)}
                                                 className="block px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
                                             >
                                                 View Details
@@ -218,7 +219,7 @@ export default function MentorCoursePage() {
                             </div>
                             <div className="flex items-center gap-2">
                                 <Link
-                                    href={`/courses/${course._id}`}
+                                    href={courseHref(course)}
                                     className="p-2 text-[#41bfb8] hover:bg-[#41bfb8]/10 rounded-lg transition-colors"
                                 >
                                     <FiEye size={16} />

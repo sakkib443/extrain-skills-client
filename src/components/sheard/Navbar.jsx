@@ -9,6 +9,8 @@ import { LuBookOpenCheck, LuChevronDown, LuLogOut, LuLayoutDashboard } from "rea
 import { HiOutlineSparkles, HiOutlineUserCircle } from "react-icons/hi2";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { useLanguage } from "@/context/LanguageContext";
+import SwitchPanel from "@/components/Shared/SwitchPanel";
+import { homeOf } from "@/lib/viewAs";
 import styles from "./Navbar.module.css";
 
 const Navbar = () => {
@@ -153,9 +155,10 @@ const Navbar = () => {
                   </div>
                 </div>
 
+                {user.role === "superAdmin" && <div className="rounded-xl border border-gray-100 bg-white p-1.5"><SwitchPanel stacked bn={language === "bn"} /></div>}
                 <div className="grid grid-cols-2 gap-2">
                   <Link
-                    href={user.role === 'admin' ? "/dashboard/admin" : user.role === 'mentor' ? "/dashboard/mentor" : "/dashboard/user"}
+                    href={homeOf(user.role)}
                     onClick={closeMobileMenu}
                     className="flex flex-col items-center justify-center gap-2 py-4 rounded-xl border border-gray-100 bg-white hover:bg-gray-50 transition-colors group"
                   >
@@ -253,7 +256,7 @@ const Navbar = () => {
                   </button>
 
                   {/* User Dropdown */}
-                  <div className="absolute top-full mt-2 right-0 w-56 bg-white rounded-xl shadow-xl shadow-gray-200/50 border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 translate-y-2 transition-all duration-300 z-50 overflow-hidden">
+                  <div className="absolute top-full mt-2 right-0 w-56 bg-white rounded-xl shadow-xl shadow-gray-200/50 border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 translate-y-2 transition-all duration-300 z-50">
                     <div className="p-3 border-b border-gray-100">
                       <p className="text-sm font-bold text-gray-800">
                         {user.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : (user.name || 'User')}
@@ -262,12 +265,13 @@ const Navbar = () => {
                     </div>
                     <div className="p-2">
                       <Link
-                        href={user.role === 'admin' || user.role === 'superAdmin' || user.role === 'trainingManager' ? "/dashboard/admin" : user.role === 'mentor' ? "/dashboard/mentor" : "/dashboard/user"}
+                        href={homeOf(user.role)}
                         className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50 transition-colors"
                       >
                         <LuLayoutDashboard className="text-[#41bfb8]" />
                         <span className={`text-sm font-medium text-gray-700 ${bengaliClass}`}>{t("navbar.dashboard")}</span>
                       </Link>
+                      {user.role === "superAdmin" && <SwitchPanel bn={language === "bn"} />}
                       <button
                         onClick={handleLogout}
                         className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-red-50 transition-colors"

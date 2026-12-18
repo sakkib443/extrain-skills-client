@@ -1,332 +1,228 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  FiPlus, FiLoader, FiTrash2, FiEdit2, FiUsers,
-  FiCalendar, FiSearch, FiFilter, FiBook, FiHash, FiClock, FiCheck, FiUser,
-} from 'react-icons/fi';
+import { usePathname } from 'next/navigation';
+import { FiBook, FiCalendar, FiClock, FiEdit2, FiHash, FiPlus, FiRefreshCw, FiSearch, FiTrash2, FiUserPlus, FiUsers } from 'react-icons/fi';
+import { API, Button, ConfirmBox, Field, Modal, authHeaders, inputClass, useToast } from '@/components/Admin/course/adminUi';
+import { Avatar, StatusBadge, WEEKDAYS, shortDate } from './batchShared';
 
-const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
+const TABS = [
+  { key: 'all', label: 'All' },
+  { key: 'active', label: 'Active' },
+  { key: 'upcoming', label: 'Upcoming' },
+  { key: 'completed', label: 'Completed' },
+];
+const th = 'px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500';
+const idOf = (v) => (v && typeof v === 'object' ? v._id : v);
 
 export default function AllBatchesPage() {
+  const base = usePathname().replace(/\/$/, '');
+  const [toast, toastNode] = useToast();
   const [batches, setBatches] = useState([]);
   const [enrollments, setEnrollments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState('all');
-  const [editModal, setEditModal] = useState(null);
-  const [editForm, setEditForm] = useState({});
-  const [saving, setSaving] = useState(false);
   const [mentors, setMentors] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState('all');
+  const [search, setSearch] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const WEEKDAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+  const [removing, setRemoving] = useState(null);
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [pick, setPick] = useState({ enrollment: '', batch: '' });
 
-  // Assign batch modal
-  const [assignModal, setAssignModal] = useState(false);
-  const [unassigned, setUnassigned] = useState([]);
-  const [selectedEnrollment, setSelectedEnrollment] = useState('');
-  const [selectedBatchForAssign, setSelectedBatchForAssign] = useState('');
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
+  const load = async () => {
     setLoading(true);
-    const token = localStorage.getItem('token');
     try {
-      const [batchRes, enrollRes, mentorRes] = await Promise.all([
-        fetch(`${API}/batches`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API}/enrollments/all`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API}/mentors`, { headers: { Authorization: `Bearer ${token}` } }),
-      ]);
-      const batchData = await batchRes.json();
-      const enrollData = await enrollRes.json();
-      const mentorData = await mentorRes.json();
-
-      setBatches(batchData.data || []);
-      const allEnroll = enrollData.data || [];
-      setEnrollments(allEnroll);
-      setUnassigned(allEnroll.filter(e => !e.batchId && e.status === 'active'));
-      setMentors(Array.isArray(mentorData) ? mentorData : (mentorData.data || []));
-    } catch (err) {
-      console.error('Error loading data:', err);
+      const get = (path) => fetch(`${API}/${path}`, { headers: authHeaders() }).then((r) => r.json());
+      const [b, e, m] = await Promise.all([get('batches'), get('enrollments/all'), get('mentors')]);
+      setBatches(b.data || []);
+      setEnrollments(e.data || []);
+      setMentors(Array.isArray(m) ? m : m.data || []);
+    } catch {
+      toast('Could not load the batches. Try Refresh.', 'error');
     } finally {
       setLoading(false);
     }
   };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, []);
 
-  const handleDelete = async (batchId) => {
-    if (!confirm('Are you sure you want to delete this batch?')) return;
-    const token = localStorage.getItem('token');
-    try {
-      await fetch(`${API}/batches/${batchId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      loadData();
-    } catch (err) {
-      alert('Error deleting batch');
-    }
+  const unassigned = useMemo(() => enrollments.filter((e) => !e.batchId && e.status === 'active'), [enrollments]);
+  const seatsUsed = (batch) => enrollments.filter((e) => idOf(e.batchId) === batch._id).length;
+
+  const counts = useMemo(() => {
+    const c = { all: batches.length, active: 0, upcoming: 0, completed: 0 };
+    batches.forEach((b) => { if (c[b.status] !== undefined) c[b.status] += 1; });
+    return c;
+  }, [batches]);
+
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return batches.filter((b) => (tab === 'all' || b.status === tab) && (!q || [b.id, b.name, b.courseName, b.courseId?.title].some((v) => v?.toLowerCase().includes(q))));
+  }, [batches, tab, search]);
+
+  const mentorOf = (b) => mentors.find((m) => m._id === idOf(b.mentorId)) || (typeof b.mentorId === 'object' ? b.mentorId : null);
+
+  const send = async (url, method, body) => {
+    const res = await fetch(`${API}/${url}`, { method, headers: authHeaders(), body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || 'Something went wrong');
+    return data;
   };
 
-  const handleEdit = async () => {
-    if (!editForm.id || !editForm.id.trim()) {
-      alert('Batch ID cannot be empty');
-      return;
-    }
+  const confirmDelete = async () => {
     setSaving(true);
-    const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`${API}/batches/${editModal.id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ ...editForm, id: editForm.id.trim() }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setEditModal(null);
-        loadData();
-      } else {
-        alert(data.message || 'Error updating');
-      }
+      await send(`batches/${removing.id}`, 'DELETE');
+      toast('Batch deleted');
+      setRemoving(null);
+      load();
     } catch (err) {
-      alert('Error updating batch');
+      toast(err.message, 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleAssignBatch = async () => {
-    if (!selectedEnrollment || !selectedBatchForAssign) {
-      alert('Please select both student and batch');
-      return;
-    }
+  const assign = async () => {
+    if (!pick.enrollment || !pick.batch) return toast('Choose a student and a batch', 'error');
     setSaving(true);
-    const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`${API}/enrollments/${selectedEnrollment}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ batchId: selectedBatchForAssign }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setAssignModal(false);
-        setSelectedEnrollment('');
-        setSelectedBatchForAssign('');
-        loadData();
-        alert('Batch assigned successfully!');
-      } else {
-        alert(data.message || 'Error assigning batch');
-      }
+      await send(`enrollments/${pick.enrollment}`, 'PATCH', { batchId: pick.batch });
+      toast('Student added to the batch');
+      setAssignOpen(false);
+      setPick({ enrollment: '', batch: '' });
+      load();
     } catch (err) {
-      alert('Error assigning batch');
+      toast(err.message, 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  // Get student count per batch
-  const getStudentCount = (batchId) => {
-    return enrollments.filter(e => {
-      const eBatch = typeof e.batchId === 'object' ? e.batchId?._id : e.batchId;
-      return eBatch === batchId;
-    }).length;
-  };
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'active': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      case 'completed': return 'bg-slate-50 text-slate-600 border-slate-200';
-      case 'upcoming': return 'bg-blue-50 text-blue-700 border-blue-200';
-      default: return 'bg-slate-50 text-slate-600 border-slate-200';
-    }
-  };
-
-  const filteredBatches = batches.filter(b => {
-    const matchSearch = b.id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      b.courseName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      b.name?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchStatus = filterStatus === 'all' || b.status === filterStatus;
-    return matchSearch && matchStatus;
-  });
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <FiLoader className="animate-spin text-teal-500" size={28} />
-      </div>
-    );
-  }
+  const stats = [
+    { label: 'Total batches', value: batches.length, note: `${counts.completed} completed`, Icon: FiBook, tint: 'bg-teal-50 text-teal-700' },
+    { label: 'Active now', value: counts.active, note: 'Classes running', Icon: FiClock, tint: 'bg-emerald-50 text-emerald-700' },
+    { label: 'Upcoming', value: counts.upcoming, note: 'Not started yet', Icon: FiCalendar, tint: 'bg-sky-50 text-sky-700' },
+    { label: 'Without a batch', value: unassigned.length, note: 'Paid students waiting', Icon: FiUsers, tint: 'bg-amber-50 text-amber-700' },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="w-full space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">All Batches</h1>
-          <p className="text-sm text-slate-500 mt-0.5">{batches.length} batches • {unassigned.length} unassigned students</p>
+          <h1 className="text-2xl font-bold text-slate-900 outfit">Batches</h1>
+          <p className="mt-0.5 text-sm text-slate-500">Every batch with its course, mentor, schedule and seats.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="light" onClick={load} disabled={loading}><FiRefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh</Button>
           {unassigned.length > 0 && (
-            <button
-              onClick={() => setAssignModal(true)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-sm font-semibold hover:bg-amber-100 transition"
-            >
-              <FiUsers size={15} />
-              Assign Students ({unassigned.length})
-            </button>
+            <Button variant="light" onClick={() => setAssignOpen(true)}><FiUserPlus size={15} /> Assign students ({unassigned.length})</Button>
           )}
-          <Link
-            href="/dashboard/admin/batch/create"
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 text-white text-sm font-bold hover:bg-teal-600 transition shadow-sm"
-          >
-            <FiPlus size={15} />
-            Create Batch
+          <Link href={`${base}/create`} className="inline-flex items-center gap-2 rounded-lg bg-[#0b7f79] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#096a65]">
+            <FiPlus size={15} /> Create batch
           </Link>
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <FiSearch className="absolute left-3 top-2.5 text-slate-400" size={15} />
-          <input
-            type="text"
-            placeholder="Search batches..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200/60 text-sm focus:border-teal-400 outline-none bg-white shadow-sm"
-          />
-        </div>
-        <div className="flex gap-1 bg-slate-100 rounded-xl p-1">
-          {['all', 'active', 'upcoming', 'completed'].map(s => (
-            <button
-              key={s}
-              onClick={() => setFilterStatus(s)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition ${filterStatus === s ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Stats Summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-slate-200/60 p-4 shadow-sm">
-          <p className="text-2xl font-bold text-slate-900">{batches.length}</p>
-          <p className="text-xs text-slate-500 mt-0.5">Total Batches</p>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200/60 p-4 shadow-sm">
-          <p className="text-2xl font-bold text-emerald-600">{batches.filter(b => b.status === 'active').length}</p>
-          <p className="text-xs text-slate-500 mt-0.5">Active</p>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200/60 p-4 shadow-sm">
-          <p className="text-2xl font-bold text-blue-600">{batches.filter(b => b.status === 'upcoming').length}</p>
-          <p className="text-xs text-slate-500 mt-0.5">Upcoming</p>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200/60 p-4 shadow-sm">
-          <p className="text-2xl font-bold text-amber-600">{unassigned.length}</p>
-          <p className="text-xs text-slate-500 mt-0.5">Unassigned Students</p>
-        </div>
-      </div>
-
-      {/* Batch Table */}
-      <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm overflow-hidden">
-        {filteredBatches.length === 0 ? (
-          <div className="p-16 text-center">
-            <FiBook className="mx-auto text-slate-300 mb-4" size={40} />
-            <h3 className="text-lg font-bold text-slate-700 mb-1">No Batches Found</h3>
-            <p className="text-sm text-slate-500">Create your first batch to get started.</p>
+      <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200/70 bg-white shadow-sm lg:grid-cols-4">
+        {stats.map(({ label, value, note, Icon, tint }, i) => (
+          <div key={label} className={`px-4 py-3.5 ${i % 2 ? 'border-l border-slate-100' : ''} ${i > 1 ? 'border-t border-slate-100 lg:border-t-0' : ''} ${i === 2 ? 'lg:border-l' : ''}`}>
+            <div className="flex items-center gap-2.5">
+              <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${tint}`}><Icon size={15} aria-hidden="true" /></span>
+              <p className="text-[13px] font-medium text-slate-500">{label}</p>
+            </div>
+            <p className="mt-2.5 text-[26px] font-bold leading-none tabular-nums text-slate-900 outfit">
+              {loading ? <span className="inline-block h-7 w-12 animate-pulse rounded-md bg-slate-100" /> : value}
+            </p>
+            <p className="mt-2 text-xs text-slate-400">{note}</p>
           </div>
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-100">
-                <th className="text-left px-5 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Batch ID</th>
-                <th className="text-left px-5 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Course</th>
-                <th className="text-center px-5 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Students</th>
-                <th className="text-center px-5 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Duration</th>
-                <th className="text-center px-5 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Status</th>
-                <th className="text-center px-5 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Actions</th>
+        ))}
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-slate-200/70 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 pt-2">
+          <div className="-mb-px flex gap-1 overflow-x-auto" role="tablist">
+            {TABS.map((t) => (
+              <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
+                className={`flex cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition ${tab === t.key ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
+                {t.label}
+                <span className={`rounded-full px-1.5 py-px text-[11px] tabular-nums ${tab === t.key ? 'bg-teal-50 text-teal-700' : 'bg-slate-100 text-slate-500'}`}>{loading ? '–' : counts[t.key]}</span>
+              </button>
+            ))}
+          </div>
+          <div className="relative pb-2">
+            <FiSearch size={14} className="pointer-events-none absolute left-3 top-[calc(50%-4px)] -translate-y-1/2 text-slate-400" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search ID, name or course" aria-label="Search batches"
+              className="w-64 rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-teal-400 focus:ring-2 focus:ring-teal-500/10" />
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[980px] text-left">
+            <thead className="border-b border-slate-100 bg-slate-50/60">
+              <tr>
+                <th className={th}>Batch</th>
+                <th className={th}>Course</th>
+                <th className={th}>Mentor</th>
+                <th className={th}>Schedule</th>
+                <th className={th}>Seats</th>
+                <th className={th}>Status</th>
+                <th className={`${th} text-right`}>Actions</th>
               </tr>
             </thead>
-            <tbody>
-              {filteredBatches.map(batch => {
-                const studentCount = getStudentCount(batch._id);
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                [...Array(4)].map((_, i) => <tr key={i}><td colSpan={7} className="px-4 py-3"><div className="h-11 animate-pulse rounded-lg bg-slate-50" /></td></tr>)
+              ) : shown.length === 0 ? (
+                <tr><td colSpan={7} className="px-4 py-16 text-center">
+                  <FiBook className="mx-auto mb-3 text-slate-300" size={34} />
+                  <p className="font-semibold text-slate-700">{batches.length ? 'No batch matches' : 'No batches yet'}</p>
+                  <p className="mt-1 text-sm text-slate-500">{batches.length ? 'Try another word or tab.' : 'Create the first batch to start.'}</p>
+                </td></tr>
+              ) : shown.map((b) => {
+                const used = seatsUsed(b);
+                const max = b.maxStudents || 0;
+                const pct = max ? Math.min(100, Math.round((used / max) * 100)) : 0;
+                const mentor = mentorOf(b);
                 return (
-                  <tr key={batch._id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/50 transition">
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-teal-50 flex items-center justify-center">
-                          <FiHash size={14} className="text-teal-600" />
-                        </div>
-                        <div>
-                          <p className="font-bold text-slate-800">{batch.id}</p>
-                          {batch.name && <p className="text-[11px] text-slate-400 truncate max-w-[150px]">{batch.name}</p>}
+                  <tr key={b._id} className="transition hover:bg-slate-50/60">
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700"><FiHash size={15} /></span>
+                        <div className="min-w-0">
+                          <p className="font-mono text-sm font-bold uppercase text-slate-900">{b.id}</p>
+                          {b.name && <p className="max-w-[170px] truncate text-xs text-slate-500">{b.name}</p>}
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-4">
-                      <p className="font-medium text-slate-700 truncate max-w-[200px]">
-                        {batch.courseId?.title || batch.courseName}
+                    <td className="px-4 py-3.5">
+                      <p className="max-w-[220px] truncate text-sm font-medium text-slate-800">{b.courseId?.title || b.courseName}</p>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      {mentor ? (
+                        <span className="flex items-center gap-2 text-sm text-slate-700"><Avatar src={mentor.image} name={mentor.name} />{mentor.name}</span>
+                      ) : <span className="text-sm text-slate-400">Not assigned</span>}
+                    </td>
+                    <td className="px-4 py-3.5 text-sm">
+                      <p className="font-medium text-slate-700">{shortDate(b.startDate)} → {shortDate(b.endDate)}</p>
+                      <p className="text-xs text-slate-500">
+                        {(b.classDays || []).length ? [...b.classDays].sort((x, y) => WEEKDAYS.indexOf(x) - WEEKDAYS.indexOf(y)).map((d) => d.slice(0, 3)).join(', ') : 'No days set'}
+                        {b.classTime ? ` · ${b.classTime}` : ''}
                       </p>
                     </td>
-                    <td className="px-5 py-4 text-center">
-                      <span className="inline-flex items-center gap-1 text-slate-700 font-semibold">
-                        <FiUsers size={13} className="text-slate-400" /> {studentCount}/{batch.maxStudents || 50}
-                      </span>
+                    <td className="px-4 py-3.5">
+                      <p className="text-sm font-semibold tabular-nums text-slate-800">{used}<span className="font-normal text-slate-400">{max ? ` / ${max}` : ' students'}</span></p>
+                      {max > 0 && <div className="mt-1.5 h-1.5 w-24 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Seats filled">
+                        <div className={`h-full rounded-full ${pct >= 100 ? 'bg-rose-500' : 'bg-[#41bfb8]'}`} style={{ width: `${pct}%` }} />
+                      </div>}
                     </td>
-                    <td className="px-5 py-4 text-center text-slate-500">
-                      <div className="text-[11px]">
-                        <span>{batch.startDate ? new Date(batch.startDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '-'}</span>
-                        <span className="mx-1">→</span>
-                        <span>{batch.endDate ? new Date(batch.endDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '-'}</span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 text-center">
-                      <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase border ${getStatusColor(batch.status)}`}>
-                        {batch.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center justify-center gap-1.5">
-                        <button
-                          onClick={() => {
-                            setEditModal(batch);
-                            setEditForm({
-                              id: batch.id || '',
-                              name: batch.name || '',
-                              status: batch.status,
-                              maxStudents: batch.maxStudents || 50,
-                              startDate: batch.startDate?.split('T')[0] || '',
-                              endDate: batch.endDate?.split('T')[0] || '',
-                              mentorId: (typeof batch.mentorId === 'object' ? batch.mentorId?._id : batch.mentorId) || '',
-                              classTime: batch.classTime || '',
-                              classDays: batch.classDays || [],
-                            });
-                          }}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition"
-                          title="Edit"
-                        >
-                          <FiEdit2 size={14} />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(batch.id)}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
-                          title="Delete"
-                        >
-                          <FiTrash2 size={14} />
-                        </button>
+                    <td className="px-4 py-3.5"><StatusBadge status={b.status} /></td>
+                    <td className="px-4 py-3.5">
+                      <div className="flex justify-end gap-1">
+                        <Link href={`${base}/edit/${encodeURIComponent(b.id)}`} aria-label={`Edit ${b.id}`} title="Edit" className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-teal-50 hover:text-teal-700"><FiEdit2 size={15} /></Link>
+                        <button onClick={() => setRemoving(b)} aria-label={`Delete ${b.id}`} title="Delete" className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"><FiTrash2 size={15} /></button>
                       </div>
                     </td>
                   </tr>
@@ -334,157 +230,33 @@ export default function AllBatchesPage() {
               })}
             </tbody>
           </table>
-        )}
+        </div>
       </div>
 
-      {/* Edit Modal */}
-      {editModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setEditModal(null)}>
-          <div className="bg-white rounded-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <h2 className="text-lg font-bold text-slate-800 mb-4">Edit Batch: {editModal.id}</h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Batch ID *</label>
-                <input value={editForm.id || ''} onChange={e => setEditForm({ ...editForm, id: e.target.value })}
-                  placeholder="e.g., WEB-01"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:border-teal-400 outline-none font-mono uppercase" />
-                <p className="text-[10px] text-slate-400 mt-1">Manually set. Changing this updates the unique batch identifier.</p>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Batch Name</label>
-                <input value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:border-teal-400 outline-none" />
-              </div>
-              {/* Mentor */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Mentor</label>
-                <select value={editForm.mentorId || ''} onChange={e => setEditForm({ ...editForm, mentorId: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:border-violet-400 outline-none bg-white">
-                  <option value="">No Mentor</option>
-                  {mentors.map(m => (
-                    <option key={m._id} value={m._id}>{m.name} — {m.designation || m.subject || ''}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Start Date</label>
-                  <input type="date" value={editForm.startDate} onChange={e => setEditForm({ ...editForm, startDate: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:border-teal-400 outline-none" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">End Date</label>
-                  <input type="date" value={editForm.endDate} onChange={e => setEditForm({ ...editForm, endDate: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:border-teal-400 outline-none" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Status</label>
-                  <select value={editForm.status} onChange={e => setEditForm({ ...editForm, status: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:border-teal-400 outline-none bg-white">
-                    <option value="upcoming">Upcoming</option>
-                    <option value="active">Active</option>
-                    <option value="completed">Completed</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Max Students</label>
-                  <input type="number" value={editForm.maxStudents} onChange={e => setEditForm({ ...editForm, maxStudents: parseInt(e.target.value) })}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:border-teal-400 outline-none" />
-                </div>
-              </div>
-              {/* Class Time */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Class Time</label>
-                <input value={editForm.classTime || ''} onChange={e => setEditForm({ ...editForm, classTime: e.target.value })}
-                  placeholder="e.g., 09:00 PM - 11:00 PM"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:border-amber-400 outline-none" />
-              </div>
-              {/* Class Days */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Class Days</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {WEEKDAYS.map(day => {
-                    const isSelected = (editForm.classDays || []).includes(day);
-                    return (
-                      <button key={day} type="button"
-                        onClick={() => setEditForm(prev => ({
-                          ...prev,
-                          classDays: isSelected
-                            ? (prev.classDays || []).filter(d => d !== day)
-                            : [...(prev.classDays || []), day],
-                        }))}
-                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition border ${
-                          isSelected
-                            ? 'bg-amber-500 text-white border-amber-500'
-                            : 'bg-white text-slate-500 border-slate-200 hover:border-amber-300'
-                        }`}>
-                        {isSelected && <FiCheck size={10} className="inline mr-0.5" />}
-                        {day.slice(0, 3)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-            <div className="flex gap-3 mt-5">
-              <button onClick={() => setEditModal(null)} className="flex-1 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">Cancel</button>
-              <button onClick={handleEdit} disabled={saving} className="flex-1 py-2.5 bg-teal-500 text-white rounded-xl text-sm font-bold disabled:opacity-50 hover:bg-teal-600 transition">
-                {saving ? 'Saving...' : 'Save Changes'}
-              </button>
-            </div>
-          </div>
-        </div>
+      {removing && (
+        <ConfirmBox title="Delete this batch?" text={`Batch ${removing.id} will be removed. Its coming classes leave the schedule. Students in it stay enrolled in the course.`} busy={saving} onConfirm={confirmDelete} onCancel={() => setRemoving(null)} />
       )}
 
-      {/* Assign Batch Modal */}
-      {assignModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setAssignModal(false)}>
-          <div className="bg-white rounded-2xl w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
-            <h2 className="text-lg font-bold text-slate-800 mb-1">Assign Student to Batch</h2>
-            <p className="text-sm text-slate-500 mb-4">{unassigned.length} students without a batch</p>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Select Student</label>
-                <select
-                  value={selectedEnrollment}
-                  onChange={e => setSelectedEnrollment(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:border-teal-400 outline-none bg-white"
-                >
-                  <option value="">Choose student...</option>
-                  {unassigned.map(e => (
-                    <option key={e._id} value={e._id}>
-                      {e.studentId?.firstName || e.studentId?.name || 'Student'} — {e.courseId?.title || 'Course'}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Select Batch</label>
-                <select
-                  value={selectedBatchForAssign}
-                  onChange={e => setSelectedBatchForAssign(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:border-teal-400 outline-none bg-white"
-                >
-                  <option value="">Choose batch...</option>
-                  {batches.filter(b => b.status !== 'completed').map(b => (
-                    <option key={b._id} value={b._id}>
-                      {b.id} — {b.courseName} ({b.status})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="flex gap-3 mt-5">
-              <button onClick={() => setAssignModal(false)} className="flex-1 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">Cancel</button>
-              <button onClick={handleAssignBatch} disabled={saving} className="flex-1 py-2.5 bg-teal-500 text-white rounded-xl text-sm font-bold disabled:opacity-50 hover:bg-teal-600 transition">
-                {saving ? 'Assigning...' : 'Assign Batch'}
-              </button>
-            </div>
+      {assignOpen && (
+        <Modal title="Assign a student to a batch" subtitle={`${unassigned.length} students have no batch`} size="md" onClose={() => setAssignOpen(false)}
+          footer={<><Button variant="light" onClick={() => setAssignOpen(false)}>Cancel</Button><Button variant="teal" busy={saving} onClick={assign}>{saving ? 'Assigning…' : 'Assign'}</Button></>}>
+          <div className="space-y-4">
+            <Field label="Student">
+              <select value={pick.enrollment} onChange={(e) => setPick({ ...pick, enrollment: e.target.value })} className={inputClass}>
+                <option value="">Choose a student</option>
+                {unassigned.map((e) => <option key={e._id} value={e._id}>{[e.studentId?.firstName, e.studentId?.lastName].filter(Boolean).join(' ') || e.studentId?.name || 'Student'} — {e.courseId?.title || 'Course'}</option>)}
+              </select>
+            </Field>
+            <Field label="Batch">
+              <select value={pick.batch} onChange={(e) => setPick({ ...pick, batch: e.target.value })} className={inputClass}>
+                <option value="">Choose a batch</option>
+                {batches.filter((b) => b.status !== 'completed').map((b) => <option key={b._id} value={b._id}>{b.id} — {b.courseName} ({b.status})</option>)}
+              </select>
+            </Field>
           </div>
-        </div>
+        </Modal>
       )}
+      {toastNode}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import TopHeader from "@/components/sheard/TopHeader";
 import ReduxProviderWrapper from "@/components/ReduxProvaiderWrapper";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { SettingsProvider } from "@/context/SettingsContext";
+import ViewBar from "@/components/Shared/ViewBar";
 import MouseCursorEffect from "@/components/ui/MouseCursorEffect";
 import FacebookPixel from "@/components/sheard/FacebookPixel";
 
@@ -70,6 +71,7 @@ export default function RootLayout({ children }) {
               </Suspense>
               <MouseCursorEffect />
               {children}
+              <ViewBar />
             </SettingsProvider>
           </LanguageProvider>
         </ReduxProviderWrapper>

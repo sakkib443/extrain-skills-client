@@ -1,5 +1,6 @@
 'use client';
 
+import UploadInput from "@/components/Shared/UploadInput";
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDispatch } from 'react-redux';
@@ -93,16 +94,9 @@ export default function CreatePartner() {
                         <div className="space-y-2">
                             <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
                                 <FiImage className="text-[#41bfb8]" />
-                                Logo Image URL
+                                Logo
                             </label>
-                            <input
-                                type="url"
-                                required
-                                value={formData.image}
-                                onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                                placeholder="https://example.com/logo.png"
-                                className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#41bfb8]/20 focus:border-[#41bfb8] outline-none transition-all"
-                            />
+                            <UploadInput label="Logo" required value={formData.image} onChange={(image) => setFormData((f) => ({ ...f, image }))} />
                         </div>
 
                         {/* Link URL */}

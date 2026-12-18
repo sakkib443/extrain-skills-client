@@ -7,6 +7,7 @@ export const BUSINESS = {
   phone: "+880 1711-946614",
   phoneIntl: "+8801711946614",
   whatsapp: "8801711946614",
+  payNumber: "01753924093", // Send Money on the checkout page: bKash, Nagad and Rocket
   email: "info.exrainweb@gmail.com",
   address: "House 25, Road - 11, DIT Project, Merul Badda, Badda, Dhaka, Bangladesh",
   addressBn: "বাড়ি ২৫, রোড - ১১, ডিআইটি প্রজেক্ট, মেরুল বাড্ডা, বাড্ডা, ঢাকা",

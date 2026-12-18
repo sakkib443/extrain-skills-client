@@ -46,7 +46,7 @@ const UserLayout = ({ children }) => {
 
     // Page title: the menu's name for the section the page is in
     const TITLES = {
-        courses: 'My Courses', schedule: 'Class Schedule', payments: 'Payments', materials: 'Course Materials',
+        courses: 'My Courses', schedule: 'Class Schedule', payments: 'Payments', materials: 'Batch Materials',
         'my-progress': 'My Progress', exams: 'Exams', attendance: 'Attendance', marks: 'Results',
         assignments: 'Assignments', certificates: 'Certificates', notifications: 'Notifications',
         profile: 'Profile', support: 'Support',
@@ -71,7 +71,7 @@ const UserLayout = ({ children }) => {
                 <main className="min-h-screen transition-all duration-300 lg:ml-[260px]">
                     {/* ═══════ Top Header Bar ═══════ */}
                     <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200/60">
-                        <div className="flex items-center justify-between h-[64px] px-5 lg:px-7">
+                        <div className="flex items-center justify-between h-[64px] pl-[68px] pr-5 lg:px-7">
                             {/* Left Side — Page Title + Breadcrumb */}
                             <div className="flex items-center gap-3">
                                 <div>

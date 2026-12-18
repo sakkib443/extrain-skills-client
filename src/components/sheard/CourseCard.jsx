@@ -10,6 +10,8 @@ import { LuArrowRight, LuBookOpenCheck, LuCirclePlay, LuClock, LuEye, LuMonitorP
 import { HiOutlinePlayCircle, HiOutlineCheckCircle } from "react-icons/hi2";
 import { useSettings } from "@/context/SettingsContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { durationText, isRecorded, typeLabel } from "@/lib/courseFormat";
+import { checkoutHref, courseHref } from "@/lib/courseLink";
 
 const toBn = (n) => new Intl.NumberFormat("bn-BD").format(n);
 
@@ -39,7 +41,7 @@ const CourseCard = ({ course, isGridView = true }) => {
 
             {/* Left - Image Section */}
             <div className="relative w-full md:w-[320px] h-[200px] md:h-auto md:min-h-[220px] flex-shrink-0 overflow-hidden">
-              <Link href={`/courses/${courseId}`}>
+              <Link href={courseHref(course)}>
                 <Image
                   width={320}
                   height={220}
@@ -88,7 +90,7 @@ const CourseCard = ({ course, isGridView = true }) => {
                 </div>
 
                 {/* Title */}
-                <Link href={`/courses/${courseId}`}>
+                <Link href={courseHref(course)}>
                   <h3 className="text-xl font-bold text-gray-800 outfit-semibold line-clamp-2 group-hover:text-[#41bfb8] transition-colors duration-300 leading-snug mb-3">
                     {course.title}
                   </h3>
@@ -143,14 +145,14 @@ const CourseCard = ({ course, isGridView = true }) => {
               {/* Action Buttons */}
               <div className="space-y-2">
                 <Link
-                  href={`/courses/${courseId}`}
+                  href={courseHref(course)}
                   className="w-full flex items-center justify-center gap-2 bg-[#41bfb8] hover:bg-[#38a89d] text-white px-4 py-2.5 rounded-md font-medium text-sm work transition-all duration-300"
                 >
                   <LuEye className="text-lg" />
                   <span>View Details</span>
                 </Link>
                 <Link
-                  href={`/checkout/${courseId}`}
+                  href={checkoutHref(course)}
                   className="w-full flex items-center justify-center gap-2 border border-gray-200 bg-white text-[#EA580C] hover:bg-[#EA580C] hover:text-white hover:border-[#EA580C] px-4 py-2.5 rounded-md font-medium text-sm work transition-all duration-300"
                 >
                   <FiShoppingCart className="text-lg" />
@@ -169,9 +171,13 @@ const CourseCard = ({ course, isGridView = true }) => {
   const months = Number(course.durationMonth) || 0;
   const lessons = Number(course.lectures) || 0;
   const students = Number(course.totalStudentsEnroll) || 0;
+  const recorded = isRecorded(course);
+  const watchTime = durationText(course.totalDurationMinutes, isBn);
+  // A recorded course is measured in watch time and videos; a live one in months and classes
   const meta = [
-    months && { Icon: LuClock, text: isBn ? `${num(months)} মাস` : `${months} months` },
-    lessons && { Icon: LuCirclePlay, text: isBn ? `${num(lessons)} ক্লাস` : `${lessons} lessons` },
+    recorded && watchTime && { Icon: LuClock, text: watchTime },
+    !recorded && months && { Icon: LuClock, text: isBn ? `${num(months)} মাস` : `${months} months` },
+    lessons && { Icon: LuCirclePlay, text: recorded ? (isBn ? `${num(lessons)}টি ভিডিও` : `${lessons} videos`) : isBn ? `${num(lessons)} ক্লাস` : `${lessons} lessons` },
     students && { Icon: LuUsers, text: `${num(students)}+` },
   ].filter(Boolean);
   const hasOffer = course.offerPrice && course.offerPrice !== course.fee;
@@ -179,11 +185,11 @@ const CourseCard = ({ course, isGridView = true }) => {
 
   return (
     <Link
-      href={`/courses/${courseId}`}
-      className="group relative flex h-full w-full flex-col rounded-md border border-gray-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-1.5 hover:border-[#EA580C]/30 hover:shadow-[0_24px_48px_-12px_rgba(234,88,12,0.25)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#EA580C]"
+      href={courseHref(course)}
+      className="group relative flex h-full w-full flex-col overflow-hidden rounded-md border border-gray-200/80 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-[#EA580C]/30 hover:shadow-[0_24px_48px_-12px_rgba(234,88,12,0.25)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#EA580C]"
     >
       {/* Image */}
-      <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-gray-100">
+      <div className="relative aspect-[16/9] overflow-hidden bg-gray-100">
         <Image
           fill
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
@@ -194,41 +200,35 @@ const CourseCard = ({ course, isGridView = true }) => {
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/0 to-black/10" />
 
         {course.type && (
-          <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-md bg-white/20 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/30 backdrop-blur-md">
-            <TypeIcon aria-hidden="true" className="text-sm" />
-            {course.type}
-          </span>
-        )}
-        {course.rating && (
-          <span className="absolute right-3 top-3 flex items-center gap-1 rounded-md bg-white px-2.5 py-1.5 text-xs font-bold text-gray-900 shadow-sm">
-            <FaStar className="text-[#F59E0B]" aria-hidden="true" />
-            {course.rating}
-            {course.totalRating && <span className="font-medium text-gray-500">({course.totalRating})</span>}
+          <span className={`absolute left-2.5 top-2.5 flex items-center gap-1 rounded ${recorded ? "bg-[#0b7f79]" : "bg-black/65"} px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-md`}>
+            <TypeIcon aria-hidden="true" className="text-xs" />
+            {typeLabel(course, isBn)}
           </span>
         )}
 
         {/* Price */}
-        <div className="absolute bottom-3 left-3 flex items-baseline gap-2 rounded-md bg-[#EA580C] px-3.5 py-2 text-white shadow-lg shadow-black/20">
-          <span className="text-lg font-bold leading-none">{hasOffer ? course.offerPrice : course.fee}</span>
-          {hasOffer && <span className="text-xs leading-none text-white/75 line-through">{course.fee}</span>}
+        <div className="absolute bottom-2.5 left-2.5 flex items-baseline gap-1.5 rounded bg-[#EA580C] px-2.5 py-1 text-white">
+          <span className="text-sm font-bold leading-none">{hasOffer ? course.offerPrice : course.fee}</span>
+          {hasOffer && <span className="text-[10px] leading-none text-white/75 line-through">{course.fee}</span>}
         </div>
       </div>
 
       {/* Body */}
-      <div className="flex flex-1 flex-col px-2 pb-2 pt-4">
+      <div className="flex flex-1 flex-col px-3.5 pb-3 pt-3">
         <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#EA580C]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#EA580C]" />
           {getCategoryName(course.category)}
+          {course.courseKind === "short" && <span className="rounded bg-[#0b7f79]/10 px-1.5 py-0.5 text-[10px] font-bold normal-case tracking-normal text-[#0b7f79]">{isBn ? "শর্ট কোর্স" : "Short course"}</span>}
         </span>
 
-        <h3 className="mt-2 line-clamp-2 text-lg font-semibold leading-snug text-gray-900 transition-colors group-hover:text-[#EA580C]">
+        <h3 className="mt-1.5 line-clamp-2 text-base font-semibold leading-snug text-gray-900 transition-colors group-hover:text-[#EA580C]">
           {course.title}
         </h3>
 
         {meta.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {meta.map(({ Icon, text }) => (
-              <span key={text} className="flex items-center gap-1.5 rounded-md bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-600">
+              <span key={text} className="flex items-center gap-1.5 rounded-md bg-gray-50 px-2 py-1 text-xs font-medium text-gray-600">
                 <Icon aria-hidden="true" className="text-sm text-[#41bfb8]" />
                 {text}
               </span>
@@ -236,10 +236,10 @@ const CourseCard = ({ course, isGridView = true }) => {
           </div>
         )}
 
-        <div className="mt-auto flex items-center justify-between pt-5">
+        <div className="mt-auto flex items-center justify-between pt-3">
           <span className="text-sm font-semibold text-gray-900">{isBn ? "বিস্তারিত দেখুন" : "View details"}</span>
-          <span className="flex h-10 w-10 items-center justify-center rounded-md bg-gray-900 text-white transition-all duration-300 group-hover:-rotate-45 group-hover:bg-[#EA580C]">
-            <LuArrowRight aria-hidden="true" className="text-lg" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-gray-900 text-white transition-all duration-300 group-hover:-rotate-45 group-hover:bg-[#EA580C]">
+            <LuArrowRight aria-hidden="true" className="text-base" />
           </span>
         </div>
       </div>

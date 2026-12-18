@@ -678,3 +678,47 @@
 @media (prefers-reduced-motion: reduce) {
   .buy-nudge { animation: none; }
 }
+
+/* Softer dark text: near-black text becomes a gentle grey (only text, backgrounds stay as they are) */
+body { color: #374151; }
+.text-black, .text-gray-900, .text-slate-900 { color: #374151; }
+.text-gray-800, .text-slate-800 { color: #4b5563; }
+
+/* Learn page dark mode: switched by the .learn-dark class on the page wrapper */
+.learn-dark { color-scheme: dark; background: #0b0f14 !important; }
+.learn-dark .bg-\[\#f6f7f9\] { background: #0b0f14; }
+.learn-dark .bg-white { background-color: #131a22; }
+.learn-dark .bg-slate-50 { background-color: #182029; }
+.learn-dark .bg-slate-100 { background-color: #1e2832; }
+.learn-dark .bg-slate-200 { background-color: #2a3541; }
+.learn-dark .hover\:bg-slate-50:hover, .learn-dark .hover\:bg-slate-100:hover { background-color: #1e2832; }
+.learn-dark .group:hover .group-hover\:bg-slate-200 { background-color: #2a3541; }
+.learn-dark .border-slate-100, .learn-dark .border-slate-200, .learn-dark .border-slate-200\/70, .learn-dark .border-slate-300 { border-color: #263240; }
+.learn-dark .ring-slate-200 { --tw-ring-color: #263240; }
+.learn-dark .text-slate-900, .learn-dark .text-slate-800 { color: #eef2f6; }
+.learn-dark .text-slate-700 { color: #d3dbe4; }
+.learn-dark .text-slate-600 { color: #b3bfcc; }
+.learn-dark .text-slate-500 { color: #93a1b1; }
+.learn-dark .text-slate-400 { color: #738295; }
+.learn-dark .text-slate-300 { color: #536173; }
+.learn-dark .hover\:text-slate-900:hover, .learn-dark .hover\:text-slate-800:hover { color: #ffffff; }
+.learn-dark .hover\:border-slate-400:hover { border-color: #5b6b7e; }
+.learn-dark .border-slate-900 { border-color: #eef2f6; }
+.learn-dark .learn-mark { background-color: #eef2f6; color: #0b0f14; }
+.learn-dark .learn-mark:hover { background-color: #ffffff; }
+.learn-dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.14); }
+.learn-dark .text-emerald-700 { color: #6ee7b7; }
+.learn-dark .ring-emerald-200 { --tw-ring-color: rgba(16, 185, 129, 0.35); }
+.learn-dark .bg-\[\#EA580C\]\/10, .learn-dark .bg-orange-50\/60 { background-color: rgba(234, 88, 12, 0.12); }
+.learn-dark .bg-slate-900\/40 { background-color: rgba(0, 0, 0, 0.6); }
+.learn-dark ::-webkit-scrollbar-thumb { background: #2a3541; }
+.learn-dark .lg\:border-slate-200 { border-color: #263240; }
+.learn-dark * { scrollbar-color: #2a3541 transparent; }
+
+
+/* Admin: the page takes the space of a folded sidebar */
+@media (min-width: 1024px) {
+  html[data-admin-collapsed] .admin-main {
+    margin-left: 72px;
+  }
+}

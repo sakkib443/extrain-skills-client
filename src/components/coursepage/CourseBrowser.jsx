@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
-import { LuChevronDown, LuLayoutGrid, LuMonitorPlay, LuRadio, LuSearch, LuSearchX, LuShapes, LuSparkles, LuX } from "react-icons/lu";
+import { LuBookOpen, LuChevronDown, LuLayoutGrid, LuZap, LuMonitorPlay, LuRadio, LuSearch, LuSearchX, LuShapes, LuSparkles, LuX } from "react-icons/lu";
 import CourseCard from "@/components/sheard/CourseCard";
 import { setSelectedCategories } from "@/redux/categorySlice";
 import { useLanguage } from "@/context/LanguageContext";
@@ -14,6 +14,14 @@ const TYPES = [
   { value: "Online", Icon: LuRadio, en: "Online", bn: "অনলাইন" },
   { value: "Recorded", Icon: LuMonitorPlay, en: "Recorded", bn: "রেকর্ডেড" },
 ];
+
+// Full courses and short courses; courses saved before this existed are full courses
+const KINDS = [
+  { value: "All", Icon: LuLayoutGrid, en: "All Courses", bn: "সব কোর্স" },
+  { value: "full", Icon: LuBookOpen, en: "Full Course", bn: "ফুল কোর্স" },
+  { value: "short", Icon: LuZap, en: "Short Course", bn: "শর্ট কোর্স" },
+];
+const kindOf = (course) => (course.courseKind === "short" ? "short" : "full");
 
 const SORTS = [
   { value: "default", en: "Recommended", bn: "আমাদের বাছাই" },
@@ -61,6 +69,10 @@ const CourseBrowser = () => {
   const urlType = searchParams.get("type");
   const urlCategory = searchParams.get("category");
   const validType = (value) => (TYPES.some((type) => type.value === value) ? value : "All");
+  const urlKind = searchParams.get("kind");
+  const validKind = (value) => (KINDS.some((kind) => kind.value === value) ? value : "All");
+  const [selectedKind, setSelectedKind] = useState(() => validKind(urlKind));
+  const [seenUrlKind, setSeenUrlKind] = useState(urlKind);
   const [selectedType, setSelectedType] = useState(() => validType(urlType));
   const [seenUrlType, setSeenUrlType] = useState(urlType);
   const [search, setSearch] = useState("");
@@ -70,6 +82,11 @@ const CourseBrowser = () => {
   if (urlType !== seenUrlType) {
     setSeenUrlType(urlType);
     setSelectedType(validType(urlType));
+  }
+
+  if (urlKind !== seenUrlKind) {
+    setSeenUrlKind(urlKind);
+    setSelectedKind(validKind(urlKind));
   }
 
   useEffect(() => {
@@ -83,11 +100,12 @@ const CourseBrowser = () => {
   const matchesSearch = (course) =>
     !query || [course.title, course.technology, categoryName(course.category)].some((text) => text?.toLowerCase().includes(query));
   const matchesType = (course, type) => type === "All" || course.type === type;
+  const matchesKind = (course, kind) => kind === "All" || kindOf(course) === kind;
   const matchesCategory = (course, name) => !name || categoryName(course.category) === name;
 
   const offered = courses.filter((course) => course && course.type !== "Offline");
   const searched = offered.filter(matchesSearch);
-  const results = searched.filter((course) => matchesType(course, selectedType) && matchesCategory(course, activeCategory));
+  const results = searched.filter((course) => matchesKind(course, selectedKind) && matchesType(course, selectedType) && matchesCategory(course, activeCategory));
   if (SORTERS[sortBy]) results.sort(SORTERS[sortBy]);
 
   // Only categories that have a course (or the one already picked)
@@ -95,8 +113,9 @@ const CourseBrowser = () => {
     (c) => c.name !== "All" && (c.name === activeCategory || offered.some((course) => categoryName(course.category) === c.name))
   );
 
-  const hasFilters = selectedType !== "All" || activeCategory || query;
+  const hasFilters = selectedKind !== "All" || selectedType !== "All" || activeCategory || query;
   const clearAll = () => {
+    setSelectedKind("All");
     setSelectedType("All");
     setSearch("");
     dispatch(setSelectedCategories([]));
@@ -106,20 +125,42 @@ const CourseBrowser = () => {
     <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
       {/* One slim line of filters */}
       <div className="flex flex-col gap-3 border-b border-gray-200 py-4 lg:flex-row lg:items-center lg:justify-between">
-        <div role="group" aria-label={isBn ? "ক্লাসের ধরন" : "Class type"} className="inline-flex flex-wrap gap-1 self-start rounded-md border border-gray-200 bg-gray-50 p-1 lg:self-auto">
+        <div role="group" aria-label={isBn ? "কোর্স ফিল্টার" : "Course filter"} className="inline-flex max-w-full flex-nowrap items-center gap-0.5 self-start overflow-x-auto whitespace-nowrap rounded-md border border-gray-200 bg-gray-50 p-1 lg:shrink-0 lg:self-auto">
           {TYPES.map(({ value, Icon, ...text }) => {
-            const active = selectedType === value;
+            // "All" is on only when neither the class type nor the course kind is narrowed
+            const active = value === "All" ? selectedType === "All" && selectedKind === "All" : selectedType === value;
             return (
               <button
                 key={value}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setSelectedType(value)}
-                className={`inline-flex cursor-pointer items-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition-all ${
+                onClick={() => {
+                  setSelectedType(value);
+                  if (value === "All") setSelectedKind("All");
+                }}
+                className={`inline-flex cursor-pointer shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2 text-[13px] font-semibold transition-all ${
                   active ? "bg-[#EA580C] text-white shadow-md shadow-[#EA580C]/25" : "text-gray-600 hover:bg-white hover:text-[#EA580C]"
                 } ${bengaliClass}`}
               >
-                <Icon aria-hidden="true" className="text-base" />
+                <Icon aria-hidden="true" className="hidden text-base xl:block" />
+                {text[lang]}
+              </button>
+            );
+          })}
+          <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-gray-300" />
+          {KINDS.filter((kind) => kind.value !== "All").map(({ value, Icon, ...text }) => {
+            const active = selectedKind === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedKind(active ? "All" : value)}
+                className={`inline-flex cursor-pointer shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2 text-[13px] font-semibold transition-all ${
+                  active ? "bg-[#0b7f79] text-white shadow-md shadow-[#0b7f79]/25" : "text-gray-600 hover:bg-white hover:text-[#0b7f79]"
+                } ${bengaliClass}`}
+              >
+                <Icon aria-hidden="true" className="hidden text-base xl:block" />
                 {text[lang]}
               </button>
             );
@@ -170,13 +211,13 @@ const CourseBrowser = () => {
 
       {/* Courses */}
       {loading ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-[420px] animate-pulse rounded-md bg-gray-100" />
           ))}
         </div>
       ) : results.length > 0 ? (
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {results.map((course, i) => (
             <li key={course._id || course.id} className="course-in" style={{ animationDelay: `${i * 60}ms` }}>
               <CourseCard course={course} />

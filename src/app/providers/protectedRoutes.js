@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { FiLoader } from "react-icons/fi";
+import { endView } from "@/lib/viewAs";
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
@@ -25,10 +26,15 @@ function isTokenExpired(token) {
   return Date.now() >= payload.exp * 1000;
 }
 
-// Force logout helper
+// Force logout helper. A super admin whose look at someone's panel ran out gets their own login back instead.
 function forceLogout() {
+  if (endView()) {
+    window.location.href = "/dashboard/admin";
+    return true;
+  }
   localStorage.removeItem('token');
   localStorage.removeItem('user');
+  return false;
 }
 
 const ProtectedRoute = ({ children, role, allowedRoles = [] }) => {
@@ -49,8 +55,7 @@ const ProtectedRoute = ({ children, role, allowedRoles = [] }) => {
 
     // Check if JWT is expired (client-side check)
     if (isTokenExpired(token)) {
-      forceLogout();
-      router.replace("/login?reason=session_expired");
+      if (!forceLogout()) router.replace("/login?reason=session_expired");
       return;
     }
 
@@ -62,8 +67,7 @@ const ProtectedRoute = ({ children, role, allowedRoles = [] }) => {
 
       if (!res.ok) {
         // Token invalid on server
-        forceLogout();
-        router.replace("/login?reason=session_expired");
+        if (!forceLogout()) router.replace("/login?reason=session_expired");
         return;
       }
       // The server hands back a fresh login on each visit, so someone who keeps using the site stays signed in
@@ -135,8 +139,7 @@ const ProtectedRoute = ({ children, role, allowedRoles = [] }) => {
     const interval = setInterval(() => {
       const token = localStorage.getItem("token");
       if (!token || isTokenExpired(token)) {
-        forceLogout();
-        window.location.href = "/login?reason=session_expired";
+        if (!forceLogout()) window.location.href = "/login?reason=session_expired";
       }
     }, 60000); // Check every 60 seconds
 
@@ -156,8 +159,7 @@ const ProtectedRoute = ({ children, role, allowedRoles = [] }) => {
         try {
           const data = await cloned.json();
           if (data.message?.includes('Unauthorized') || data.message?.includes('expired') || data.message?.includes('Invalid')) {
-            forceLogout();
-            window.location.href = "/login?reason=session_expired";
+            if (!forceLogout()) window.location.href = "/login?reason=session_expired";
           }
         } catch (e) { }
       }

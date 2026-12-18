@@ -4,10 +4,11 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { FaStar } from "react-icons/fa";
 import {
-  LuUsers, LuShoppingCart, LuPlay, LuLoader, LuCheck, LuWallet,
+  LuUsers, LuShoppingCart, LuPlay, LuLoader, LuCheck, LuWallet, LuMonitorPlay, LuRadio, LuZap, LuClock, LuCirclePlay, LuInfinity,
 } from "react-icons/lu";
 import SectionDecor from "@/components/Home/SectionDecor";
 import CoursePreview from "./CoursePreview";
+import { durationText, isRecorded, typeLabel } from "@/lib/courseFormat";
 
 const rise = (delay = 0) => ({
   initial: { opacity: 0, y: 20 },
@@ -20,6 +21,18 @@ const CourseHero = ({ course, instructor, categoryName, isEnrolled, enrolling, o
   // Six highlights: the course's own process steps, or its curriculum
   const highlights = (course.roadmap?.length ? course.roadmap.map((step) => step.title) : course.curriculum || []).slice(0, 6);
   const hasOffer = course.offerPrice && course.offerPrice !== course.fee;
+  const recorded = isRecorded(course);
+  const TypeIcon = recorded ? LuMonitorPlay : LuRadio;
+  const watchTime = durationText(course.totalDurationMinutes, bn);
+  const videos = Number(course.lectures) || 0;
+  // What a recorded course is made of, in plain numbers
+  const facts = recorded
+    ? [
+        videos > 0 && { Icon: LuCirclePlay, text: bn ? `${new Intl.NumberFormat("bn-BD").format(videos)}টি ভিডিও ক্লাস` : `${videos} video lessons` },
+        watchTime && { Icon: LuClock, text: bn ? `মোট ${watchTime}` : `${watchTime} in total` },
+        { Icon: LuInfinity, text: bn ? "যেকোনো সময়, নিজের গতিতে দেখুন" : "Watch any time, at your own pace" },
+      ].filter(Boolean)
+    : [];
 
   const admit = "flex items-center justify-center gap-2 rounded-md bg-[#EA580C] px-8 py-3.5 text-lg font-bold text-white shadow-lg transition-colors hover:bg-[#C2410C]";
 
@@ -42,15 +55,38 @@ const CourseHero = ({ course, instructor, categoryName, isEnrolled, enrolling, o
 
         <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
           <motion.div {...rise()}>
-            <h1 className="outfit text-balance text-3xl font-bold leading-tight text-gray-900 lg:text-[2.5rem]">{course.title}</h1>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <span className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold text-white ${recorded ? "bg-[#0b7f79]" : "bg-[#EA580C]"}`}>
+                <TypeIcon aria-hidden="true" className="text-sm" />
+                {typeLabel(course, bn)}
+              </span>
+              {course.courseKind === "short" && (
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-bold text-[#0b7f79] ring-1 ring-inset ring-[#0b7f79]/30">
+                  <LuZap aria-hidden="true" className="text-sm" />
+                  {bn ? "শর্ট কোর্স" : "Short course"}
+                </span>
+              )}
+            </div>
+            <h1 className="outfit text-balance text-3xl font-bold leading-tight text-gray-900 lg:text-[2rem]">{course.title}</h1>
 
             {/* Earning line */}
-            <p className="mt-3 flex items-start gap-2.5 text-lg font-semibold leading-snug text-[#C2410C]">
-              <LuWallet aria-hidden="true" className="mt-0.5 shrink-0 text-xl" />
+            <p className="mt-3 flex items-start gap-2 text-base font-semibold leading-snug text-[#C2410C]">
+              <LuWallet aria-hidden="true" className="mt-0.5 shrink-0 text-lg" />
               {course.tagline || (bn ? "স্কিল শিখুন, কাজ দেখান, আর আয় শুরু করুন" : "Learn the skill, show your work and start earning")}
             </p>
 
-            <p className="mt-3 max-w-2xl leading-relaxed text-gray-600">{course.courseOverview || course.details}</p>
+            <p className="mt-3 max-w-2xl text-[15px] leading-7 text-gray-600">{course.courseOverview || course.details}</p>
+
+            {facts.length > 0 && (
+              <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-gray-800">
+                {facts.map(({ Icon, text }) => (
+                  <li key={text} className="flex items-center gap-2">
+                    <Icon aria-hidden="true" className="text-lg text-[#0b7f79]" />
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            )}
 
             {(course.totalRating > 0 || course.totalStudentsEnroll > 0 || instructor?.name) && (
               <div className="mt-3 flex flex-wrap items-center gap-4 text-sm font-semibold text-gray-700">

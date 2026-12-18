@@ -7,7 +7,7 @@ import MentorSidebar from '@/components/Mentor/MentorSidebar';
 import ProtectedRoute from '@/app/providers/protectedRoutes';
 import {
   FiUser, FiLogOut, FiChevronDown,
-  FiSearch, FiBell, FiHelpCircle,
+  FiSearch, FiBell, FiLock,
 } from 'react-icons/fi';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
@@ -56,10 +56,12 @@ const MentorLayout = ({ children }) => {
   };
 
   const getPageTitle = () => {
-    const segments = pathname.split('/').filter(Boolean);
+    // A database id in the address is not a title
+    const segments = pathname.split('/').filter((s) => s && !/^[a-f0-9]{24}$/.test(s));
     const last = segments[segments.length - 1];
     if (last === 'mentor') return 'Dashboard';
     if (last === 'my-batches') return 'My Batches';
+    if (last === 'password') return 'Change Password';
     return last?.charAt(0).toUpperCase() + last?.slice(1).replace(/-/g, ' ') || 'Dashboard';
   };
 
@@ -76,10 +78,10 @@ const MentorLayout = ({ children }) => {
         <MentorSidebar />
 
         {/* Main Content */}
-        <main className="min-h-screen transition-all duration-300 lg:ml-[260px]">
+        <main className="admin-main min-h-screen transition-all duration-300 lg:ml-[260px]">
           {/* Top Header Bar */}
           <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200/60">
-            <div className="flex items-center justify-between h-[64px] px-5 lg:px-7">
+            <div className="flex items-center justify-between h-[64px] pl-[68px] pr-5 lg:px-7">
               {/* Left Side — Page Title */}
               <div className="flex items-center gap-3">
                 <div>
@@ -154,7 +156,7 @@ const MentorLayout = ({ children }) => {
                       <div className="py-1">
                         {[
                           { icon: FiUser, label: 'My Profile', href: '/dashboard/mentor/profile' },
-                          { icon: FiHelpCircle, label: 'Help Center', href: '/dashboard/mentor/messages' },
+                          { icon: FiLock, label: 'Change Password', href: '/dashboard/mentor/password' },
                         ].map((item) => {
                           const Icon = item.icon;
                           return (

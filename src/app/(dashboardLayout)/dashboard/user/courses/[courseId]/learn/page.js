@@ -1,5 +1,6 @@
 'use client';
 
+import { fileLink } from "@/components/materials/folders";
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -291,7 +292,7 @@ export default function CoursePlayerPage() {
                                 <video
                                     ref={videoRef}
                                     key={currentLesson._id}
-                                    src={currentLesson.videoUrl}
+                                    src={fileLink(currentLesson.videoUrl)}
                                     controls
                                     className="w-full h-full"
                                     autoPlay

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { FiCalendar, FiClock, FiExternalLink, FiPlus, FiVideo } from 'react-icons/fi';
 import { CLASS_STATES, calendarLink, canJoin, classState, clock, dateText, useNow, weekday } from './student';
 import { Avatar } from './ui';
@@ -7,7 +8,8 @@ import { Avatar } from './ui';
 const pad = (n) => String(n).padStart(2, '0');
 
 // The student's next class, with a countdown and the join button, on a soft light card
-export default function NextClass({ cls, total, number }) {
+// `manage`: for the mentor, where the class link is added
+export default function NextClass({ cls, total, number, manage }) {
   const now = useNow(1000);
 
   if (!cls) {
@@ -16,7 +18,7 @@ export default function NextClass({ cls, total, number }) {
         <Glow />
         <p className="relative text-xs font-semibold uppercase tracking-[0.14em] text-teal-600">Next class</p>
         <h2 className="relative mt-2 text-xl font-bold text-slate-900 outfit">No class planned yet</h2>
-        <p className="relative mt-1 max-w-md text-sm text-slate-500">When your batch gets its class dates, the next class and its countdown show here.</p>
+        <p className="relative mt-1 max-w-md text-sm text-slate-500">When your batch has its class days and time, the next class and its countdown show here.</p>
       </section>
     );
   }
@@ -87,9 +89,11 @@ export default function NextClass({ cls, total, number }) {
               <a href={cls.meetingLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-teal-600/25 transition hover:bg-teal-700">
                 <FiVideo size={15} aria-hidden="true" /> Join class
               </a>
+            ) : manage ? (
+              <Link href={manage} className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-teal-600/25 transition hover:bg-teal-700"><FiVideo size={15} aria-hidden="true" /> Add class link</Link>
             ) : (
               <span className="inline-flex items-center gap-2 rounded-lg bg-white/80 px-3.5 py-2.5 text-xs font-medium text-slate-500 ring-1 ring-inset ring-slate-200/80 backdrop-blur">
-                <FiVideo size={14} className="text-teal-600" aria-hidden="true" /> Join link opens 30 min before class
+                <FiVideo size={14} className="text-teal-600" aria-hidden="true" /> The class link shows here before the class
               </span>
             )}
             <a href={calendarLink(cls)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-medium text-teal-700 transition hover:bg-teal-50">

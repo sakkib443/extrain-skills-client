@@ -1,5 +1,6 @@
 'use client';
 
+import { authHeaders } from '@/components/Admin/course/adminUi';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -37,8 +38,8 @@ export default function SeminarRegistrations() {
     try {
       const [semRes, regRes, statRes] = await Promise.all([
         fetch(`${API_BASE}/seminars/${id}`),
-        fetch(`${API_BASE}/seminars/${id}/registrations?limit=200`),
-        fetch(`${API_BASE}/seminars/${id}/registrations/stats`),
+        fetch(`${API_BASE}/seminars/${id}/registrations?limit=200`, { headers: authHeaders() }),
+        fetch(`${API_BASE}/seminars/${id}/registrations/stats`, { headers: authHeaders() }),
       ]);
       const semData = await semRes.json();
       const regData = await regRes.json();
@@ -61,7 +62,7 @@ export default function SeminarRegistrations() {
     try {
       await fetch(`${API_BASE}/seminars/registrations/${regId}/call-status`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({ callStatus, callNotes }),
       });
       setRegistrations(prev =>

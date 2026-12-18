@@ -12,7 +12,7 @@ import { request } from "@/components/Admin/orders/orderUtils";
 
 const DONE = new Set(["paid", "ordered"]);
 const STAGES = {
-  form: { label: "Filled the form", tint: "bg-slate-100 text-slate-600" },
+  form: { label: "Started the checkout", tint: "bg-slate-100 text-slate-600" },
   paying: { label: "On the payment page", tint: "bg-sky-50 text-sky-700" },
   left: { label: "Left the payment page", tint: "bg-amber-50 text-amber-700" },
   cancelled: { label: "Cancelled the payment", tint: "bg-orange-50 text-orange-700" },
@@ -309,6 +309,7 @@ const IncompleteOrdersPage = () => {
                                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.tint}`}>{s.label}</span>
                                         <span className="text-xs text-slate-500">{dateTime(a.t)}</span>
                                         {a.source === "course-page" && <span className="text-xs text-slate-400">· from the course page</span>}
+                                        {a.source === "checkout" && <span className="text-xs text-slate-400">· from the checkout page</span>}
                                       </div>
                                       <p className="mt-1 text-sm text-slate-700">
                                         {a.courseTitle || "Course"}

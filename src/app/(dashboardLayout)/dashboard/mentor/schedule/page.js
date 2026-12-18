@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { fileLink } from '@/components/materials/folders';
 import {
   FiCalendar, FiPlus, FiEdit3, FiVideo, FiLink, FiFileText, FiTrash2,
   FiLoader, FiClock, FiUsers, FiSave, FiX, FiChevronDown, FiExternalLink,
@@ -309,7 +310,7 @@ export default function MentorSchedulePage() {
                         {cls.materials.map((m, i) => (
                           <div key={i} className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-lg border border-slate-100 group">
                             <FiFileText size={12} className="text-teal-500" />
-                            <a href={m.fileUrl} target="_blank" rel="noreferrer" className="text-xs text-slate-700 font-medium hover:text-teal-600">
+                            <a href={fileLink(m.fileUrl)} target="_blank" rel="noreferrer" className="text-xs text-slate-700 font-medium hover:text-teal-600">
                               {m.title}
                             </a>
                             <span className="text-[9px] bg-slate-200 text-slate-500 px-1.5 py-0.5 rounded uppercase font-bold">{m.fileType}</span>

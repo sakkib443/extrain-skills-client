@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { fileLink } from '@/components/materials/folders';
 import {
     FiChevronDown, FiChevronUp, FiChevronLeft, FiChevronRight,
     FiVideo, FiFileText, FiPlay,
@@ -44,9 +45,8 @@ function getContentType(url) {
     if (l.includes('youtube.com') || l.includes('youtu.be')) return 'youtube';
     if (l.includes('drive.google.com')) return 'gdrive';
     if (l.includes('vimeo.com')) return 'vimeo';
-    if (l.endsWith('.mp4') || l.endsWith('.webm') || l.endsWith('.ogg')) return 'video';
+    if (l.endsWith('.mp4') || l.endsWith('.webm') || l.endsWith('.ogg') || l.endsWith('.mov')) return 'video';
     if (l.endsWith('.mp3') || l.endsWith('.wav')) return 'audio';
-    if (l.includes('cloudinary') && (l.includes('/video/') || l.includes('.mp4'))) return 'video';
     return 'link';
 }
 
@@ -267,7 +267,7 @@ export default function BatchPlayerPage({ params }) {
                                 <video
                                     ref={videoRef}
                                     key={currentLesson._id}
-                                    src={currentLesson.videoUrl}
+                                    src={fileLink(currentLesson.videoUrl)}
                                     controls
                                     className="w-full h-full"
                                     autoPlay
@@ -277,7 +277,7 @@ export default function BatchPlayerPage({ params }) {
                         ) : type === 'audio' ? (
                             <div className="bg-white aspect-video w-full max-h-[calc(100vh-280px)] flex flex-col items-center justify-center gap-4">
                                 <FiPlay size={42} className="text-teal-500" />
-                                <audio src={currentLesson.videoUrl} controls autoPlay className="w-full max-w-md" onEnded={() => goNext()} />
+                                <audio src={fileLink(currentLesson.videoUrl)} controls autoPlay className="w-full max-w-md" onEnded={() => goNext()} />
                             </div>
                         ) : (
                             <div className="bg-white aspect-video w-full max-h-[calc(100vh-280px)] flex flex-col items-center justify-center gap-3">
@@ -406,7 +406,7 @@ export default function BatchPlayerPage({ params }) {
                                             {currentLesson.materials.map((mat, idx) => (
                                                 <a
                                                     key={idx}
-                                                    href={mat.fileUrl}
+                                                    href={fileLink(mat.fileUrl)}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                     className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl hover:bg-slate-100 border border-slate-200/60 transition group"

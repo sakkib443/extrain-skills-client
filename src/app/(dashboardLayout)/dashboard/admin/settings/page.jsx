@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import { authHeaders } from '@/components/Admin/course/adminUi';
 import React, { useState, useEffect } from 'react';
 import { FiSettings, FiSave, FiRefreshCw } from 'react-icons/fi';
 import { LuGlobe, LuPhone, LuMail, LuMapPin, LuFacebook, LuYoutube, LuLinkedin } from 'react-icons/lu';
@@ -78,7 +79,7 @@ const SettingsPage = () => {
         try {
             const response = await fetch(`${API_URL}/api/settings`, {
                 method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
+                headers: authHeaders(),
                 body: JSON.stringify(settings),
             });
 

@@ -45,7 +45,8 @@ const TMLayout = ({ children }) => {
   };
 
   const getPageTitle = () => {
-    const segments = pathname.split('/').filter(Boolean);
+    // A database id in the address is not a title
+    const segments = pathname.split('/').filter((s) => s && !/^[a-f0-9]{24}$/.test(s));
     const last = segments[segments.length - 1];
     if (last === 'training-manager') return 'Dashboard';
     return last?.charAt(0).toUpperCase() + last?.slice(1).replace(/-/g, ' ') || 'Dashboard';

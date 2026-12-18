@@ -1,5 +1,6 @@
 'use client';
 
+import { authHeaders } from '@/components/Admin/course/adminUi';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -55,7 +56,7 @@ const LiveTodayModal = ({ seminar, onClose, onSuccess }) => {
     try {
       const res = await fetch(`${API_BASE}/seminars/${seminar._id}/toggle-live`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify(form),
       });
       const data = await res.json();
@@ -225,7 +226,7 @@ export default function AdminSeminarList() {
 
   const handleDelete = async (id) => {
     try {
-      await fetch(`${API_BASE}/seminars/${id}`, { method: 'DELETE' });
+      await fetch(`${API_BASE}/seminars/${id}`, { method: 'DELETE', headers: authHeaders() });
       setDeleteConfirm(null);
       fetchSeminars();
     } catch (err) {
@@ -237,7 +238,7 @@ export default function AdminSeminarList() {
     try {
       await fetch(`${API_BASE}/seminars/${id}/toggle-live`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({}),
       });
       fetchSeminars();

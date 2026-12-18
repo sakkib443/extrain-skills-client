@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { FiAward, FiCheck, FiCheckSquare, FiClipboard, FiTrendingUp } from 'react-icons/fi';
-import { clock, dateText, useNow, useStudent, weekday } from '@/components/User/student';
+import { batchPassed, clock, dateText, nextClassOf, useNow, useStudent, weekday } from '@/components/User/student';
 import { Button, Card, Empty, ErrorNote, PageTitle, Skeleton, StatStrip } from '@/components/User/ui';
 
 export default function MyProgress() {
@@ -14,14 +14,13 @@ export default function MyProgress() {
       enrollments
         .filter((e) => e.status === 'active' || e.status === 'completed')
         .map((e) => {
-          const list = classes.filter((c) => c.status !== 'cancelled' && (c.batchId?._id || c.batchId) === e.batchId?._id).sort((a, b) => a.start - b.start);
-          const done = list.filter((c) => +c.end < now).length;
-          return { e, list, done, next: list.find((c) => +c.end >= now), pct: list.length ? Math.round((done / list.length) * 100) : e.completionPercent || 0 };
+          const folders = classes.filter((c) => e.batchId && (c.batchId?._id || c.batchId) === e.batchId._id);
+          return { e, folders: folders.length, next: nextClassOf(e, folders, now), pct: Math.round(e.batchId ? batchPassed(e.batchId, now) : e.completionPercent || 0) };
         }),
     [enrollments, classes, now],
   );
 
-  const totals = courses.reduce((t, c) => ({ done: t.done + c.done, all: t.all + c.list.length }), { done: 0, all: 0 });
+  const folders = courses.reduce((n, c) => n + c.folders, 0);
   const lastEnd = courses.map((c) => c.e.batchId?.endDate).filter(Boolean).sort().pop();
 
   return (
@@ -32,7 +31,7 @@ export default function MyProgress() {
       <StatStrip
         loading={loading}
         stats={[
-          { label: 'Classes done', value: totals.all ? `${totals.done}/${totals.all}` : '0', note: totals.all ? `${totals.all - totals.done} to go` : 'Once classes are planned', Icon: FiTrendingUp, tint: 'bg-teal-50 text-teal-600' },
+          { label: 'Class folders', value: folders, note: folders ? 'Given so far' : 'Come with your first class', Icon: FiTrendingUp, tint: 'bg-teal-50 text-teal-600' },
           { label: 'Attendance', value: '—', note: 'Counted from your first class', Icon: FiCheckSquare, tint: 'bg-sky-50 text-sky-600' },
           { label: 'Assignments', value: '—', note: 'None given yet', Icon: FiClipboard, tint: 'bg-amber-50 text-amber-600' },
           { label: 'Certificate', value: 'After course', note: lastEnd ? `Course ends ${dateText(lastEnd)}` : 'When you finish', Icon: FiAward, tint: 'bg-violet-50 text-violet-600' },
@@ -46,13 +45,14 @@ export default function MyProgress() {
         </Card>
       )}
 
-      {!loading && courses.map(({ e, list, done, next, pct }) => {
-        const half = list[Math.max(0, Math.ceil(list.length / 2) - 1)];
-        const steps = list.length
+      {!loading && courses.map(({ e, folders: given, next, pct }) => {
+        const start = Date.parse(e.batchId?.startDate);
+        const end = Date.parse(e.batchId?.endDate);
+        const steps = start && end
           ? [
-              { label: 'Course starts', at: list[0].start, reached: done >= 1 || now >= +list[0].start },
-              { label: 'Halfway', at: half.start, reached: done >= Math.ceil(list.length / 2) },
-              { label: 'Last class', at: list[list.length - 1].start, reached: done >= list.length },
+              { label: 'Course starts', at: start, reached: now >= start },
+              { label: 'Halfway', at: (start + end) / 2, reached: pct >= 50 },
+              { label: 'Last class', at: end, reached: pct >= 100 },
               { label: 'Certificate', note: 'After the course', reached: e.status === 'completed' },
             ]
           : [];
@@ -63,10 +63,10 @@ export default function MyProgress() {
               <Ring value={pct} />
               <div className="min-w-0 flex-1">
                 <h2 className="text-lg font-bold leading-snug text-slate-900 outfit">{e.courseId?.title}</h2>
-                <p className="text-sm text-slate-500">{e.batchId?.name || 'Batch will be set soon'}</p>
+                <p className="text-sm text-slate-500">{e.batchId?.name || e.batchId?.id || ''}</p>
                 <p className="mt-3 text-sm text-slate-600">
-                  {list.length ? <><span className="font-semibold text-slate-900">{done}</span> of {list.length} classes done</> : 'Classes will show once the dates are set'}
-                  {next && <> · next on <span className="font-medium text-slate-800">{weekday(next.start, 'short')}, {dateText(next.start, { year: undefined })} at {clock(next.start)}</span></>}
+                  {e.batchId ? <><span className="font-semibold text-slate-900">{given}</span> class folder{given === 1 ? '' : 's'} so far</> : String(e.courseId?.type).toLowerCase() === 'recorded' ? 'Recorded course' : 'Your batch will be set soon'}
+                  {next && <> · next class on <span className="font-medium text-slate-800">{weekday(next.start, 'short')}, {dateText(next.start, { year: undefined })} at {clock(next.start)}</span></>}
                 </p>
               </div>
             </div>
@@ -97,7 +97,7 @@ export default function MyProgress() {
   );
 }
 
-// The share of classes done, as a ring
+// How much of the course is done, as a ring
 function Ring({ value }) {
   const r = 46;
   const c = 2 * Math.PI * r;

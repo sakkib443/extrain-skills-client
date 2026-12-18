@@ -16,7 +16,11 @@ const nextConfig = {
   // the website hands them to the API. SSLCommerz turns away addresses with an IP number in them,
   // like the API's own sslip.io address, so on the API server SERVER_URL is this website's address.
   async rewrites() {
-    return [{ source: "/api/payment/sslcommerz/:path*", destination: `${API_ORIGIN}/api/payment/sslcommerz/:path*` }];
+    return [
+      { source: "/api/payment/sslcommerz/:path*", destination: `${API_ORIGIN}/api/payment/sslcommerz/:path*` },
+      // Uploaded pictures are saved as "/uploads/…" and live on the API server
+      { source: "/uploads/:path*", destination: `${API_ORIGIN}/uploads/:path*` },
+    ];
   },
   // Pictures, logos and videos in /public: browsers keep them for a week instead of asking again on
   // every page (Next's default is max-age=0). To change a picture, save it under a new file name.
@@ -41,10 +45,6 @@ const nextConfig = {
       },
       {
         protocol: "https",
-        hostname: "res.cloudinary.com",
-      },
-      {
-        protocol: "https",
         hostname: "images.unsplash.com",
       },
       {
@@ -54,6 +54,11 @@ const nextConfig = {
       {
         protocol: "https",
         hostname: "randomuser.me",
+      },
+      {
+        // YouTube video thumbnails, used as course pictures
+        protocol: "https",
+        hostname: "i.ytimg.com",
       },
     ],
   },

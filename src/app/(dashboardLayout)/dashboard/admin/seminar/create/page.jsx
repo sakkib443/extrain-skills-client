@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { authHeaders } from '@/components/Admin/course/adminUi';
+import UploadInput from "@/components/Shared/UploadInput";
 import {
   FiArrowLeft, FiSave, FiCalendar, FiClock,
   FiUser, FiImage, FiWifi, FiMapPin, FiVideo,
@@ -177,7 +179,7 @@ export default function CreateEditSeminar() {
 
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({ ...formData, maxSeats: Number(formData.maxSeats) }),
       });
       const data = await res.json();
@@ -450,11 +452,10 @@ export default function CreateEditSeminar() {
                   className={inputClass('')} placeholder="e.g. Senior Software Engineer" />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Speaker Photo URL</label>
-                <input name="speakerImage" value={formData.speakerImage} onChange={handleChange}
-                  className={inputClass('')} placeholder="https://..." />
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Speaker Photo</label>
+                <UploadInput label="Speaker photo" value={formData.speakerImage} onChange={(speakerImage) => setFormData((f) => ({ ...f, speakerImage }))} />
                 {formData.speakerImage && (
-                  <img src={formData.speakerImage} alt="Speaker" onError={(e) => e.target.style.display = 'none'}
+                  <img key={formData.speakerImage} src={formData.speakerImage} alt="Speaker" onError={(e) => e.target.style.display = 'none'}
                     className="mt-2 w-16 h-16 rounded-full object-cover border-2 border-slate-200" />
                 )}
               </div>
@@ -470,10 +471,9 @@ export default function CreateEditSeminar() {
             <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-3">
               <FiImage className="text-[#41bfb8]" /> Banner Image
             </label>
-            <input name="bannerImage" value={formData.bannerImage} onChange={handleChange}
-              className={inputClass('')} placeholder="https://..." />
+            <UploadInput label="Banner image" value={formData.bannerImage} onChange={(bannerImage) => setFormData((f) => ({ ...f, bannerImage }))} />
             {formData.bannerImage && (
-              <img src={formData.bannerImage} alt="Banner" onError={(e) => e.target.style.display = 'none'}
+              <img key={formData.bannerImage} src={formData.bannerImage} alt="Banner" onError={(e) => e.target.style.display = 'none'}
                 className="mt-3 w-full h-32 object-cover rounded-lg border border-slate-200" />
             )}
           </div>
