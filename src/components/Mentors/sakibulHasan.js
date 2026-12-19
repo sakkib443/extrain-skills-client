@@ -4,6 +4,15 @@ export const SAKIBUL = {
   name: "Sheikh Sakibul Hasan",
   nameBn: "শেখ সাকিবুল হাসান",
   designation: "Web, Software & AI Specialist",
+  // Files in /images/mentor-gallery; the words, with the name, are what Google Images reads
+  photos: [
+    ["speech", "speaking at an event"],
+    ["class", "with students in the classroom"],
+    ["audience", "speaking to a full auditorium"],
+    ["award", "receiving a crest"],
+    ["meeting", "leading a meeting"],
+    ["outdoor", "with students outdoors"],
+  ],
   // Used while the profile itself has no link saved
   socials: {
     youtube: "https://www.youtube.com/@sakibtechdev",
@@ -26,8 +35,8 @@ export const SAKIBUL = {
     ["UY Lab", "Communication & Coordination"],
   ],
   education: ["BSc in Computer Science", "Digital Marketing", "Video Editing & Motion Graphics"],
-  detailsBn: "শেখ সাকিবুল হাসান একজন ওয়েব, সফটওয়্যার ও এআই স্পেশালিস্ট এবং Extrain Skills-এর মেন্টর। ৬ বছরের বেশি সময়ে ৪,০০০-এর বেশি শিক্ষার্থীকে প্রশিক্ষণ দিয়েছেন।",
-  details: "Sheikh Sakibul Hasan is a web, software and AI specialist and a mentor at Extrain Skills who has trained more than 4,000 students over 6+ years.",
+  // What Google and shared links show under the title (at most 165 letters)
+  details: "Sheikh Sakibul Hasan is a Web, Software & AI Specialist and mentor at Extrain Skills, with 6+ years of experience and more than 4,000 students trained.",
   bn: {
     back: "সব মেন্টর",
     work: "কাজের অভিজ্ঞতা",

@@ -10,7 +10,7 @@ import { courseHref } from "@/lib/courseLink";
 
 // The cover, the round photo, the name and the numbers. `corner` sits on the cover, which in the dashboard (`own`)
 // reaches the edges of the page. `otherName` is the name in the other language.
-export function MentorTop({ mentor, corner, otherName, own = false }) {
+export function MentorTop({ mentor, corner, otherName, coverAlt, own = false }) {
   const { t, language } = useLanguage();
   const bn = language === "bn";
   const bengaliClass = bn ? "hind-siliguri" : "";
@@ -36,7 +36,7 @@ export function MentorTop({ mentor, corner, otherName, own = false }) {
             fill
             priority
             src={mentor.banner || "/images/mentor-banner.webp"}
-            alt={mentor.banner ? `${mentor.name} with students` : "A packed seminar hall listening to a speaker"}
+            alt={coverAlt || (mentor.banner ? `${mentor.name} with students` : "A packed seminar hall listening to a speaker")}
             sizes="(min-width: 1024px) 88rem, 100vw"
             className={`object-cover ${mentor.banner ? "object-center" : "object-[center_28%]"}`}
           />

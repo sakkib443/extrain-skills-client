@@ -32,7 +32,7 @@ const MentorPhotos = ({ photos, words }) => {
           <li key={name} className={`relative transition-transform duration-300 hover:z-10 hover:!rotate-0 hover:scale-110 ${SCATTER[i % SCATTER.length]}`}>
             <button type="button" onClick={() => setOpen(i)} aria-label={`${words.open}: ${alt}`} className="block w-full cursor-zoom-in rounded-sm border-[3px] border-white bg-white shadow-[0_6px_18px_rgba(15,23,42,0.25)] sm:border-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${FOLDER}/${name}-small.webp`} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+              <img src={`${FOLDER}/${name}-small.webp`} alt={alt} loading="lazy" className="aspect-[4/3] w-full object-cover" />
             </button>
           </li>
         ))}

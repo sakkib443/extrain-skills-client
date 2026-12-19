@@ -37,6 +37,7 @@ export default function SakibulPage({ mentor, courses }) {
         <div className={`${WRAP} pt-4`}>
           <MentorTop
             mentor={{ ...mentor, name: bn ? ME.nameBn : ME.name, specialized_area: ME.specialized_area.slice(0, 6) }}
+            coverAlt={`${ME.name} speaking to a full auditorium of students`}
             otherName={bn ? ME.name : ME.nameBn}
             corner={
               <Link href="/mentors" className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-md bg-white/95 px-3.5 py-2 text-sm font-semibold text-gray-800 shadow transition-colors hover:text-[#EA580C]">
@@ -118,7 +119,7 @@ export default function SakibulPage({ mentor, courses }) {
           </div>
         )}
         <h2 className={`${H2} mb-3`}>{c.photos}</h2>
-        <MentorPhotos photos={landing.mentors[ME.name].photos} words={landing.gallery} />
+        <MentorPhotos photos={ME.photos.map(([file, text]) => [file, `${ME.name} ${text}`])} words={landing.gallery} />
       </section>
     </div>
   );

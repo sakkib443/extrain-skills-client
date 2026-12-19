@@ -15,14 +15,14 @@ const readMentor = cache(async (param) => {
   // An old link with a number moves to the address with the mentor's name
   if (decodeURIComponent(param) !== mentorSlug(mentor) && findMentor(mentors, mentorSlug(mentor)) === mentor) permanentRedirect(mentorHref(mentor));
   if (mentorSlug(mentor) !== SAKIBUL.slug) return mentor;
-  const { nameBn, designation, details, detailsBn, specialized_area, work, socials } = SAKIBUL; // this page has its own text
+  const { nameBn, designation, details, specialized_area, work, socials, photos } = SAKIBUL; // this page has its own text
   const links = Object.fromEntries(Object.entries(socials).map(([key, url]) => [key, mentor[key] || url]));
-  return { ...mentor, ...links, nameBn, designation, details, detailsBn, specialized_area, profile: work[0][2] };
+  return { ...mentor, ...links, nameBn, designation, details, specialized_area, profile: work[0][2], photos: photos.map(([file]) => `/images/mentor-gallery/${file}.webp`) };
 });
 
 // The first whole sentences that fit in a search result
 const summaryOf = (m) => {
-  const text = (m.detailsBn || m.details || `${m.name}, ${m.designation}. Mentor at Extrain Skills.`).replace(/\s+/g, " ").trim();
+  const text = (m.details || `${m.name}, ${m.designation}. Mentor at Extrain Skills.`).replace(/\s+/g, " ").trim();
   if (text.length <= 165) return text;
   const cut = text.slice(0, 165);
   const end = Math.max(cut.lastIndexOf("।"), cut.lastIndexOf(". "));
@@ -32,7 +32,7 @@ const summaryOf = (m) => {
 export async function generateMetadata({ params }) {
   const m = await readMentor((await params).id);
   const url = SITE_URL + mentorHref(m);
-  const title = m.nameBn ? `${m.name} (${m.nameBn}) | Extrain Skills` : `${m.name}, ${m.designation} | Extrain Skills`;
+  const title = `${m.name} | ${m.designation} | Extrain Skills`;
   const description = summaryOf(m);
   const images = [{ url: absolute(m.image), alt: `${m.name}, ${m.designation}` }];
   return {
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }) {
     description,
     alternates: { canonical: url },
     robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-    openGraph: { type: "profile", url, title, description, locale: "bn_BD", siteName: "Extrain Skills", images },
+    openGraph: { type: "profile", url, title, description, locale: "en_US", siteName: "Extrain Skills", images },
     twitter: { card: "summary", title, description, images: images.map((i) => i.url) },
   };
 }
@@ -57,13 +57,13 @@ const dataOf = (m, courses) => {
         "@type": "ProfilePage", "@id": url, url, name: m.name, inLanguage: "bn", dateCreated: m.createdAt, dateModified: m.updatedAt,
         mainEntity: {
           "@type": "Person", "@id": `${url}#person`, name: m.name, alternateName: m.nameBn || undefined, jobTitle: m.designation, url,
-          image: absolute(m.image), description: m.details || m.detailsBn || undefined, knowsAbout: [m.subject, ...(m.specialized_area || [])].filter(Boolean),
+          image: [m.image, ...(m.photos || [])].map(absolute), description: m.details || undefined, knowsAbout: [m.subject, ...(m.specialized_area || [])].filter(Boolean),
           worksFor: company, sameAs: links.length ? links : undefined,
         },
       },
       {
         "@type": "BreadcrumbList",
-        itemListElement: [["হোম", SITE_URL], ["মেন্টর", `${SITE_URL}/mentors`], [m.nameBn || m.name, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })),
+        itemListElement: [["Home", SITE_URL], ["Mentors", `${SITE_URL}/mentors`], [m.name, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })),
       },
       ...courses.map((c) => ({
         "@type": "Course", name: c.title, description: c.tagline || c.title, url: SITE_URL + courseHref(c), provider: company, instructor: { "@id": `${url}#person` },
