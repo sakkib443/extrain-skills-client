@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { LuVolume2, LuX } from "react-icons/lu";
 
+const FILM = "/videos/ai-course-intro";
+const PHONE = "(max-width: 767px)";
+
 // The hero film plays with sound. Browsers only allow sound after the visitor touches the page,
 // so it starts muted if it must and turns the sound on at the first tap, click or key press anywhere.
 // Once the visitor scrolls past it, the same film floats in a small box with a close button.
@@ -38,6 +41,7 @@ const IntroVideo = ({ label, soundOn, closeLabel }) => {
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
+    video.poster = window.matchMedia(PHONE).matches ? `${FILM}-square-poster.webp` : `${FILM}-poster.webp`;
     // Sound needs a touch on the page first; once there has been one, turn it on and keep playing
     const unmute = () => {
       video.muted = false;
@@ -62,19 +66,17 @@ const IntroVideo = ({ label, soundOn, closeLabel }) => {
   return (
     <>
       <span ref={spot} aria-hidden="true" className="absolute inset-0" />
-      {/* The film is tall (4:5): it sits in the middle over a soft blurred copy of its cover */}
-      <span aria-hidden="true" className="absolute inset-0 scale-110 bg-cover bg-center blur-xl" style={{ backgroundImage: "url(/videos/ai-cartoon-intro-poster.webp)" }} />
+      {/* Phones get the square film, in the middle over a soft blurred copy of its cover. Wider screens get the 16:9 one, which fills the box. */}
+      <span aria-hidden="true" className="absolute inset-0 scale-110 bg-[url(/videos/ai-course-intro-square-poster.webp)] bg-cover bg-center blur-xl md:bg-[url(/videos/ai-course-intro-poster.webp)]" />
       <div
         className={
           floating
-            ? "fixed bottom-4 right-3 z-40 aspect-[4/5] w-36 overflow-hidden rounded-md border-2 border-white bg-black shadow-2xl sm:w-44 md:bottom-6 md:right-6 md:w-52"
+            ? "fixed bottom-4 right-3 z-40 aspect-square w-36 overflow-hidden rounded-md border-2 border-white bg-black shadow-2xl sm:w-44 md:bottom-6 md:right-6 md:aspect-video md:w-72"
             : "absolute inset-0"
         }
       >
       <video
         ref={ref}
-        src="/videos/ai-cartoon-intro.mp4"
-        poster="/videos/ai-cartoon-intro-poster.webp"
         loop
         playsInline
         controls
@@ -82,7 +84,10 @@ const IntroVideo = ({ label, soundOn, closeLabel }) => {
         aria-label={label}
         onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
         className="absolute inset-0 h-full w-full object-contain"
-      />
+      >
+        <source src={`${FILM}-square.mp4`} type="video/mp4" media={PHONE} />
+        <source src={`${FILM}.mp4`} type="video/mp4" />
+      </video>
       {floating && (
         <button
           type="button"

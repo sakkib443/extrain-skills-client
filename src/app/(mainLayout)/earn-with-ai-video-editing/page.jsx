@@ -21,7 +21,7 @@ export const metadata = {
     description: SHARE_TEXT,
     locale: "bn_BD",
     images: [SHARE_IMAGE],
-    videos: [{ url: `${SITE}/videos/ai-cartoon-intro.mp4`, secureUrl: `${SITE}/videos/ai-cartoon-intro.mp4`, type: "video/mp4", width: 720, height: 900 }],
+    videos: [{ url: `${SITE}/videos/ai-course-intro.mp4`, secureUrl: `${SITE}/videos/ai-course-intro.mp4`, type: "video/mp4", width: 1600, height: 900 }],
   },
   twitter: { card: "summary_large_image", title: SHARE_TITLE, description: SHARE_TEXT, images: [SHARE_IMAGE.url] },
 };

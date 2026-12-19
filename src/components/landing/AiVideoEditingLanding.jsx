@@ -154,7 +154,8 @@ const AiVideoEditingLanding = () => {
           </div>
 
           <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-2xl lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
-            <div className="relative aspect-video w-full overflow-hidden">
+            {/* Phones: the video takes the height left on the first screen (372px is everything else), up to a full square, so the buy button ends that screen */}
+            <div className="relative w-full overflow-hidden max-md:h-[clamp(192px,calc(100svh-372px),calc(100vw-34px))] md:aspect-video">
               {video ? (
                 <iframe
                   src={`https://www.youtube.com/embed/${video}?rel=0`}
