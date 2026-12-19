@@ -15,9 +15,11 @@ const readMentor = cache(async (param) => {
   // An old link with a number moves to the address with the mentor's name
   if (decodeURIComponent(param) !== mentorSlug(mentor) && findMentor(mentors, mentorSlug(mentor)) === mentor) permanentRedirect(mentorHref(mentor));
   if (mentorSlug(mentor) !== SAKIBUL.slug) return mentor;
-  const { nameBn, designation, details, specialized_area, work, socials, photos } = SAKIBUL; // this page has its own text
+  const { nameBn, phone, designation, details, specialized_area, work, socials, photos } = SAKIBUL; // this page has its own text
   const links = Object.fromEntries(Object.entries(socials).map(([key, url]) => [key, mentor[key] || url]));
-  return { ...mentor, ...links, nameBn, designation, details, specialized_area, profile: work[0][2], photos: photos.map(([file]) => `/images/mentor-gallery/${file}.webp`) };
+  // The saved text is not shown there, so it must not travel inside the page either
+  const { education_qualification: _e, work_experience: _w, lifeJourney: _l, ...saved } = mentor;
+  return { ...saved, ...links, nameBn, phone, designation, details, specialized_area, profile: work[0][2], photos: photos.map(([file]) => `/images/mentor-gallery/${file}.webp`) };
 });
 
 // The first whole sentences that fit in a search result

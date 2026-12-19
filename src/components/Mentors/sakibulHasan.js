@@ -1,11 +1,14 @@
-// Everything written on Sheikh Sakibul Hasan's own page. The phone, email and photo still come from the profile.
+// Everything written on Sheikh Sakibul Hasan's own page. The email and photo still come from the profile.
 export const SAKIBUL = {
   slug: "sheikh-sakibul-hasan",
   name: "Sheikh Sakibul Hasan",
   nameBn: "শেখ সাকিবুল হাসান",
+  phone: "01753924093",
   designation: "Web, Software & AI Specialist",
   // Files in /images/mentor-gallery; the words, with the name, are what Google Images reads
   photos: [
+    ["teacher-award-2025", "at the IPDC Prothom Alo Priyo Shikkhok Sommanona 2025"],
+    ["red-carpet", "on the red carpet at an event"],
     ["speech", "speaking at an event"],
     ["class", "with students in the classroom"],
     ["audience", "speaking to a full auditorium"],

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { HiOutlineAcademicCap, HiOutlineBriefcase, HiOutlineSparkles } from "react-icons/hi2";
-import { LuArrowLeft, LuArrowRight, LuArrowUpRight, LuMail, LuPhone } from "react-icons/lu";
+import { LuArrowLeft, LuArrowRight, LuArrowUpRight, LuImages, LuMail, LuPhone } from "react-icons/lu";
 import MentorPhotos from "@/components/landing/MentorPhotos";
 import landingText from "@/components/landing/aiVideoContent";
 import { useLanguage } from "@/context/LanguageContext";
@@ -80,6 +80,11 @@ export default function SakibulPage({ mentor, courses }) {
             </section>
           </div>
 
+          <section className={`${CARD} mt-5 lg:mx-6`}>
+            <Title Icon={LuImages}>{c.photos}</Title>
+            <MentorPhotos photos={ME.photos.map(([file, text]) => [file, `${ME.name} ${text}`])} words={landing.gallery} />
+          </section>
+
           <div className="mt-5 grid items-start gap-5 lg:mx-6 lg:grid-cols-[2fr_1fr]">
             <section className={CARD}>
               <Title Icon={HiOutlineSparkles}>{c.story}</Title>
@@ -100,9 +105,8 @@ export default function SakibulPage({ mentor, courses }) {
         </div>
       </div>
 
-      <section className={`${WRAP} py-10 lg:py-14`}>
-        {courses.length > 0 && (
-          <div id="courses" className="mb-10 scroll-mt-28 lg:mb-12">
+      {courses.length > 0 && (
+        <section className={`${WRAP} py-10 lg:py-14`}>
             <h2 className={H2}>{c.courses}</h2>
             <ul className="mt-5 grid gap-4 md:grid-cols-2 lg:gap-6">
               {courses.map((course) => (
@@ -116,11 +120,8 @@ export default function SakibulPage({ mentor, courses }) {
                 </li>
               ))}
             </ul>
-          </div>
-        )}
-        <h2 className={`${H2} mb-3`}>{c.photos}</h2>
-        <MentorPhotos photos={ME.photos.map(([file, text]) => [file, `${ME.name} ${text}`])} words={landing.gallery} />
-      </section>
+        </section>
+      )}
     </div>
   );
 }
