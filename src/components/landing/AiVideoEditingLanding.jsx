@@ -1,5 +1,6 @@
 "use client";
 
+import { mentorHref } from "@/lib/mentors";
 import { useEffect, useRef, useState } from "react";
 import { Anek_Bangla, Hind_Siliguri } from "next/font/google";
 import Link from "next/link";
@@ -313,7 +314,7 @@ const AiVideoEditingLanding = () => {
                     <p className="mt-1 text-lg font-medium text-[#0b7f79]">{mentorWords.designation || mentor.designation}</p>
                     <p className="mt-2 line-clamp-3 leading-relaxed text-gray-600">{mentorWords.details || mentor.details}</p>
                     <Link
-                      href={`/mentors/${mentor.id || mentor._id}`}
+                      href={mentorHref(mentor)}
                       className="mt-4 inline-flex items-center gap-2 rounded-md border border-[#0b7f79] px-5 py-2 text-sm font-medium text-[#0b7f79] transition-colors hover:bg-[#0b7f79] hover:text-white"
                     >
                       {c.mentorLink} <LuArrowRight aria-hidden="true" />

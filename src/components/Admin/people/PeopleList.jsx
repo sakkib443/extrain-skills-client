@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { mentorHref } from "@/lib/mentors";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FiEdit2, FiExternalLink, FiEye, FiKey, FiLock, FiPlus, FiSearch, FiTrash2, FiUserPlus, FiUsers } from "react-icons/fi";
@@ -77,7 +78,7 @@ export default function PeopleList({ group }) {
     const self = account && account.id === me().id;
     return (
       <>
-        {profile && <Act Icon={FiExternalLink} label="See on the website" href={`/mentors/${profile._id}`} />}
+        {profile && <Act Icon={FiExternalLink} label="See on the website" href={mentorHref(profile)} />}
         {profile && <Act Icon={FiEdit2} label="Edit the profile" href={`${base}/mentor/edit/${profile._id}`} />}
         {group !== "mentor" && <Act Icon={FiEye} label="See details" href={`${base}/user/${account._id}`} />}
         {admin && account && <Act Icon={profile ? FiLock : FiEdit2} label={profile ? "Edit the login" : "Edit"} disabled={locked} onClick={() => setOpen({ type: "form", person: account })} />}

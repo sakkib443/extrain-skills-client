@@ -6,12 +6,14 @@ import { HiOutlineBriefcase, HiOutlineAcademicCap, HiOutlineSparkles } from "rea
 import { LuArrowRight, LuMail, LuPhone, LuBadgeCheck, LuUsers, LuBookOpen } from "react-icons/lu";
 import { FaWhatsapp, FaLinkedinIn, FaFacebookF, FaYoutube } from "react-icons/fa";
 import { useLanguage } from "@/context/LanguageContext";
+import { courseHref } from "@/lib/courseLink";
 
-// A mentor's profile, on the website and (`own`) in the mentor's own dashboard. `corner` sits on the banner,
-// which in the dashboard reaches the edges of the page.
-export default function MentorProfile({ mentor, corner, own = false }) {
+// The cover, the round photo, the name and the numbers. `corner` sits on the cover, which in the dashboard (`own`)
+// reaches the edges of the page. `otherName` is the name in the other language.
+export function MentorTop({ mentor, corner, otherName, own = false }) {
   const { t, language } = useLanguage();
-  const bengaliClass = language === "bn" ? "hind-siliguri" : "";
+  const bn = language === "bn";
+  const bengaliClass = bn ? "hind-siliguri" : "";
 
   const { years, students } = mentor.training_experience || {};
   const stats = [
@@ -19,26 +21,12 @@ export default function MentorProfile({ mentor, corner, own = false }) {
     { Icon: LuUsers, value: students && `${students}+`, label: t("mentorDetails.studentsTrained") },
     { Icon: LuBookOpen, value: mentor.specialized_area?.length || 0, label: t("mentorDetails.specializations") },
   ].filter((stat) => stat.value);
-  const lists = [
-    { Icon: HiOutlineAcademicCap, title: t("mentorDetails.education"), items: mentor.education_qualification },
-    { Icon: HiOutlineBriefcase, title: t("mentorDetails.workExperience"), items: mentor.work_experience },
-  ].filter((list) => list.items?.length);
   const whatsapp = `https://wa.me/88${mentor.phone || "01711946614"}?text=${encodeURIComponent(`Hello ${mentor.name}, I want to learn from you.`)}`;
   const socials = [
     { Icon: FaLinkedinIn, name: "LinkedIn", href: mentor.linkedin, color: "text-[#0A66C2] hover:bg-[#0A66C2]" },
     { Icon: FaFacebookF, name: "Facebook", href: mentor.facebook, color: "text-[#1877F2] hover:bg-[#1877F2]" },
     { Icon: FaYoutube, name: "YouTube", href: mentor.youtube, color: "text-[#FF0000] hover:bg-[#FF0000]" },
   ];
-  const card = "rounded-md border border-gray-200 bg-white p-5 lg:p-6";
-
-  const cardTitle = (Icon, title) => (
-    <h2 className={`mb-4 flex items-center gap-3 text-xl font-bold text-gray-900 ${bengaliClass}`}>
-      <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[#FFF7ED] text-xl text-[#EA580C]">
-        <Icon aria-hidden="true" />
-      </span>
-      {title}
-    </h2>
-  );
 
   return (
     <>
@@ -60,11 +48,12 @@ export default function MentorProfile({ mentor, corner, own = false }) {
           <div className="flex flex-col items-center gap-4 text-center lg:flex-row lg:items-end lg:text-left">
             <div className="relative -mt-16 h-44 w-44 shrink-0 overflow-hidden rounded-full border-4 border-white bg-[#eef7f6] shadow-lg ring-2 ring-[#EA580C]/70 lg:-mt-[4.5rem] lg:h-52 lg:w-52">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={mentor.image} alt={mentor.name} className="h-full w-full object-cover object-top" />
+              <img src={mentor.image} alt={[mentor.name, otherName, mentor.designation].filter(Boolean).join(", ")} width={208} height={208} fetchPriority="high" className="h-full w-full object-cover object-top" />
             </div>
 
             <div className="min-w-0 flex-1 lg:pt-5">
               <h1 className="outfit text-3xl font-bold text-gray-900 lg:text-4xl">{mentor.name}</h1>
+              {otherName && <p className="text-base font-medium text-gray-500">{otherName}</p>}
               <p className="mt-1 text-lg font-semibold text-[#EA580C]">
                 {mentor.designation}
                 {mentor.subject && <span className="font-medium text-gray-500"> · {mentor.subject}</span>}
@@ -132,14 +121,44 @@ export default function MentorProfile({ mentor, corner, own = false }) {
             ))}
           </dl>
         </header>
+    </>
+  );
+}
+
+// A mentor's profile, on the website and (`own`) in the mentor's own dashboard
+export default function MentorProfile({ mentor, corner, courses = [], own = false }) {
+  const { t, language } = useLanguage();
+  const bn = language === "bn";
+  const bengaliClass = bn ? "hind-siliguri" : "";
+
+  const lists = [
+    { Icon: HiOutlineAcademicCap, title: t("mentorDetails.education"), items: mentor.education_qualification },
+    { Icon: HiOutlineBriefcase, title: t("mentorDetails.workExperience"), items: mentor.work_experience },
+  ].filter((list) => list.items?.length);
+  const card = "rounded-md border border-gray-200 bg-white p-5 lg:p-6";
+
+  const cardTitle = (Icon, title) => (
+    <h2 className={`mb-4 flex items-center gap-3 text-xl font-bold text-gray-900 ${bengaliClass}`}>
+      <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[#FFF7ED] text-xl text-[#EA580C]">
+        <Icon aria-hidden="true" />
+      </span>
+      {title}
+    </h2>
+  );
+
+  return (
+    <>
+        <MentorTop mentor={mentor} corner={corner} own={own} />
 
         {/* Details */}
         <div className="mt-5 grid items-start gap-5 lg:mx-6 lg:grid-cols-[1fr_22rem]">
           <div className="space-y-5">
-            <section className={card}>
-              {cardTitle(LuUsers, language === "bn" ? "পরিচিতি" : "About")}
-              <p className="leading-relaxed text-gray-600">{mentor.details}</p>
-            </section>
+            {mentor.details && (
+              <section className={card}>
+                {cardTitle(LuUsers, bn ? "পরিচিতি" : "About")}
+                <p className="whitespace-pre-line leading-relaxed text-gray-600">{mentor.details}</p>
+              </section>
+            )}
 
             <div className="grid gap-5 empty:hidden md:grid-cols-2">
               {lists.map(({ Icon, title, items }) => (
@@ -162,6 +181,23 @@ export default function MentorProfile({ mentor, corner, own = false }) {
               <section className={card}>
                 {cardTitle(HiOutlineSparkles, t("mentorDetails.lifeJourney"))}
                 <p className="whitespace-pre-line leading-relaxed text-gray-600">{mentor.lifeJourney}</p>
+              </section>
+            )}
+
+            {courses.length > 0 && (
+              <section className={card}>
+                {cardTitle(LuBookOpen, bn ? "যে কোর্সগুলো শেখান" : "Courses")}
+                <ul className="grid gap-4 sm:grid-cols-2">
+                  {courses.map((c) => (
+                    <li key={c._id}>
+                      <Link href={courseHref(c)} className="group flex h-full items-center gap-3 rounded-md border border-gray-200 p-2.5 transition-colors hover:border-[#41bfb8]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={c.image} alt="" loading="lazy" width={112} height={70} className="h-[70px] w-28 shrink-0 rounded object-cover" />
+                        <span className="font-semibold leading-snug text-gray-800 group-hover:text-[#0b7f79]">{c.title}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
           </div>

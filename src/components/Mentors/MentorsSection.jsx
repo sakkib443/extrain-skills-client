@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LuArrowRight, LuAward, LuUsers } from "react-icons/lu";
 import { useLanguage } from "@/context/LanguageContext";
+import { mentorHref } from "@/lib/mentors";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 // Four cards in a row on desktop; fewer mentors stay centred
@@ -52,7 +53,7 @@ const MentorsSection = () => {
                 return (
                   <li key={mentor._id || mentor.id} className={`course-in ${CARD_WIDTH}`} style={{ animationDelay: `${i * 60}ms` }}>
                     <Link
-                      href={`/mentors/${mentor._id || mentor.id}`}
+                      href={mentorHref(mentor)}
                       className="group flex h-full flex-col overflow-hidden rounded-md border border-gray-200 bg-white transition-all duration-300 hover:-translate-y-1.5 hover:border-[#EA580C]/40 hover:shadow-xl"
                     >
                       {/* Cover banner */}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FiEdit2, FiExternalLink } from "react-icons/fi";
 import { useToast } from "@/components/Admin/course/adminUi";
 import MentorForm from "@/components/Admin/people/MentorForm";
+import { mentorHref } from "@/lib/mentors";
 import { call } from "@/components/Admin/people/people";
 import MentorProfile from "@/components/Mentors/MentorProfile";
 import { ErrorNote, Skeleton } from "@/components/User/ui";
@@ -37,7 +38,7 @@ export default function MentorProfilePage() {
       {mentor && (
         <MentorProfile own mentor={mentor} corner={
           <div className="absolute right-3 top-3 flex gap-2 lg:right-5 lg:top-5">
-            <Link href={`/mentors/${mentor.id}`} target="_blank" className={`${small} bg-white/95 text-slate-700 hover:text-teal-700`}><FiExternalLink size={13} aria-hidden="true" /> See on website</Link>
+            <Link href={mentorHref(mentor)} target="_blank" className={`${small} bg-white/95 text-slate-700 hover:text-teal-700`}><FiExternalLink size={13} aria-hidden="true" /> See on website</Link>
             <button type="button" onClick={() => { setEditing(true); window.scrollTo(0, 0); }} className={`${small} cursor-pointer bg-[#0b7f79] text-white hover:bg-[#096a65]`}><FiEdit2 size={13} aria-hidden="true" /> Edit profile</button>
           </div>
         } />
