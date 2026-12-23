@@ -22,24 +22,14 @@ export default function GoogleCallback() {
       return;
     }
 
-    // Fetch user info from Google
-    fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
-      .then((res) => res.json())
-      .then(async (googleUser) => {
-        // Send to our backend
+    // Our server asks Google itself who this is, with the token Google gave us
+    Promise.resolve()
+      .then(async () => {
         const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
         const res = await fetch(`${API_URL}/api/user/google-login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            firstName: googleUser.given_name || googleUser.name || "User",
-            lastName: googleUser.family_name || "",
-            email: googleUser.email,
-            image: googleUser.picture || "",
-            googleId: googleUser.sub,
-          }),
+          body: JSON.stringify({ accessToken }),
         });
 
         const data = await res.json();

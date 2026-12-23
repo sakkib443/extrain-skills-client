@@ -200,13 +200,15 @@ export default function InstallmentsPage() {
                           <div className="flex items-center gap-3">
                             <span className="text-lg font-bold text-slate-800">৳{inst.amount.toLocaleString()}</span>
                             {(inst.status === 'due' || inst.status === 'overdue') && (
-                              <button
-                                onClick={() => handlePayInstallment(inst._id)}
-                                disabled={payingId === inst._id}
-                                className="px-4 py-2 bg-gradient-to-r from-[#41bfb8] to-[#38a89d] text-white text-xs font-bold rounded-lg hover:shadow-lg disabled:opacity-50 transition-all"
+                              // The office takes the payment and marks it paid
+                              <a
+                                href={`https://wa.me/8801711946614?text=${encodeURIComponent(`Installment ${inst.installmentNumber || ''} payment: ৳${inst.amount}`)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-4 py-2 bg-gradient-to-r from-[#41bfb8] to-[#38a89d] text-white text-xs font-bold rounded-lg hover:shadow-lg transition-all"
                               >
-                                {payingId === inst._id ? <FiLoader className="animate-spin" size={14} /> : 'Pay Now'}
-                              </button>
+                                Pay via office
+                              </a>
                             )}
                             {inst.status === 'paid' && (
                               <span className="px-3 py-1.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded-full">✓ PAID</span>
