@@ -123,7 +123,7 @@ const SingleCourse = () => {
 
         // Fetch lessons for all modules in parallel
         const lessonPromises = mods.map(async (mod) => {
-          const lesRes = await fetch(`${API}/lessons/module/${mod._id}`);
+          const lesRes = await fetch(`${API}/lessons/module/${mod._id}`, { headers: localStorage.getItem("token") ? { Authorization: `Bearer ${localStorage.getItem("token")}` } : {} });
           const lesData = await lesRes.json();
           return { moduleId: mod._id, lessons: lesData.data || [] };
         });

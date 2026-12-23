@@ -7,6 +7,7 @@ import YouTubePlayer from "@/components/learn/YouTubePlayer";
 import { youtubeId } from "@/components/Admin/course/adminUi";
 import PdfPages from "./PdfPages";
 import { canView, dayText, embedOf, fileLink, isUpload, kindOf, plural, recordingsOf } from "./folders";
+import ProtectedVideo from "@/components/learn/ProtectedVideo";
 
 const box = "rounded-xl border border-slate-200 bg-white shadow-sm";
 const small = "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition";
@@ -24,7 +25,7 @@ function Player({ recording }) {
   const embed = embedOf(recording.url);
   if (id) return <YouTubePlayer videoId={id} title={recording.title} />;
   if (embed) return <iframe src={embed} title={recording.title} allow="autoplay; fullscreen" allowFullScreen className="aspect-video w-full" />;
-  if (/\.(mp4|webm|ogg|mov)(\?|$)/i.test(recording.url)) return <video src={fileLink(recording.url)} controls className="aspect-video w-full" />;
+  if (/\.(mp4|webm|ogg|mov)(\?|$)/i.test(recording.url)) return <ProtectedVideo url={recording.url} className="aspect-video w-full" />;
   return (
     <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 px-6 text-center">
       <p className="text-sm text-slate-300">This recording opens on its own page.</p>

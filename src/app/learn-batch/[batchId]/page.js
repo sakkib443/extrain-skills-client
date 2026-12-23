@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { fileLink } from '@/components/materials/folders';
+import ProtectedVideo from "@/components/learn/ProtectedVideo";
 import {
     FiChevronDown, FiChevronUp, FiChevronLeft, FiChevronRight,
     FiVideo, FiFileText, FiPlay,
@@ -264,11 +265,10 @@ export default function BatchPlayerPage({ params }) {
                             </div>
                         ) : type === 'video' ? (
                             <div className="aspect-video w-full max-h-[calc(100vh-280px)]">
-                                <video
+                                <ProtectedVideo
                                     ref={videoRef}
                                     key={currentLesson._id}
-                                    src={fileLink(currentLesson.videoUrl)}
-                                    controls
+                                    url={currentLesson.videoUrl}
                                     className="w-full h-full"
                                     autoPlay
                                     onEnded={() => goNext()}

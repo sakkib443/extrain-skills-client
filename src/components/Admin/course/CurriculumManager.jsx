@@ -36,7 +36,7 @@ export default function CurriculumManager({ courseId, toast }) {
     try {
       const [m, l] = await Promise.all([
         fetch(`${API}/modules/course/${courseId}`).then((r) => r.json()),
-        fetch(`${API}/lessons/course/${courseId}`).then((r) => r.json()),
+        fetch(`${API}/lessons/course/${courseId}`, { headers: { Authorization: `Bearer ${localStorage.getItem("token") || ""}` } }).then((r) => r.json()),
       ]);
       setModules(m.data || []);
       setLessons(l.data || []);

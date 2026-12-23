@@ -1,6 +1,5 @@
 'use client';
 
-import { fileLink } from "@/components/materials/folders";
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -11,6 +10,7 @@ import {
     FiBook, FiClock, FiLayers, FiList, FiMaximize, FiMinimize,
 } from 'react-icons/fi';
 import { MdOutlineQuiz, MdOutlineAssignment } from 'react-icons/md';
+import ProtectedVideo from "@/components/learn/ProtectedVideo";
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 const getToken = () => typeof window !== 'undefined' ? localStorage.getItem('token') || '' : '';
@@ -82,7 +82,7 @@ export default function CoursePlayerPage() {
                 setModules(mods);
 
                 const lessonPromises = mods.map(async (mod) => {
-                    const res = await fetch(`${API}/lessons/module/${mod._id}`);
+                    const res = await fetch(`${API}/lessons/module/${mod._id}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` } });
                     const data = await res.json();
                     return (data.data || []).map(l => ({ ...l, moduleTitle: mod.title, moduleId: mod._id }));
                 });
@@ -289,11 +289,10 @@ export default function CoursePlayerPage() {
                             </div>
                         ) : currentLesson?.type === 'video' && currentLesson.videoUrl ? (
                             <div className="aspect-video w-full max-h-[calc(100vh-300px)]">
-                                <video
+                                <ProtectedVideo
                                     ref={videoRef}
                                     key={currentLesson._id}
-                                    src={fileLink(currentLesson.videoUrl)}
-                                    controls
+                                    url={currentLesson.videoUrl}
                                     className="w-full h-full"
                                     autoPlay
                                 />

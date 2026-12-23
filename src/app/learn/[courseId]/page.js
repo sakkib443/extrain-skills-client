@@ -1,10 +1,10 @@
 'use client';
 
-import { fileLink } from "@/components/materials/folders";
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import YouTubePlayer from '@/components/learn/YouTubePlayer';
+import ProtectedVideo from "@/components/learn/ProtectedVideo";
 import {
     FiChevronDown, FiChevronUp, FiChevronLeft, FiChevronRight,
     FiVideo, FiFileText, FiPlay, FiCheck, FiCheckCircle,
@@ -130,7 +130,7 @@ export default function CoursePlayerPage() {
                 setModules(mods);
 
                 const lessonPromises = mods.map(async (mod) => {
-                    const res = await fetch(`${API}/lessons/module/${mod._id}`);
+                    const res = await fetch(`${API}/lessons/module/${mod._id}`, { headers: { Authorization: `Bearer ${getToken()}` } });
                     const data = await res.json();
                     return (data.data || []).map(l => ({ ...l, moduleTitle: mod.title, moduleId: mod._id }));
                 });
@@ -367,7 +367,7 @@ export default function CoursePlayerPage() {
                             />
                         ) : currentLesson?.type === 'video' && currentLesson.videoUrl ? (
                             <div className="aspect-video w-full">
-                                <video ref={videoRef} key={currentLesson._id} src={fileLink(currentLesson.videoUrl)} controls className="h-full w-full" autoPlay />
+                                <ProtectedVideo ref={videoRef} key={currentLesson._id} url={currentLesson.videoUrl} className="h-full w-full" autoPlay />
                             </div>
                         ) : currentLesson?.type === 'text' ? (
                             <div className="min-h-[40vh] bg-white p-8 lg:p-12">
