@@ -305,7 +305,10 @@ export default function OrdersPage() {
                     <td className="px-4 py-3">
                       <p className="line-clamp-2 max-w-[230px] text-sm text-slate-700">{r.o.courseId?.title || 'Course'}</p>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right text-sm font-semibold tabular-nums text-slate-800">{taka(r.total)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right text-sm font-semibold tabular-nums text-slate-800">
+                      {taka(r.total)}
+                      {r.o.payment?.gatewayData?.coupon && <span className="block text-[11px] font-medium text-teal-600">{r.o.payment.gatewayData.coupon} −{taka(r.o.payment.gatewayData.couponDiscount)}</span>}
+                    </td>
                     <td className={`whitespace-nowrap px-4 py-3 text-right text-sm font-semibold tabular-nums ${r.paid >= r.total && r.total ? 'text-emerald-700' : r.paid ? 'text-sky-700' : 'text-slate-400'}`}>
                       {taka(r.paid)}
                     </td>

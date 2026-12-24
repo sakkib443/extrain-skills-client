@@ -117,7 +117,7 @@ export default function CouponsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold text-slate-900"><FiTag /> Coupons</h1>
-          <p className="text-sm text-slate-500">Taka off a course in the order form. The server checks every coupon, so the buyer pays exactly what the form shows.</p>
+          <p className="text-sm text-slate-500">Taka off a course in the order form. Received and Given off count paid orders only; the same money is in Orders, the Dashboard and Analytics.</p>
         </div>
         <div className="flex gap-2">
           <button onClick={load} className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
@@ -140,6 +140,9 @@ export default function CouponsPage() {
               <th className="px-4 py-3">Courses</th>
               <th className="px-4 py-3">How</th>
               <th className="px-4 py-3">Used</th>
+              <th className="px-4 py-3">Paid orders</th>
+              <th className="px-4 py-3">Received</th>
+              <th className="px-4 py-3">Given off</th>
               <th className="px-4 py-3">Ends</th>
               <th className="px-4 py-3">State</th>
               <th className="px-4 py-3" />
@@ -147,7 +150,7 @@ export default function CouponsPage() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {!loading && coupons.length === 0 && (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-500">No coupons yet.</td></tr>
+              <tr><td colSpan={11} className="px-4 py-8 text-center text-slate-500">No coupons yet.</td></tr>
             )}
             {coupons.map((c) => {
               const st = stateOf(c);
@@ -161,6 +164,9 @@ export default function CouponsPage() {
                   <td className="px-4 py-3 text-slate-600">{c.courseIds?.length ? c.courseIds.map((x) => x.title || "Course").join(", ") : "All courses"}</td>
                   <td className="px-4 py-3 text-slate-600">{c.autoApply ? "Filled in by itself" : "Buyer types the code"}</td>
                   <td className="px-4 py-3 text-slate-600">{c.used || 0}{c.maxUses ? ` / ${c.maxUses}` : ""}</td>
+                  <td className="px-4 py-3 text-slate-600">{c.report?.paidOrders || 0}{c.report?.orders > c.report?.paidOrders ? <span className="block text-xs text-amber-600">{c.report.orders - c.report.paidOrders} not paid yet</span> : null}</td>
+                  <td className="px-4 py-3 font-medium text-emerald-700">{taka(c.report?.received)}</td>
+                  <td className="px-4 py-3 text-slate-600">{taka(c.report?.given)}</td>
                   <td className="px-4 py-3 text-slate-600">{c.expiresAt ? day(c.expiresAt) : "Never"}</td>
                   <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${st.cls}`}>{st.label}</span></td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">

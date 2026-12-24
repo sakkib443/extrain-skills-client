@@ -64,7 +64,7 @@ const timelineOf = (o, inst, state) => {
   const p = o.payment || {};
   const g = p.gatewayData || {};
   const online = p.method === 'sslcommerz';
-  const items = [{ at: o.createdAt, title: 'Order placed', text: `${o.courseId?.title || 'Course'} · ${taka(p.amount)}`, tone: 'slate', Icon: FiShoppingBag }];
+  const items = [{ at: o.createdAt, title: 'Order placed', text: `${o.courseId?.title || 'Course'} · ${taka(p.amount)}${g.coupon ? ` (coupon ${g.coupon}, ${taka(g.couponDiscount)} off)` : ''}`, tone: 'slate', Icon: FiShoppingBag }];
 
   for (const e of g.events || []) {
     items.push(e.type === 'failed'
@@ -226,6 +226,8 @@ export default function OrderStatement({
             <Rows rows={[
               { label: 'Course', value: o.courseId?.title },
               { label: 'Batch', value: o.batchId?.name || (state === 'confirmed' ? 'Not assigned yet' : '') },
+              { label: 'Price before coupon', value: g.coupon && g.priceBefore ? taka(g.priceBefore) : '' },
+              { label: 'Coupon', value: g.coupon ? `${g.coupon} · −${taka(g.couponDiscount)}` : '' },
               { label: 'Charged', value: taka(total) },
               { label: 'Listed price', value: o.courseId?.fee && String(o.courseId.fee).replace(/\D/g, '') !== String(total) ? taka(String(o.courseId.fee).replace(/\D/g, '')) : '' },
             ]} />
