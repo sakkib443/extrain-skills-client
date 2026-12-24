@@ -11,6 +11,7 @@ const en = {
   ready: "Ready to make your first video?",
   startDate: "Course starts 30 December",
   whatsapp: "Ask on WhatsApp",
+  supportLabel: "Support on WhatsApp",
   offer: { fee: "Course fee", worth: " course", only: "Only", off: "OFF", money: (n) => `৳${n}` },
   journeyHead: { badge: "Step by Step", title1: "From First Video to ", title2: "First Earning", subtitle: "The full process of the course, in the order you will do it." },
   earnHead: { badge: "Ways to Earn", title1: "How You Can Earn ", title2: "After the Course", subtitle: "Earning depends on your own work and each platform's rules." },
@@ -144,6 +145,7 @@ const bn = {
   ready: "আজই আপনার প্রথম ভিডিও শুরু করুন",
   startDate: "কোর্স শুরু ৩০ ডিসেম্বর",
   whatsapp: "হোয়াটসঅ্যাপ-এ জিজ্ঞেস করুন",
+  supportLabel: "হোয়াটসঅ্যাপ সাপোর্ট",
   offer: { fee: "কোর্স ফি", worth: "র কোর্স", only: "মাত্র", off: "ছাড়", money: (n) => `${n} টাকা` },
   journeyHead: { badge: "ধাপে ধাপে", title1: "প্রথম ভিডিও থেকে ", title2: "প্রথম আয়", subtitle: "একটার পর একটা ধাপ, শুরু থেকে আয় পর্যন্ত।" },
   journey: [

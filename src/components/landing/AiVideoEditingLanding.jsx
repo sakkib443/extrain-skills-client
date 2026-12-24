@@ -38,6 +38,7 @@ const hind = Hind_Siliguri({
 const numberFont = Anek_Bangla({ subsets: ["bengali", "latin"], weight: ["600"], variable: "--font-number" });
 
 const WHATSAPP = "https://wa.me/8801711946614";
+const SUPPORT_NUMBER = "01711946614";
 const CONTAINER = "container relative mx-auto px-4 sm:px-6 lg:px-8";
 // Sections after the hero: on PC the whole block is drawn a little smaller so each one fits the screen. Phones stay as they are.
 const SECTION_BOX = `${CONTAINER} lg:[zoom:0.85]`;
@@ -182,8 +183,12 @@ const AiVideoEditingLanding = () => {
                 <LuCalendarDays aria-hidden="true" className="text-base" /> {c.startDate}
               </p>
             </div>
-            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="mt-7 hidden items-center gap-2 font-medium text-[#0b7f79] hover:underline lg:inline-flex">
-              <FaWhatsapp aria-hidden="true" className="text-xl text-[#25D366]" /> {c.whatsapp}
+            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-3 rounded-full border border-[#25D366]/50 bg-white py-1.5 pl-1.5 pr-5 shadow-sm transition-colors hover:bg-[#E9FBF0] lg:mt-7">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25D366] text-xl text-white"><FaWhatsapp aria-hidden="true" /></span>
+              <span className="text-left leading-tight">
+                <span className="block text-xs font-medium text-gray-500">{c.supportLabel}</span>
+                <span className="font-semibold text-[#128C4B]">{digits(SUPPORT_NUMBER)}</span>
+              </span>
             </a>
           </div>
         </div>
@@ -370,11 +375,23 @@ const AiVideoEditingLanding = () => {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
             <p className="font-medium text-gray-700">{c.askMore}</p>
             <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-md border border-[#25D366] bg-white px-5 py-2.5 font-semibold text-[#128C4B] transition-colors hover:bg-[#E9FBF0]">
-              <FaWhatsapp aria-hidden="true" className="text-xl text-[#25D366]" /> {c.whatsapp}
+              <FaWhatsapp aria-hidden="true" className="text-xl text-[#25D366]" /> {c.whatsapp}: {digits(SUPPORT_NUMBER)}
             </a>
           </div>
         </div>
       </section>
+
+      {/* Support on WhatsApp, always a tap away, above the floating buy button */}
+      <a
+        href={WHATSAPP}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${c.whatsapp}: ${SUPPORT_NUMBER}`}
+        title={`${c.whatsapp}: ${SUPPORT_NUMBER}`}
+        className="fixed bottom-[4.25rem] left-3 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-[1.7rem] text-white shadow-2xl ring-4 ring-white transition-transform hover:scale-105 sm:bottom-20 md:bottom-[5.75rem] md:left-6 md:h-14 md:w-14 md:text-3xl"
+      >
+        <FaWhatsapp aria-hidden="true" />
+      </a>
 
       {/* Floating buy button in the bottom left corner; the intro video floats in the bottom right */}
       {course && (

@@ -292,6 +292,16 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
             );
           })}
         </ol>
+        <a
+          href={WHATSAPP}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 flex items-center gap-3 rounded-md border border-[#128C4B]/25 bg-white px-3 py-2 shadow-sm lg:hidden"
+        >
+          <FaWhatsapp aria-hidden="true" className="shrink-0 text-2xl text-[#128C4B]" />
+          <span className="flex-1 text-sm font-medium text-gray-800">{words.helpTitle} {words.helpText}</span>
+          <span className={`${NUMBER} font-semibold text-[#128C4B]`}>{digits(PAY_NUMBER)}</span>
+        </a>
       </div>
 
       {status === "done" ? (
