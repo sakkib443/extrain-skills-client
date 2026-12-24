@@ -43,6 +43,11 @@ const en = {
   checkout: {
     courseName: "Quick Earning with AI Cartoon Video Animation",
     total: "Total",
+    coupon: "Coupon code",
+    couponApply: "Apply",
+    couponOff: (taka) => `Coupon: ${taka} off`,
+    couponBad: "This coupon code does not work.",
+    payable: "To pay",
     formTitle: "Fill in the form below to confirm your order",
     // [icon, step], from order to earning
     how: [
@@ -179,6 +184,11 @@ const bn = {
   checkout: {
     courseName: "এআই কার্টুন ভিডিও অ্যানিমেশন দিয়ে আয়",
     total: "মোট টাকা",
+    coupon: "কুপন কোড",
+    couponApply: "প্রয়োগ করুন",
+    couponOff: (taka) => `কুপনে ${taka} ছাড়`,
+    couponBad: "এই কুপন কোডটা কাজ করছে না।",
+    payable: "দিতে হবে",
     formTitle: "অর্ডার কনফার্ম করতে নিচের ফর্মটি পূরণ করুন",
     // [icon, step], from order to earning
     how: [

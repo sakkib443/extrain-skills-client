@@ -7,7 +7,7 @@ import { FiUserCheck,
   FiHome, FiBook, FiUsers, FiAward, FiMessageSquare, FiImage,
   FiList, FiMenu, FiX, FiLogOut, FiChevronDown, FiArrowLeft,
   FiSettings, FiCalendar, FiDollarSign, FiFileText, FiClipboard,
-  FiBarChart2, FiBell, FiChevronLeft, FiShoppingCart, FiTrendingUp, FiEye, FiFolder, FiUser, FiShield,
+  FiBarChart2, FiBell, FiChevronLeft, FiShoppingCart, FiTrendingUp, FiEye, FiFolder, FiUser, FiShield, FiTag,
 } from 'react-icons/fi';
 
 const AdminSidebar = () => {
@@ -57,6 +57,7 @@ const AdminSidebar = () => {
         { title: 'Dashboard', href: '/dashboard/admin', icon: FiHome, exact: true },
         { title: 'Orders', href: '/dashboard/admin/orders', icon: FiShoppingCart },
         { title: 'Incomplete Orders', href: '/dashboard/admin/incomplete-orders', icon: FiShoppingCart },
+        { title: 'Coupons', href: '/dashboard/admin/coupons', icon: FiTag },
         { title: 'Page Views', href: '/dashboard/admin/page-views', icon: FiEye },
         { title: 'Enrollments', href: '/dashboard/admin/enrollments', icon: FiUserCheck },
         { todo: true, title: 'Student Progress', href: '/dashboard/admin/student-progress', icon: FiTrendingUp },

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useDispatch } from "react-redux";
 import { FaWhatsapp } from "react-icons/fa";
-import { LuArrowRight, LuCheck, LuClipboardPen, LuCopy, LuHeadphones, LuTrendingUp, LuVideo, LuLoader, LuLock, LuMail, LuMapPin, LuPhone, LuUser, LuLockOpen, LuWallet } from "react-icons/lu";
+import { LuArrowRight, LuCheck, LuClipboardPen, LuCopy, LuHeadphones, LuTrendingUp, LuVideo, LuLoader, LuLock, LuMail, LuMapPin, LuPhone, LuUser, LuLockOpen, LuTicket, LuWallet } from "react-icons/lu";
 import API_BASE_URL from "@/config/api";
 import { priceLabel, toNumber } from "@/lib/coursePrice";
 import { fetchCoursesData } from "@/redux/CourseSlice";
@@ -52,6 +52,10 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [account, setAccount] = useState(null); // { account: "created" | "exists", loginId }
+  const [code, setCode] = useState(""); // what is typed in the coupon box
+  const [deal, setDeal] = useState(null); // the server's last answer: { code, discount, amount } or null
+  const [checking, setChecking] = useState(false);
+  const [couponError, setCouponError] = useState("");
   const lastSaved = useRef("");
   const typed = useRef(false); // a form filled in from the account alone is not someone starting an order
 
@@ -114,6 +118,40 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
   }, []);
 
   const num = (n) => new Intl.NumberFormat(bn ? "bn-BD" : "en-US").format(n);
+  const courseId = String(course.id ?? course._id);
+
+  // The server works the coupon out. With no code it answers with the coupon put on by itself, if any,
+  // and that code is filled into the box.
+  const checkCoupon = async (typed) => {
+    setChecking(true);
+    setCouponError("");
+    try {
+      const res = await fetch(`${API_BASE_URL}/coupons/check`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseId, code: typed }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        setCouponError(words.couponBad);
+        return;
+      }
+      const found = data.data.discount ? data.data : null;
+      setDeal(found);
+      if (found) setCode(found.coupon);
+    } catch {
+      setCouponError(words.couponBad);
+    } finally {
+      setChecking(false);
+    }
+  };
+  useEffect(() => {
+    // Async, so nothing is set while the effect itself runs
+    Promise.resolve().then(() => checkCoupon(""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId]);
+  const fullPrice = toNumber(priceLabel(course));
+  const toPay = deal ? deal.amount : fullPrice;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -130,7 +168,8 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
       phone,
       email: form.email.trim(),
       location: form.location.trim(),
-      courseId: String(course.id ?? course._id),
+      courseId,
+      coupon: deal?.coupon || "",
     };
     setError("");
     setStatus(payNow ? "paying" : "sending");
@@ -140,7 +179,7 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
         const res = await fetch(`${API_BASE_URL}/orders/pay`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...order, amount: toNumber(priceLabel(course)), returnPath: window.location.pathname }),
+          body: JSON.stringify({ ...order, amount: toPay, returnPath: window.location.pathname }),
         });
         const data = await res.json();
         if (!data.success) throw data;
@@ -171,7 +210,11 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
       setStatus("done");
     } catch (err) {
       setStatus("idle");
-      if (err?.code === "price" && err.data?.amount) {
+      if (err?.code === "coupon") {
+        setDeal(null);
+        setCouponError(words.couponBad);
+        Promise.resolve().then(() => checkCoupon(""));
+      } else if (err?.code === "price" && err.data?.amount) {
         // Show the new price on the page too, so the next press sends it
         dispatch(fetchCoursesData());
         setError(words.priceChanged(offer.money(num(err.data.amount))));
@@ -255,7 +298,7 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
         <div role="status" className="flex flex-col justify-center p-6 lg:p-8">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#0b7f79] text-3xl text-white"><LuCheck aria-hidden="true" /></span>
           <h3 className="outfit mt-4 text-2xl font-semibold leading-snug text-gray-900">{words.doneTitle}</h3>
-          <p className="mt-2 leading-relaxed text-gray-600">{words.donePay(price)}</p>
+          <p className="mt-2 leading-relaxed text-gray-600">{words.donePay(deal ? offer.money(num(deal.amount)) : price)}</p>
           {account && (
             <p className="mt-4 rounded-md border border-[#41bfb8]/30 bg-[#E6F7F5] px-4 py-3 text-sm leading-relaxed text-gray-800">
               {account.account === "created"
@@ -314,6 +357,58 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
             <span className="text-sm font-medium text-gray-700">{words.total}</span>
             <OfferPrice course={course} words={offer} bn={bn} />
           </div>
+          {/* Coupon: the office's coupon is already filled in; another code can be typed and applied */}
+          <div>
+            <label htmlFor="order-coupon" className="text-[0.8rem] font-medium text-gray-600 sm:text-sm">{words.coupon}</label>
+            <span className="mt-1 flex gap-2">
+              <span className="relative block flex-1">
+                <LuTicket aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-[#0b7f79]" />
+                <input
+                  id="order-coupon"
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value.toUpperCase());
+                    setCouponError("");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      checkCoupon(code.trim());
+                    }
+                  }}
+                  autoComplete="off"
+                  maxLength={40}
+                  className="block w-full rounded-md border border-gray-300 bg-white py-2.5 pl-10 pr-3.5 text-base uppercase tracking-wide text-gray-900 outline-none transition placeholder:normal-case placeholder:tracking-normal placeholder:text-gray-400 focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/20"
+                />
+              </span>
+              <button
+                type="button"
+                onClick={() => checkCoupon(code.trim())}
+                disabled={checking || (deal && code.trim() === deal.coupon)}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#0b7f79]/40 bg-[#E6F7F5] px-4 text-sm font-semibold text-[#0b7f79] transition-colors hover:bg-[#d3f0ec] disabled:opacity-60"
+              >
+                {checking ? <LuLoader aria-hidden="true" className="animate-spin" /> : deal && code.trim() === deal.coupon ? <LuCheck aria-hidden="true" /> : null}
+                {words.couponApply}
+              </button>
+            </span>
+            {couponError && <p role="alert" className="mt-1 text-sm font-medium text-[#B91C1C]">{couponError}</p>}
+          </div>
+          {deal && (
+            <div className="rounded-md border border-[#41bfb8]/40 bg-[#E6F7F5] px-3 py-2 text-sm">
+              <p className="flex justify-between gap-2 text-gray-700">
+                <span>{words.total}</span>
+                <span className={NUMBER}>{offer.money(num(fullPrice))}</span>
+              </p>
+              <p className="flex justify-between gap-2 font-medium text-[#0b7f79]">
+                <span>{words.couponOff(offer.money(num(deal.discount)))}</span>
+                <span className={NUMBER}>− {offer.money(num(deal.discount))}</span>
+              </p>
+              <p className="mt-1 flex items-baseline justify-between gap-2 border-t border-[#41bfb8]/40 pt-1 font-semibold text-gray-900">
+                <span>{words.payable}</span>
+                <span className={`${NUMBER} text-xl text-[#EA580C]`}>{offer.money(num(deal.amount))}</span>
+              </p>
+            </div>
+          )}
           {error && <p role="alert" className="text-sm font-medium text-[#B91C1C]">{error}</p>}
           <button type="submit" disabled={status !== "idle"} className="flex w-full items-center justify-center gap-2 rounded-md bg-[#EA580C] px-4 py-3 text-base font-semibold text-white shadow-lg transition-colors hover:bg-[#C2410C] disabled:opacity-70 sm:px-6 sm:py-3.5 sm:text-lg">
             {status !== "idle" ? <LuLoader aria-hidden="true" className="animate-spin" /> : null}
