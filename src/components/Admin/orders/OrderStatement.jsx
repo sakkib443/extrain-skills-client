@@ -214,6 +214,7 @@ export default function OrderStatement({
               { label: 'Phone', value: phone, copy: true },
               { label: 'Email', value: student.email, copy: true },
               { label: 'Location', value: g.location },
+              { label: 'Profession', value: g.profession },
             ]} />
             {student._id && (
               <Link href={`/dashboard/admin/user/${student._id}`} className="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-teal-600 hover:text-teal-700">
@@ -237,6 +238,10 @@ export default function OrderStatement({
             <Rows rows={[
               { label: 'Method', value: online ? 'SSLCommerz (online)' : methodLabel(p) },
               { label: 'Paid with', value: channelOf(g.cardType) },
+              { label: 'Came through', value: g.source === 'admission' ? 'Admission form (paid by hand)' : '' },
+              { label: 'They say they sent', value: g.claimedAmount ? taka(g.claimedAmount) : '' },
+              { label: 'Sent from number', value: g.sentFrom, copy: true },
+              { label: 'Their note', value: g.note },
               { label: 'Card / wallet issuer', value: online && g.cardIssuer && !channelOf(g.cardType).toLowerCase().includes(String(g.cardIssuer).toLowerCase()) ? g.cardIssuer : '' },
               { label: online ? 'Validation ID' : 'Transaction ID', value: online ? (p.status === 'paid' ? g.valId || p.transactionId : '') : p.transactionId, mono: true, copy: true },
               { label: 'SSLCommerz order ID', value: g.tranId, mono: true, copy: true },

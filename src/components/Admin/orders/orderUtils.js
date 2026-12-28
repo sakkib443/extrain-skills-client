@@ -97,6 +97,8 @@ export const methodLabel = (p = {}) => {
     const via = channelOf(p.gatewayData?.cardType);
     return via ? `${via} · SSLCommerz` : 'SSLCommerz';
   }
+  // The hidden admission form: paid the office by hand, and said how
+  if (p.method === 'manual' && p.gatewayData?.paidVia) return `${p.gatewayData.paidVia} (paid by hand)`;
   return { bkash: 'bKash', manual: 'Send Money', free: 'Free' }[p.method] || p.method || '—';
 };
 
