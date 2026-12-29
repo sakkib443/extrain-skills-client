@@ -9,9 +9,9 @@ import { useDispatch, useSelector } from "react-redux";
 import { FaWhatsapp } from "react-icons/fa";
 import { MdVerified } from "react-icons/md";
 import {
-  LuArrowRight, LuBriefcase, LuCheck, LuClapperboard, LuFacebook, LuFlag, LuGraduationCap, LuCalendarDays, LuFlame, LuListChecks, LuYoutube,
-  LuMail, LuMessageCircleQuestion, LuPlus, LuRoute, LuScissors, LuSettings, LuShoppingCart, LuSmartphone, LuSparkles,
-  LuStore, LuUpload, LuWallet, LuWifi, LuX,
+  LuArrowRight, LuBriefcase, LuClapperboard, LuFacebook, LuFlag, LuGraduationCap, LuCalendarDays, LuYoutube,
+  LuMessageCircleQuestion, LuPlus, LuRoute, LuScissors, LuSettings, LuShoppingCart, LuSparkles,
+  LuStore, LuUpload, LuWallet,
 } from "react-icons/lu";
 import SectionDecor from "@/components/Home/SectionDecor";
 import SectionHeading from "@/components/Home/SectionHeading";
@@ -64,13 +64,6 @@ const EARN_STYLES = [
   [LuStore, "#FFF3E8", "#EA580C"],
   [LuBriefcase, "#E6F7F5", "#0b7f79"],
 ];
-
-const NEED_ICONS = { experience: LuGraduationCap, device: LuSmartphone, internet: LuWifi, facebook: LuFacebook, gmail: LuMail, page: LuFlag };
-const NEED_STYLES = {
-  must: [LuCheck, "#0b7f79", "#FFFFFF"],
-  yes: [LuCheck, "#E6F7F5", "#0b7f79"],
-  no: [LuX, "#FFF3E8", "#C2410C"],
-};
 
 const youtubeId = (url = "") => url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)?.[1];
 
@@ -233,52 +226,9 @@ const AiVideoEditingLanding = () => {
         </div>
       </section>
 
-      {/* What a student needs, and does not need, to join */}
+      {/* Earning */}
       <section className="relative overflow-hidden bg-[#f5faf9] py-10 lg:py-11">
         <SectionDecor flip />
-        <div className={SECTION_BOX}>
-          <SectionHeading Icon={LuListChecks} {...c.needHead} gap={HEAD_GAP} />
-          <ul className="mx-auto grid max-w-5xl grid-cols-2 gap-3 sm:gap-5 lg:flex lg:max-w-none lg:flex-wrap lg:justify-center lg:gap-3">
-            {/* The one thing that matters most, across the full row */}
-            <motion.li {...rise()} className="col-span-full flex flex-col lg:w-full items-center gap-4 rounded-md border border-[#EA580C]/30 bg-gradient-to-r from-[#FFF3E8] to-white p-5 text-center shadow-md sm:flex-row sm:p-6 sm:text-left">
-              <span className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#EA580C] text-3xl text-white">
-                <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full bg-[#EA580C]/30 [animation-duration:2.5s] motion-reduce:animate-none" />
-                <LuFlame aria-hidden="true" className="relative" />
-              </span>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-[#C2410C]">{c.needFirst.label}</p>
-                <h3 className="outfit mt-0.5 text-xl leading-snug text-gray-900 sm:text-2xl">{c.needFirst.title}</h3>
-                <p className="mt-1 text-sm text-gray-600 sm:text-base">{c.needFirst.text}</p>
-              </div>
-              <ul className="flex flex-wrap justify-center gap-2 sm:max-w-[17rem] sm:justify-end">
-                {c.needFirst.points.map((point) => (
-                  <li key={point} className="inline-flex items-center gap-1.5 rounded-full border border-[#EA580C]/25 bg-white px-3 py-1 text-sm text-gray-800">
-                    <LuCheck aria-hidden="true" className="text-[#EA580C]" /> {point}
-                  </li>
-                ))}
-              </ul>
-            </motion.li>
-            {c.needs.map(([icon, answer, title], i) => {
-              const Icon = NEED_ICONS[icon];
-              const [Mark, tint, color] = NEED_STYLES[answer];
-              return (
-                <motion.li key={icon} {...rise((i % 3) * 0.08)} className={`${CARD} flex flex-col items-center px-2 py-3 text-center transition-shadow duration-300 hover:shadow-xl sm:p-5 lg:px-5 lg:py-4`}>
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full text-xl sm:h-12 sm:w-12 sm:text-2xl" style={{ backgroundColor: tint, color }}>
-                    <Icon aria-hidden="true" />
-                  </span>
-                  <h3 className="outfit my-2 whitespace-nowrap text-[0.9rem] leading-snug text-gray-900 sm:text-lg">{title}</h3>
-                  <p className="mt-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium" style={{ backgroundColor: tint, color }}>
-                    <Mark aria-hidden="true" className="text-sm" /> {c.needLabels[answer]}
-                  </p>
-                </motion.li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
-
-      {/* Earning */}
-      <section className="relative overflow-hidden bg-white py-10 lg:py-11">
         <div className={SECTION_BOX}>
           <SectionHeading Icon={LuWallet} {...c.earnHead} gap={HEAD_GAP} />
           <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
@@ -299,8 +249,7 @@ const AiVideoEditingLanding = () => {
 
       {/* Mentor */}
       {mentor && (
-        <section className="relative overflow-hidden bg-[#f5faf9] py-10 lg:py-11">
-          <SectionDecor />
+        <section className="relative overflow-hidden bg-white py-10 lg:py-11">
           <div className={SECTION_BOX}>
             <SectionHeading Icon={LuGraduationCap} {...c.mentorHead} gap={HEAD_GAP} />
             <motion.div {...rise()} className="relative mx-auto max-w-4xl">
