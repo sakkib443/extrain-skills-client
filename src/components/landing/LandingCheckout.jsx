@@ -273,7 +273,7 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
               <span className="block font-semibold text-gray-900">{words.helpTitle}</span>
               <span className="block text-sm text-gray-600">{words.helpText}</span>
             </span>
-            <span className={`${NUMBER} font-semibold text-[#128C4B]`}>{digits(PAY_NUMBER)}</span>
+            <span className={`${NUMBER} font-semibold text-[#128C4B]`}>{PAY_NUMBER}</span>
           </a>
         </div>
 
@@ -300,7 +300,7 @@ const LandingCheckout = ({ course, words, price, digits, offer, bn }) => {
         >
           <FaWhatsapp aria-hidden="true" className="shrink-0 text-2xl text-[#128C4B]" />
           <span className="flex-1 text-sm font-medium text-gray-800">{words.helpTitle} {words.helpText}</span>
-          <span className={`${NUMBER} font-semibold text-[#128C4B]`}>{digits(PAY_NUMBER)}</span>
+          <span className={`${NUMBER} font-semibold text-[#128C4B]`}>{PAY_NUMBER}</span>
         </a>
       </div>
 

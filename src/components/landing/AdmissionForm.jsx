@@ -206,7 +206,7 @@ export default function AdmissionForm() {
               ভর্তি কনফার্ম করুন <LuArrowRight aria-hidden="true" />
             </button>
             <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 text-sm font-medium text-[#128C4B]">
-              <FaWhatsapp aria-hidden="true" className="text-lg" /> কোনো সমস্যা হলে হোয়াটসঅ্যাপ করুন: {bnDigits(SUPPORT)}
+              <FaWhatsapp aria-hidden="true" className="text-lg" /> কোনো সমস্যা হলে হোয়াটসঅ্যাপ করুন: {SUPPORT}
             </a>
           </form>
         )}

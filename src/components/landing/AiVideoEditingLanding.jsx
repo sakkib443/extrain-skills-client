@@ -187,7 +187,7 @@ const AiVideoEditingLanding = () => {
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25D366] text-xl text-white"><FaWhatsapp aria-hidden="true" /></span>
               <span className="text-left leading-tight">
                 <span className="block text-xs font-medium text-gray-500">{c.supportLabel}</span>
-                <span className="font-semibold text-[#128C4B]">{digits(SUPPORT_NUMBER)}</span>
+                <span className="font-semibold text-[#128C4B]">{SUPPORT_NUMBER}</span>
               </span>
             </a>
           </div>
@@ -375,7 +375,7 @@ const AiVideoEditingLanding = () => {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
             <p className="font-medium text-gray-700">{c.askMore}</p>
             <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-md border border-[#25D366] bg-white px-5 py-2.5 font-semibold text-[#128C4B] transition-colors hover:bg-[#E9FBF0]">
-              <FaWhatsapp aria-hidden="true" className="text-xl text-[#25D366]" /> {c.whatsapp}: {digits(SUPPORT_NUMBER)}
+              <FaWhatsapp aria-hidden="true" className="text-xl text-[#25D366]" /> {c.whatsapp}: {SUPPORT_NUMBER}
             </a>
           </div>
         </div>
